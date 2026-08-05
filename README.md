@@ -12,19 +12,15 @@
 
 ---
 
+
 ## 🧑‍💻 Hakkımda
 
-```python
-class Kadirinux:
-    def __init__(self):
-        self.name = "Kadir"
-        self.username = "Kadirinux"
-        self.passion = "Software Development"
-        self.learning = ["Web Dev", "Open Source", "DevOps"]
-        self.motto = "Code is poetry ✨"
-    
-    def say_hi(self):
-        print("Profilimi ziyaret ettiğin için teşekkürler! 🎉")
+🙋‍♂️ Merhaba! Ben **Kadir**, yazılım dünyasına tutkuyla bağlı bir geliştiriciyim.
 
-me = Kadirinux()
-me.say_hi()
+- 🔭 Şu an üzerinde çalıştığım: Kişisel projeler geliştiriyorum
+- 🌱 Öğrendiklerim: Web Geliştirme, Açık Kaynak, DevOps
+- 💬 Bana sor: Yazılım, kod ve teknoloji hakkında konuşmayı severim
+- ⚡ Eğlenceli bilgi: Kod yazmak benim için bir tutku, hobim ve kariyerim!
+- 📫 Ulaş: Instagram [@kadiridee](https://instagram.com/kadiridee) · X [@kadiridee](https://x.com/kadiridee)
+
+> *"Code is poetry ✨"*
