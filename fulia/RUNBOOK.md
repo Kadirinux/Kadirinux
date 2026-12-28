@@ -88,3 +88,4 @@ Kıyas: ort. izlenme % (hedef ≥%50), engaged_views/views (vekil), abone/izlenm
 - Seçenekler: jest = tail.js POSE anahtarları; plan = SH anahtarları; nesne = "rabbit", "bowl" (yeni nesne gerekirse tail.js'e ekle); swap=True mikrofonu el değiştirtir; "stool" jesti x=0.95'te tabureye yaslanır (mic="L" olmalı).
 - Dudak: kelime zamanlarından harf bazlı ağız şekli x ses şiddeti (lip.json).
 - Çeşitlilik: her gün LOOK renklerini, açılış planını, jest ve plan sırasını değiştir.
+- Instagram create_video_post 60 sn'de zaman aşımı verebilir ama gönderi yine de yayınlanır (28 Aralık). TEKRAR GÖNDERME; önce get_data (instagram: media_id, media_caption, timestamp, bugün) ile kontrol et.
