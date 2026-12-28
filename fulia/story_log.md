@@ -1,0 +1,6 @@
+1 iki deli hastaneden kaçış; 2 nine; 3 Nasreddin (maya, kürk, kazan); 4 Temel-Dursun (kayık, hamsi); 5 apartman toplantısı; 6 Temel (ağaç dalı, falcı, ay-güneş); 7 Hoca (eşek ahırda, hırsız)
+8 Hasan Amca navigasyon + Ahmet dilbilgisi (okul)
+9 unutkan hasta (doktor) + çorbada sinek (lokanta)
+10 Hoca: 'Biliyor musunuz?' vaazi + ceviz agaci/kabak (26 Aralik, 96 s; IG+TikTok yayinlandi, YouTube gunluk limit nedeniyle yuklenemedi)
+11 Temel-Dursun tekne/delik (27 Aralik, 65 s, tek fikra; IG+TikTok; YouTube slotu haftalik derlemeye gitti -> Pazartesi YouTube'a yuklenecek: /tmp/work/ep11/ep11_final.mp4)
+W1 Haftanin Stand-up'i #1 (ep11,10,9,8,7; 8:14; YouTube lDHFdyYOmOc, playlist eklendi)
