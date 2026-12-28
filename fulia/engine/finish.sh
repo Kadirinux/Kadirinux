@@ -1,0 +1,4 @@
+#!/bin/bash
+# EP klasöründe: bash <engine>/finish.sh cikti.mp4  -> kareler + altyazı + hook (ilk 2.8 sn) + abone butonu (son 4 sn) + ses
+D=$(python3 -c "import json;print(json.load(open('site/timeline.json'))['dur'])"); B=$(python3 -c "print($D-4.0)")
+ffmpeg -v error -stats -y -framerate 30 -i frames/f_%04d.jpg -f concat -safe 0 -i caps.txt -loop 1 -framerate 30 -t 2.8 -i hook.png -framerate 30 -itsoffset $B -i f/s_%03d.png -i mix.wav -filter_complex "[1:v]format=rgba[c];[2:v]format=rgba,fade=out:st=2.5:d=0.3:alpha=1[h];[3:v]scale=460:-1[s];[0:v][c]overlay=0:0:eof_action=pass[a];[a][h]overlay=0:0:eof_action=pass[b];[b][s]overlay=30:1470:eof_action=pass:enable='gte(t,$B)',format=yuv420p[v]" -map "[v]" -map 4:a -r 30 -c:v libx264 -preset medium -crf 20 -maxrate 9M -bufsize 18M -c:a aac -b:a 192k -ar 48000 -t $D -movflags +faststart "$1"

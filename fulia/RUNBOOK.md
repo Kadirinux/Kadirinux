@@ -81,3 +81,10 @@ Kıyas: ort. izlenme % (hedef ≥%50), engaged_views/views (vekil), abone/izlenm
 - Videoda konuşma, altyazı veya metin olarak "abone ol / abone olun / takip et" gibi ifade KULLANMA. Kapanışta sözlü abone çağrısı yok ("Abone ol, yarın yeni fıkra!" kaldırıldı).
 - Sadece bir abone butonu görseli/animasyonu ekle: son 3–4 sn'de (veya videonun ortasında kısa) köşede küçük, kırmızı YouTube tarzı "Abone" butonu belirir, imleç tıklar, zil çalar (yalnızca görsel; altyazıya yazı eklenmez). Telif/marka riski için jenerik çiz (kendi çizimin: yuvarlak köşeli kırmızı buton + zil simgesi), YouTube logosu kullanma. Three.js sahnesine overlay (HTML/canvas katmanı) veya caps.txt overlay'ine ffmpeg ile ekle; alt güvenli alan: yatayda ortalı, altyazının üstünde.
 - Açıklamadaki "abone ol/beğen" satırları da kaldır; sadece yorum sorusu kalsın.
+
+## MOTOR v2 (28 Aralık; önceki "Üretim hattı" bölümünü geçersiz kılar)
+- Akış ve komutlar: engine/tts_setup.md. Artık bölüm başına JS yazılmaz: her şey script.py içindeki HOOK, BEATS, LOOK (ışık renkleri) ve DIR (replik başına yer/şapka/mikrofon eli/jest/nesne/plan/yüz) ile yönetilir.
+- Dosyalar: head.js (sahne, Kerem, şapkalar: kavuk/kasket/bere, toz, bloom + alan derinliği + vinyet), tail.js (animasyon + kamera), synth.py (seyirci sesi; eski depoda eksikti), render.sh (4 işçi, kaldığı yerden sürer), finish.sh (altyazı + hook + abone butonu + ses). Eski head_ep3.js / tail_ep11.js / run.sh yalnızca arşivdir.
+- Seçenekler: jest = tail.js POSE anahtarları; plan = SH anahtarları; nesne = "rabbit", "bowl" (yeni nesne gerekirse tail.js'e ekle); swap=True mikrofonu el değiştirtir; "stool" jesti x=0.95'te tabureye yaslanır (mic="L" olmalı).
+- Dudak: kelime zamanlarından harf bazlı ağız şekli x ses şiddeti (lip.json).
+- Çeşitlilik: her gün LOOK renklerini, açılış planını, jest ve plan sırasını değiştir.

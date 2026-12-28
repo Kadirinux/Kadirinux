@@ -2,8 +2,8 @@
 import math, os
 from PIL import Image, ImageDraw, ImageFont
 W, H, S = 640, 320, 2
-FONT = "/tmp/work/fonts/node_modules/@expo-google-fonts/poppins/700Bold/Poppins_700Bold.ttf"
-if not os.path.exists(FONT): FONT = "/tmp/work/fonts/node_modules/@expo-google-fonts/poppins/600SemiBold/Poppins_600SemiBold.ttf"
+FONT = os.environ.get('FULIA_FONTS', '.') + '/700Bold/Poppins_700Bold.ttf'
+
 F = ImageFont.truetype(FONT, 58 * S)
 N = 120
 def ease_out_back(t):

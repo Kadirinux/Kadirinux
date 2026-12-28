@@ -6,3 +6,4 @@
 W1 Haftanin Stand-up'i #1 (ep11,10,9,8,7; 8:14; YouTube lDHFdyYOmOc, playlist eklendi)
 
 ## NOT (28 Aralik): Gunluk gorev artik bulutta bagimsiz Claude Code gorevi (cron 17:43 Istanbul). Bekleyen: ep11 Short'u (65 s Temel-Dursun tekne) YouTube'a yuklenmedi (slot haftalik derlemeye gitti). Dosya yalnizca eski calisma alaninda; yeni oturum bunu yuklemeyecek, Kadir elle yukleyebilir.
+12 Nasreddin Hoca: tavsanin suyunun suyu (28 Aralik, 57 s, tek fikra, motor v2; TikTok + YouTube GNTRHpoJIhQ, playlist eklendi; Instagram sonucu asagidaki notta)
