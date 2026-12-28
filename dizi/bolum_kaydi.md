@@ -20,3 +20,7 @@ Mert çatı katını gizlice bankaya teminat gösterip borç aldı.
 - Paşa pazarlık yapar; Sabiha tercüme eder ("Yüzde yirmi istiyor").
 - Mert'in kullanılmış fikirleri: merdivene spor salonu / altın üyelik.
 - Mert'in aidat borcu: iki ay.
+
+## Yayın kaydı
+- 1. bölüm: Instagram ve TikTok'ta yayınlandı (28 Aralık 2026). YouTube'a YÜKLENMEDİ: günlük 1 yükleme hakkı aynı gün stand-up 12. bölüme gitmişti. Video Kadir'e gönderildi; depoda yok, `dizi/bolumler/b01` ile yeniden üretilebilir.
+- Not: instagram_create_video_post 60 sn'de zaman aşımı verebilir, gönderi yine de çıkar. Tekrar göndermeden önce get_action_history'ye bak.
