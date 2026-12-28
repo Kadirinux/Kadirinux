@@ -4,3 +4,5 @@
 10 Hoca: 'Biliyor musunuz?' vaazi + ceviz agaci/kabak (26 Aralik, 96 s; IG+TikTok yayinlandi, YouTube gunluk limit nedeniyle yuklenemedi)
 11 Temel-Dursun tekne/delik (27 Aralik, 65 s, tek fikra; IG+TikTok; YouTube slotu haftalik derlemeye gitti -> Pazartesi YouTube'a yuklenecek: /tmp/work/ep11/ep11_final.mp4)
 W1 Haftanin Stand-up'i #1 (ep11,10,9,8,7; 8:14; YouTube lDHFdyYOmOc, playlist eklendi)
+
+## NOT (28 Aralik): Gunluk gorev artik bulutta bagimsiz Claude Code gorevi (cron 17:43 Istanbul). Bekleyen: ep11 Short'u (65 s Temel-Dursun tekne) YouTube'a yuklenmedi (slot haftalik derlemeye gitti). Dosya yalnizca eski calisma alaninda; yeni oturum bunu yuklemeyecek, Kadir elle yukleyebilir.
