@@ -26,6 +26,8 @@ jobs:
           dotnet-version: 8.0.x
       - run: dotnet test yawa-unity/Tools/UnitTests
       - run: dotnet test yawa-unity/Assets/Features/Economy/Tests~/Yawa.Economy.Tests.csproj
+      - run: dotnet test yawa-unity/Assets/Features/Companions/Preview~/Tests
+      - run: dotnet build yawa-unity/Assets/Features/Companions/Preview~/UnityCheck
 
   android-apk:
     name: Android APK

@@ -18,13 +18,13 @@ namespace Yawa.Session
                 .Where(item => item.Type == EconomyEventType.ListingSold && item.ProductId != null)
                 .GroupBy(item => item.ProductId!))
             {
-                yield return DescribeSale(world, sales.Key, sales.Sum(item => item.Quantity), sales.Sum(item => item.Profit));
+                yield return DescribeSale(world, sales.Key, sales.Sum(item => item.Quantity), sales.Sum(item => item.Amount), sales.Sum(item => item.Profit));
             }
 
             decimal royalty = mine.Where(item => item.Type == EconomyEventType.RoyaltyReceived).Sum(item => item.Amount);
             if (royalty > 0m)
             {
-                yield return new SessionNotice(SessionNoticeKind.RoyaltyReceived, $"Markandan {YawaFormat.Money(royalty)} telif geldi.");
+                yield return new SessionNotice(SessionNoticeKind.RoyaltyReceived, $"Markandan {YawaFormat.Money(royalty)} telif geldi.", amount: royalty);
             }
 
             foreach (EconomyEvent item in events)
@@ -32,7 +32,7 @@ namespace Yawa.Session
                 bool isMine = item.TraderId == SinglePlayerWorld.PLAYER_ID;
                 if (item.Type == EconomyEventType.TaxPaid && isMine)
                 {
-                    yield return new SessionNotice(SessionNoticeKind.TaxPaid, $"Vergi memuru {YawaFormat.Money(item.Amount)} aldı.");
+                    yield return new SessionNotice(SessionNoticeKind.TaxPaid, $"Vergi memuru {YawaFormat.Money(item.Amount)} aldı.", amount: item.Amount);
                 }
                 else if (item.Type == EconomyEventType.AidReceived && isMine)
                 {
@@ -50,18 +50,22 @@ namespace Yawa.Session
             }
         }
 
-        private static SessionNotice DescribeSale(SinglePlayerWorld world, string productId, int quantity, decimal profit)
+        private static SessionNotice DescribeSale(SinglePlayerWorld world, string productId, int quantity, decimal amount, decimal profit)
         {
             string productName = world.Engine.FindProduct(productId)?.Name ?? "ürün";
             return profit < 0m
                 ? new SessionNotice(
                     SessionNoticeKind.SoldWithLoss,
                     $"{quantity} {productName} satıldı. Zarar: {YawaFormat.Money(-profit)}.",
-                    productId)
+                    productId,
+                    amount,
+                    profit)
                 : new SessionNotice(
                     SessionNoticeKind.SoldWithProfit,
                     $"{quantity} {productName} satıldı. Kâr: {YawaFormat.Money(profit)}.",
-                    productId);
+                    productId,
+                    amount,
+                    profit);
         }
 
         private static SessionNotice DescribeSeasonEnd(SinglePlayerWorld world)

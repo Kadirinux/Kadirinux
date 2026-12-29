@@ -1,4 +1,5 @@
 using UnityEngine.UIElements;
+using Yawa.Core.Events;
 using Yawa.Core.UI;
 using Yawa.Shared.Contracts;
 using Yawa.Shared.Text;
@@ -27,12 +28,14 @@ namespace Yawa.Features.Storage
                 Content.Add(Ui.EmptyState("Depon boş. İlk ürününü pazardan al."));
             }
 
+            bool isFirstItem = true;
             foreach (InventoryView item in snapshot.Inventory)
             {
                 ProductView? product = snapshot.FindProduct(item.ProductId);
                 if (product != null)
                 {
-                    Content.Add(CreateItemCard(item, product));
+                    Content.Add(CreateItemCard(item, product, isFirstItem));
+                    isFirstItem = false;
                 }
             }
 
@@ -40,13 +43,27 @@ namespace Yawa.Features.Storage
             Content.Add(CreateWorkshopCard(snapshot));
         }
 
-        private VisualElement CreateItemCard(InventoryView item, ProductView product) => Ui.Card(Ui.Row(
-            new ProductIcon(product.IconKey),
-            Ui.Column(
-                Ui.Text(product.Name, "strong"),
-                Ui.Text($"{item.Quantity} tane, alış {YawaFormat.Amount(item.AverageCost)}", "muted")),
-            new LipButton("Sat", LipTone.Gold, () => host.OpenSheet(new SellSheet(host, item, product)))
-                .WithClass("lip-button--compact")));
+        private VisualElement CreateItemCard(InventoryView item, ProductView product, bool isTutorialTarget)
+        {
+            LipButton sellButton = new LipButton("Sat", LipTone.Gold, () => OpenSellSheet(item, product)).WithClass("lip-button--compact");
+            if (isTutorialTarget)
+            {
+                sellButton.name = TutorialTargets.SellButton;
+            }
+
+            return Ui.Card(Ui.Row(
+                new ProductIcon(product.IconKey),
+                Ui.Column(
+                    Ui.Text(product.Name, "strong"),
+                    Ui.Text($"{item.Quantity} tane, alış {YawaFormat.Amount(item.AverageCost)}", "muted")),
+                sellButton));
+        }
+
+        private void OpenSellSheet(InventoryView item, ProductView product)
+        {
+            host.OpenSheet(new SellSheet(host, item, product));
+            GameEvents.Raise(new GameEventData(GameEventKind.SellSheetOpened, product.Id));
+        }
 
         private VisualElement CreateWorkshopCard(GameSnapshot snapshot)
         {

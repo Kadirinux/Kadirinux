@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yawa eşlikçileri</title>
+<meta name="claude:search" content="Yawa Dünyası oyununun dört eşlikçi karakterini canlı gösteren önizleme: hamster Tombik, martı Telaş, kaplumbağa Hesna Hanım ve tilki Fiyaka. Düğmelere basınca satın alma, zarar, vergi, takip gibi olaylara verdikleri tepkiler ve diyalog balonları oynar; öğretici baştan sona denenebilir. Çarşı tezgâhı görünümünde.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{color-scheme:light;margin:0;background:#FAF6EC;color:#3C3C3C;font:600 16px/1.5 Nunito,"Trebuchet MS",sans-serif;overflow-x:clip}
+h1{font-weight:900;font-size:clamp(26px,5vw,38px);line-height:1.05;margin:0;color:#2B2620}
+h2{font-weight:900;font-size:24px;line-height:1.1;margin:0 0 14px;color:#2B2620}
+p{margin:0;max-width:66ch}
+.wrap{max-width:1120px;margin:auto;padding-inline:max(16px,3vw)}
+header{padding-block:18px 14px}
+main{display:grid;gap:18px;padding-bottom:36px}
+#stage{position:relative;height:clamp(430px,62vh,600px);background:#FFD98A;border:3px solid #3A2430;border-radius:22px;overflow:hidden;touch-action:manipulation;cursor:pointer}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+#gl{position:absolute;inset:0;width:100%;height:100%}
+#bubble{position:absolute;left:0;top:0;transform-origin:0 0;color:#2B2620;font-weight:700;font-size:17px;line-height:1.32;pointer-events:none;visibility:hidden}
+#text{padding:20px 30px 16px 18px;width:max-content;max-width:288px;min-width:132px;min-height:60px}
+#text i{font-style:normal;visibility:hidden}
+#name{position:absolute;left:14px;top:-15px;height:26px;line-height:26px;padding:0 11px;color:#fff;font-size:14px;font-weight:800;white-space:nowrap;transform:rotate(-1.4deg);transform-origin:0 0}
+#wait{position:absolute;inset:auto 16px 16px;text-align:center;color:#2B2620;font-weight:800}
+#tut{position:absolute;right:12px;bottom:12px;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+button{font:800 16px/1.2 Nunito,"Trebuchet MS",sans-serif;color:#2B2620;min-height:50px;padding:10px 16px;border:2px solid #3A2430;border-radius:14px;background:var(--f,#fff);box-shadow:0 5px 0 var(--l,#D8CDB8),0 5px 0 2px #3A2430;margin-bottom:7px;cursor:pointer;transition:transform .09s,box-shadow .09s;touch-action:manipulation}
+button:active{transform:translateY(5px);box-shadow:0 0 0 var(--l,#D8CDB8),0 0 0 0 #3A2430}
+button:focus-visible{outline:3px solid #2F6FDE;outline-offset:3px}
+button[aria-pressed=true]{--f:#FFC800;--l:#E5A400}
+.good{--f:#58CC02;--l:#46A302}.bad{--f:#FF8A7A;--l:#E05A4A}.news{--f:#FF9600;--l:#E07B00}
+.row{display:flex;flex-wrap:wrap;gap:10px 12px}
+.cast{background:#7A2E24;color:#FFF3DC;padding-block:30px 34px}
+.cast h2{color:#FFF3DC}
+#cast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+#cast b{display:block;font-weight:900;font-size:20px;color:#FFC800}
+.note{padding-block:28px 40px;display:grid;gap:10px}
+@media(max-width:760px){#cast{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){button{padding-inline:12px;font-size:15px}#stage{height:470px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+#film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+</style>
+</head>
+<body>
+<header class="wrap"><h1>Yawa eşlikçileri</h1></header>
+<main class="wrap">
+  <div id="stage">
+    <svg id="scene" aria-hidden="true"></svg>
+    <canvas id="gl" role="img" aria-label="Sahnedeki karakter"></canvas>
+    <div id="bubble" aria-live="polite"><div id="text"></div><div id="name"></div></div>
+    <div id="wait">Karakterler hazırlanıyor… <span id="pct">0</span>%</div>
+    <div id="tut" hidden><button id="tutDo" class="good">İstenen işi yaptım</button><button id="tutSkip">Öğreticiyi geç</button></div>
+  </div>
+  <section><h2>Oyunda bir şey olsun</h2><div class="row" id="events"></div></section>
+  <section><h2>Karakteri sahneye çağır</h2><div class="row" id="who"></div></section>
+</main>
+<section class="cast"><div class="wrap"><h2>Kim, ne zaman konuşur?</h2><div id="cast">
+  <div><b>Tombik</b>Eski esnaf ve rehber. Alış, satış, ilan ve marka anlarında yanında. Sevinince yanaklarını şişirir.</div>
+  <div><b>Telaş</b>Haberci martı. Fiyat haberlerini ve yeni takipçiyi getirir. Hep acelesi var.</div>
+  <div><b>Hesna Hanım</b>Defterdar kaplumbağa. Büyük zararı, vergiyi ve sezon sonunu anlatır. Korkunca kabuğuna çekilir.</div>
+  <div><b>Fiyaka</b>Pazarlıkçı tilki. Teklif getirir, fazla pahalı ilanı uyarır. Beklerken yazı tura atar.</div>
+</div></div></section>
+<section class="wrap note"><h2>Bu önizleme ne kadar gerçek?</h2>
+<p>Karakterleri, hareketleri, balonu ve sözleri oyunun kendi C# kodu burada canlı üretiyor. Metin yazısını tarayıcı yazıyor; Unity'de aynı işi UI Toolkit yapacak ve o kısım henüz Unity'de çalıştırılmadı.</p>
+<p>Oyunda sözler daha seyrek çıkar: kendiliğinden konuşma oturumda en çok üç kez olur. Buradaki düğmeler denemen için her basışta konuşturur. Fiyatlar ve isimler örnektir.</p></section>
+<script type="module" src="app.js"></script>
+</body>
+</html>

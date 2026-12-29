@@ -9,6 +9,7 @@ namespace Yawa.Core.UI
         private const string OpenClass = "sheet--open";
 
         private readonly VisualElement body;
+        private readonly VisualElement sheetPanel;
 
         public BottomSheet()
         {
@@ -17,8 +18,8 @@ namespace Yawa.Core.UI
 
             var backdrop = new VisualElement().WithClass("sheet__backdrop");
             backdrop.RegisterCallback<ClickEvent>(_ => Close());
-            var panel = new VisualElement().WithClass("sheet__panel");
-            panel.Add(new VisualElement().WithClass("sheet__handle"));
+            sheetPanel = new VisualElement().WithClass("sheet__panel");
+            sheetPanel.Add(new VisualElement().WithClass("sheet__handle"));
 
             var scroll = new ScrollView(ScrollViewMode.Vertical)
             {
@@ -26,14 +27,17 @@ namespace Yawa.Core.UI
                 verticalScrollerVisibility = ScrollerVisibility.Hidden,
             };
             body = scroll.contentContainer;
-            panel.Add(scroll);
+            sheetPanel.Add(scroll);
             Add(backdrop);
-            Add(panel);
+            Add(sheetPanel);
         }
 
         public event Action? Closed;
 
         public bool IsOpen { get; private set; }
+
+        /// <summary>Pencerenin görünen gövdesi; üstünde durması gerekenler yerini buradan okur.</summary>
+        public VisualElement Panel => sheetPanel;
 
         public void Open(VisualElement content)
         {

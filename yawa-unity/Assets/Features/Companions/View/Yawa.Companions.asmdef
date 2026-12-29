@@ -1,0 +1,18 @@
+{
+    "name": "Yawa.Companions",
+    "rootNamespace": "Yawa.Companions",
+    "references": [
+        "Yawa.Shared",
+        "Yawa.Core",
+        "Yawa.Companions.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

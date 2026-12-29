@@ -94,7 +94,11 @@ namespace Yawa.Features.Market
             Add(stepper);
             restockButton = new LipButton(string.Empty, LipTone.Green, () => host.RunAction(
                 () => host.Session.RestockAsync(productId, stepper.Value),
-                new GameEventData(GameEventKind.ItemPurchased, productId)));
+                new GameEventData(GameEventKind.ItemPurchased, productId),
+                host.CloseSheet))
+            {
+                name = TutorialTargets.BuyButton,
+            };
             restockButton.SetEnabled(supply.RemainingQuantity > 0);
             Add(restockButton);
             RefreshRestockCaption();

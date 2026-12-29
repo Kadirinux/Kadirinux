@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Yawa.Companions;
 using Yawa.Core.Events;
 using Yawa.Core.UI;
 using Yawa.Features.Market;
@@ -30,6 +31,7 @@ namespace Yawa.App
         private readonly VisualElement screenArea = new VisualElement().WithClass("screen");
         private readonly VisualElement tabBar = new VisualElement().WithClass("tab-bar");
         private readonly BottomSheet sheet = new BottomSheet();
+        private readonly CompanionHost companions;
         private readonly Label toast = Ui.Text(string.Empty, "toast", "strong");
         private readonly Dictionary<string, GameScreen> screens = new Dictionary<string, GameScreen>();
         private readonly Dictionary<string, Button> tabs = new Dictionary<string, Button>();
@@ -45,10 +47,10 @@ namespace Yawa.App
             Session = session;
             AddToClassList("app");
 
-            AddScreen(new WelcomeScreen(() => ShowScreen(ScreenIds.Shop)));
-            AddTab(new ShopScreen(this, () => OpenSheet(new SettingsSheet())), "Dükkân");
-            AddTab(new MarketScreen(this), "Pazar");
-            AddTab(new StorageScreen(this), "Depo");
+            AddScreen(new WelcomeScreen(StartNewGame));
+            AddTab(new ShopScreen(this, () => OpenSheet(new SettingsSheet())), "Dükkân", TutorialTargets.ShopTab);
+            AddTab(new MarketScreen(this), "Pazar", TutorialTargets.MarketTab);
+            AddTab(new StorageScreen(this), "Depo", TutorialTargets.StorageTab);
             AddTab(new SeasonScreen(this), "Sezon");
 
             var companionLayer = new VisualElement
@@ -56,6 +58,8 @@ namespace Yawa.App
                 name = CompanionLayerName,
                 pickingMode = PickingMode.Ignore,
             };
+            companions = new CompanionHost(session);
+            companionLayer.Add(companions);
             toast.pickingMode = PickingMode.Ignore;
             var overlay = new VisualElement { pickingMode = PickingMode.Ignore };
             overlay.WithClass("fill-layer").WithChildren(sheet, companionLayer.WithClass("fill-layer"), toast);
@@ -80,6 +84,10 @@ namespace Yawa.App
                 Session.NoticeRaised -= OnNotice;
             });
             ShowScreen(startScreenId);
+            if (IsPlaying)
+            {
+                companions.ContinueGame();
+            }
         }
 
         public event Action? Refreshed;
@@ -166,6 +174,8 @@ namespace Yawa.App
         public void UpdateFrame(bool isPointerHeld)
         {
             safeArea.Apply();
+            companions.OpenSheet = sheet.IsOpen ? sheet.Panel : null;
+            companions.TabBarHeight = tabBar.layout.height;
             bool canRefresh = !isPointerHeld && !wasPointerHeld;
             wasPointerHeld = isPointerHeld;
             if (isRefreshWaiting && canRefresh)
@@ -190,6 +200,12 @@ namespace Yawa.App
 
             ShowScreen(ScreenIds.Shop);
             return true;
+        }
+
+        private void StartNewGame()
+        {
+            ShowScreen(ScreenIds.Shop);
+            companions.StartNewGame();
         }
 
         private void OnSessionChanged() => isRefreshWaiting = true;
@@ -237,12 +253,13 @@ namespace Yawa.App
 
         private void AddScreen(GameScreen screen) => screens.Add(screen.ScreenId, screen);
 
-        private void AddTab(GameScreen screen, string label)
+        private void AddTab(GameScreen screen, string label, string? tutorialName = null)
         {
             AddScreen(screen);
             var tab = new Button(() => ShowScreen(screen.ScreenId));
             tab.RemoveFromClassList(Button.ussClassName);
             tab.AddToClassList("tab");
+            tab.name = tutorialName;
             tab.Add(Ui.Text(label, "tab__label"));
             tabs.Add(screen.ScreenId, tab);
             tabBar.Add(tab);

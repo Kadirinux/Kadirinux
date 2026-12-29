@@ -11,6 +11,9 @@ namespace Yawa.Features.Storage
     {
         private const int MaxPriceLength = 14;
 
+        // Tam piyasa fiyatı ilan ücreti yüzünden zarar yazar; biraz üstü hem kâr bırakır hem çabuk satılır.
+        private const decimal SuggestedMarkup = 1.05m;
+
         private readonly IScreenHost host;
         private readonly string productId;
         private readonly QuantityStepper stepper = new QuantityStepper();
@@ -26,7 +29,7 @@ namespace Yawa.Features.Storage
             stepper.ValueChanged += RefreshHints;
             priceField = Ui.Input("Tane fiyatı (Yawa)", MaxPriceLength);
             priceField.keyboardType = UnityEngine.TouchScreenKeyboardType.DecimalPad;
-            priceField.value = YawaFormat.Amount(product.CurrentPrice);
+            priceField.value = YawaFormat.Amount(product.CurrentPrice * SuggestedMarkup);
             priceField.RegisterValueChangedCallback(_ => RefreshHints());
 
             this.WithChildren(
@@ -38,7 +41,7 @@ namespace Yawa.Features.Storage
                 priceField,
                 profitHint,
                 outlookHint,
-                new LipButton("Tezgâha koy", LipTone.Green, Submit));
+                new LipButton("Tezgâha koy", LipTone.Green, Submit) { name = TutorialTargets.ListButton });
             RefreshHints();
         }
 

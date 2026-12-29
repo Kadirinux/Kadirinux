@@ -6,6 +6,8 @@
         "Yawa.Core",
         "Yawa.Session",
         "Yawa.Economy",
+        "Yawa.Companions",
+        "Yawa.Companions.Core",
         "Yawa.Features.Welcome",
         "Yawa.Features.Shop",
         "Yawa.Features.Market",
