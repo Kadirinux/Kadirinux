@@ -46,6 +46,7 @@ Unity gerekmez, .NET 8 yeter:
 dotnet test yawa-unity/Tools/UnitTests
 dotnet test yawa-unity/Assets/Features/Economy/Tests~/Yawa.Economy.Tests.csproj
 dotnet test yawa-unity/Assets/Features/Feedback/Preview~/Tests
+dotnet test yawa-unity/Assets/Features/Online/Tests~/Yawa.Online.Tests.csproj --filter 'TestCategory!=EndToEnd'
 ```
 
 Aynı testler Unity'de **Window > General > Test Runner > EditMode** altındadır.
@@ -84,7 +85,7 @@ Oyun açıkken 10 saniye bir oyun saatidir: gün 4 dakika, sezon yaklaşık 2 sa
 
 ## Sunucu bağlantısı
 
-Bu projede hiçbir Firebase veya Supabase bağlantısı yoktur. Yeni proje açılınca adresi ve istemci anahtarı koda yazılmadan, derleme sırasında ortam değişkeninden verilecek.
+Depoda hiçbir Firebase veya Supabase adresi ya da anahtarı yoktur. Çevrimiçi pazarın kurulumu [`supabase/README.md`](supabase/README.md) içindedir; adres ve istemci anahtarı derleme sırasında GitHub sırlarından gelir.
 
 ## Neler doğrulandı
 
