@@ -10,9 +10,32 @@ namespace Yawa.Shared.Contracts
         Collection,
     }
 
+    /// <summary>Ürünün kaynağından alınabildiği fiyat ve bugün kalan adet.</summary>
+    public sealed class SupplyOffer
+    {
+        public SupplyOffer(decimal unitPrice, int remainingQuantity)
+        {
+            UnitPrice = unitPrice;
+            RemainingQuantity = remainingQuantity;
+        }
+
+        public decimal UnitPrice { get; }
+
+        public int RemainingQuantity { get; }
+    }
+
     public sealed class ProductView
     {
-        public ProductView(string id, string name, ProductKind kind, decimal basePrice, IReadOnlyList<decimal> priceHistory)
+        /// <summary>Değişim yüzdesi son bir oyun gününe bakar; saatlik oynama okunamayacak kadar küçüktür.</summary>
+        private const int ChangeWindowHours = 24;
+
+        public ProductView(
+            string id,
+            string name,
+            string iconKey,
+            ProductKind kind,
+            IReadOnlyList<decimal> priceHistory,
+            SupplyOffer? supply)
         {
             if (priceHistory.Count == 0)
             {
@@ -21,21 +44,25 @@ namespace Yawa.Shared.Contracts
 
             Id = id;
             Name = name;
+            IconKey = iconKey;
             Kind = kind;
-            BasePrice = basePrice;
             PriceHistory = priceHistory;
+            Supply = supply;
         }
 
         public string Id { get; }
 
         public string Name { get; }
 
+        public string IconKey { get; }
+
         public ProductKind Kind { get; }
 
-        public decimal BasePrice { get; }
-
-        /// <summary>Eskiden yeniye gerçek fiyatlar. Taslaktaki rastgele üretilen grafik taşınmadı.</summary>
+        /// <summary>Eskiden yeniye gerçek saatlik fiyatlar.</summary>
         public IReadOnlyList<decimal> PriceHistory { get; }
+
+        /// <summary>Oyuncu bu ürünü kaynağından alamıyorsa null.</summary>
+        public SupplyOffer? Supply { get; }
 
         public decimal CurrentPrice => PriceHistory[PriceHistory.Count - 1];
 
@@ -43,7 +70,7 @@ namespace Yawa.Shared.Contracts
         {
             get
             {
-                decimal previous = PriceHistory.Count > 1 ? PriceHistory[PriceHistory.Count - 2] : CurrentPrice;
+                decimal previous = PriceHistory[Math.Max(0, PriceHistory.Count - 1 - ChangeWindowHours)];
                 return previous == 0m ? 0m : (CurrentPrice - previous) / previous;
             }
         }
@@ -51,12 +78,13 @@ namespace Yawa.Shared.Contracts
 
     public sealed class ListingView
     {
-        public ListingView(string id, string productId, string sellerName, decimal price, bool isMine)
+        public ListingView(string id, string productId, string sellerName, int quantity, decimal unitPrice, bool isMine)
         {
             Id = id;
             ProductId = productId;
             SellerName = sellerName;
-            Price = price;
+            Quantity = quantity;
+            UnitPrice = unitPrice;
             IsMine = isMine;
         }
 
@@ -66,9 +94,33 @@ namespace Yawa.Shared.Contracts
 
         public string SellerName { get; }
 
-        public decimal Price { get; }
+        public int Quantity { get; }
+
+        public decimal UnitPrice { get; }
 
         public bool IsMine { get; }
+    }
+
+    public sealed class OrderView
+    {
+        public OrderView(string id, string productId, int quantity, decimal reward, bool isCompleted)
+        {
+            Id = id;
+            ProductId = productId;
+            Quantity = quantity;
+            Reward = reward;
+            IsCompleted = isCompleted;
+        }
+
+        public string Id { get; }
+
+        public string ProductId { get; }
+
+        public int Quantity { get; }
+
+        public decimal Reward { get; }
+
+        public bool IsCompleted { get; }
     }
 
     public sealed class InventoryView
@@ -110,57 +162,77 @@ namespace Yawa.Shared.Contracts
         public bool IsMe { get; }
     }
 
+    public enum PriceTrend
+    {
+        None,
+        Rising,
+        Falling,
+    }
+
     public sealed class NewsView
     {
-        public NewsView(string headline, string productId, bool isPriceRising)
+        public NewsView(string headline, string productId, PriceTrend trend)
         {
             Headline = headline;
             ProductId = productId;
-            IsPriceRising = isPriceRising;
+            Trend = trend;
         }
 
         public string Headline { get; }
 
+        /// <summary>Haberin ürünü; genel haberse boş.</summary>
         public string ProductId { get; }
 
-        public bool IsPriceRising { get; }
+        public PriceTrend Trend { get; }
     }
 
+    /// <summary>Süreler oyun zamanıdır, gerçek saat değil.</summary>
     public sealed class SeasonView
     {
-        public SeasonView(DateTimeOffset startsAt, DateTimeOffset endsAt, DateTimeOffset now, bool isShowcaseOpen)
+        public SeasonView(int number, int day, int dayCount, int hoursLeft, int hourCount, bool isShowcaseOpen)
         {
-            if (endsAt <= startsAt)
+            if (hourCount <= 0)
             {
-                throw new ArgumentException("Sezon bitişi başlangıçtan sonra olmalı.", nameof(endsAt));
+                throw new ArgumentOutOfRangeException(nameof(hourCount), "Sezon en az bir saat sürmeli.");
             }
 
-            EndsAt = endsAt;
+            Number = number;
+            Day = day;
+            DayCount = dayCount;
+            Remaining = TimeSpan.FromHours(Math.Max(0, hoursLeft));
+            Progress = Math.Min(1f, Math.Max(0f, 1f - (hoursLeft / (float)hourCount)));
             IsShowcaseOpen = isShowcaseOpen;
-            Remaining = endsAt > now ? endsAt - now : TimeSpan.Zero;
-            double elapsed = (now - startsAt).TotalSeconds / (endsAt - startsAt).TotalSeconds;
-            Progress = (float)Math.Min(1d, Math.Max(0d, elapsed));
         }
 
-        public DateTimeOffset EndsAt { get; }
+        public int Number { get; }
 
-        public bool IsShowcaseOpen { get; }
+        public int Day { get; }
+
+        public int DayCount { get; }
 
         public TimeSpan Remaining { get; }
 
         public float Progress { get; }
+
+        public bool IsShowcaseOpen { get; }
     }
 
     public sealed class BrandTerms
     {
-        public BrandTerms(decimal requiredBalance, decimal cost)
+        public BrandTerms(decimal requiredBalance, decimal cost, decimal minPrice, decimal maxPrice)
         {
             RequiredBalance = requiredBalance;
             Cost = cost;
+            MinPrice = minPrice;
+            MaxPrice = maxPrice;
         }
 
         public decimal RequiredBalance { get; }
 
         public decimal Cost { get; }
+
+        public decimal MinPrice { get; }
+
+        public decimal MaxPrice { get; }
     }
 }

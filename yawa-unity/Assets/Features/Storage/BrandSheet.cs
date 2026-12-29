@@ -22,6 +22,9 @@ namespace Yawa.Features.Storage
             priceField.keyboardType = UnityEngine.TouchScreenKeyboardType.DecimalPad;
             this.WithChildren(
                 Ui.Title("Markanı kur"),
+                Ui.Text(
+                    $"Taban fiyat {YawaFormat.Amount(host.Session.Current.BrandTerms.MinPrice)} ile {YawaFormat.Amount(host.Session.Current.BrandTerms.MaxPrice)} arasında olmalı. Marka sezonlar boyu senindir.",
+                    "muted"),
                 brandField,
                 productField,
                 priceField,

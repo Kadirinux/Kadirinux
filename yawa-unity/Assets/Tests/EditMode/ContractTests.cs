@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using Yawa.Shared.Contracts;
 
@@ -6,8 +7,6 @@ namespace Yawa.Tests.EditMode
 {
     public sealed class ContractTests
     {
-        private static readonly DateTimeOffset SeasonStart = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
         [TestCase("", "Kalem", 5, false)]
         [TestCase("A", "Kalem", 5, false)]
         [TestCase("Kaya", "", 5, false)]
@@ -26,30 +25,29 @@ namespace Yawa.Tests.EditMode
         }
 
         [Test]
-        public void ChangeRatio_ComparesLastTwoPrices()
+        public void ChangeRatio_ComparesWithOneDayAgo()
         {
-            var product = new ProductView("elma", "Elma", ProductKind.Standard, 10m, new[] { 99m, 10m, 12m });
+            decimal[] history = Enumerable.Repeat(99m, 5).Concat(Enumerable.Repeat(10m, 24)).Append(12m).ToArray();
 
-            Assert.That(product.ChangeRatio, Is.EqualTo(0.2m));
+            Assert.That(CreateProduct(history).ChangeRatio, Is.EqualTo(0.2m));
         }
 
         [Test]
-        public void ChangeRatio_IsZeroWithoutHistory()
-        {
-            var product = new ProductView("elma", "Elma", ProductKind.Standard, 10m, new[] { 10m });
+        public void ChangeRatio_IsZeroWithoutHistory() => Assert.That(CreateProduct(10m).ChangeRatio, Is.Zero);
 
-            Assert.That(product.ChangeRatio, Is.Zero);
-        }
-
-        [TestCase(-1, 0f)]
-        [TestCase(5, 0.5f)]
-        [TestCase(20, 1f)]
-        public void Season_ClampsProgressAndRemaining(int elapsedDays, float expectedProgress)
+        [TestCase(720, 0f)]
+        [TestCase(360, 0.5f)]
+        [TestCase(0, 1f)]
+        [TestCase(-5, 1f)]
+        public void Season_ClampsProgressAndRemaining(int hoursLeft, float expectedProgress)
         {
-            var season = new SeasonView(SeasonStart, SeasonStart.AddDays(10), SeasonStart.AddDays(elapsedDays), false);
+            var season = new SeasonView(1, 1, 30, hoursLeft, 720, false);
 
             Assert.That(season.Progress, Is.EqualTo(expectedProgress));
             Assert.That(season.Remaining, Is.GreaterThanOrEqualTo(TimeSpan.Zero));
         }
+
+        private static ProductView CreateProduct(params decimal[] history) =>
+            new ProductView("elma", "Elma", "elma", ProductKind.Standard, history, null);
     }
 }

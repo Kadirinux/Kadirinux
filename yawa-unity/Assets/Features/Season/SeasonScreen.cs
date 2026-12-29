@@ -13,6 +13,7 @@ namespace Yawa.Features.Season
         private const int LeaderboardSize = 10;
 
         private readonly IScreenHost host;
+        private readonly Label dayLabel = Ui.Text(string.Empty, "muted");
         private readonly Label countdown = Ui.Text(string.Empty, "amount");
         private readonly ProgressPill progress = new ProgressPill();
         private readonly VisualElement showcase = new VisualElement();
@@ -24,7 +25,7 @@ namespace Yawa.Features.Season
             this.host = host;
             Content.WithChildren(
                 Ui.Title("Sezon"),
-                Ui.Card(Ui.Text("Sezonun bitmesine", "muted"), countdown, progress),
+                Ui.Card(dayLabel, countdown, progress),
                 Ui.SectionTitle("Koleksiyon vitrini"),
                 showcase,
                 Ui.SectionTitle("En zengin tüccarlar"),
@@ -33,15 +34,18 @@ namespace Yawa.Features.Season
 
         public override void Refresh(GameSnapshot snapshot)
         {
-            RefreshClock(snapshot.Season);
+            SeasonView season = snapshot.Season;
+            dayLabel.text = $"{season.Number}. sezon, {season.Day}. gün / {season.DayCount}. Kalan süre:";
+            countdown.text = YawaFormat.Countdown(season.Remaining);
+            progress.SetProgress(season.Progress);
 
             showcase.Clear();
             foreach (ProductView product in snapshot.Products.Where(item => item.Kind == ProductKind.Collection))
             {
                 showcase.Add(Ui.Card(Ui.Row(
-                    new ProductIcon(product.Id),
+                    new ProductIcon(product.IconKey),
                     Ui.Column(Ui.Text(product.Name, "strong"), Ui.Text(YawaFormat.Money(product.CurrentPrice), "muted")),
-                    snapshot.Season.IsShowcaseOpen ? Ui.Badge("Açık", "purple") : Ui.Badge("Son 3 gün", "neutral"))));
+                    product.Supply != null ? CreateBuyButton(product) : Ui.Badge("Son günlerde", "neutral"))));
             }
 
             leaderboard.Clear();
@@ -52,11 +56,10 @@ namespace Yawa.Features.Season
             }
         }
 
-        public override void RefreshClock(SeasonView season)
-        {
-            countdown.text = YawaFormat.Countdown(season.Remaining);
-            progress.SetProgress(season.Progress);
-        }
+        private VisualElement CreateBuyButton(ProductView product) =>
+            new LipButton("Al", LipTone.Purple, () => host.RunAction(
+                () => host.Session.RestockAsync(product.Id, 1),
+                new GameEventData(GameEventKind.ItemPurchased, product.Id))).WithClass("lip-button--compact");
 
         private VisualElement CreateTraderCard(TraderView trader, int place)
         {

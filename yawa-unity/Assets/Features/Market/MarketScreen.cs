@@ -48,7 +48,7 @@ namespace Yawa.Features.Market
         {
             int listingCount = snapshot.Listings.Count(listing => listing.ProductId == product.Id);
             VisualElement card = Ui.Card(Ui.Row(
-                new ProductIcon(product.Id),
+                new ProductIcon(product.IconKey),
                 Ui.Column(Ui.Text(product.Name, "strong"), Ui.Text($"{listingCount} ilan", "muted")),
                 new VisualElement().WithChildren(
                     Ui.Text(YawaFormat.Money(product.CurrentPrice), "strong"),

@@ -6,53 +6,65 @@ using Yawa.Shared.Text;
 
 namespace Yawa.Features.Storage
 {
+    /// <summary>Oyuncu ilanı açmadan önce ücreti, kârı ve satılma ihtimalini görür.</summary>
     public sealed class SellSheet : VisualElement
     {
         private const int MaxPriceLength = 14;
 
         private readonly IScreenHost host;
-        private readonly InventoryView item;
+        private readonly string productId;
+        private readonly QuantityStepper stepper = new QuantityStepper();
         private readonly TextField priceField;
-        private readonly Label hint;
+        private readonly Label profitHint = Ui.Text(string.Empty, "strong", "wrap");
+        private readonly Label outlookHint = Ui.Text(string.Empty, "muted");
 
         public SellSheet(IScreenHost host, InventoryView item, ProductView product)
         {
             this.host = host;
-            this.item = item;
-            priceField = Ui.Input("Satış fiyatı (Yawa)", MaxPriceLength);
+            productId = product.Id;
+            stepper.SetMaximum(item.Quantity);
+            stepper.ValueChanged += RefreshHints;
+            priceField = Ui.Input("Tane fiyatı (Yawa)", MaxPriceLength);
             priceField.keyboardType = UnityEngine.TouchScreenKeyboardType.DecimalPad;
             priceField.value = YawaFormat.Amount(product.CurrentPrice);
-            priceField.RegisterValueChangedCallback(_ => RefreshHint());
-            hint = Ui.Text(string.Empty, "muted");
+            priceField.RegisterValueChangedCallback(_ => RefreshHints());
 
-            Add(Ui.Row(new ProductIcon(product.Id), Ui.Column(Ui.Title($"{product.Name} sat"))));
-            Add(Ui.Text($"Piyasa fiyatı {YawaFormat.Money(product.CurrentPrice)}", "muted"));
-            Add(priceField);
-            Add(hint);
-            Add(new LipButton(
-                $"Tezgâha koy ({YawaFormat.Money(host.Session.Current.ListingFee)})",
-                LipTone.Green,
-                Submit));
-            RefreshHint();
+            this.WithChildren(
+                Ui.Row(new ProductIcon(product.IconKey), Ui.Column(Ui.Title($"{product.Name} sat"))),
+                Ui.Text(
+                    $"Piyasa {YawaFormat.Money(product.CurrentPrice)}, alışın {YawaFormat.Money(item.AverageCost)}",
+                    "muted"),
+                stepper,
+                priceField,
+                profitHint,
+                outlookHint,
+                new LipButton("Tezgâha koy", LipTone.Green, Submit));
+            RefreshHints();
         }
 
-        private void RefreshHint()
+        private void RefreshHints()
         {
-            bool isLoss = false;
             if (!YawaFormat.TryParsePrice(priceField.value, out decimal price))
             {
-                hint.text = "Fiyatı 12,50 gibi yaz.";
-            }
-            else
-            {
-                decimal profit = price - item.AverageCost - host.Session.Current.ListingFee;
-                isLoss = profit < 0m;
-                hint.text = isLoss
-                    ? $"Bu fiyata {YawaFormat.Money(-profit)} zarar edersin."
-                    : $"Satılırsa {YawaFormat.Money(profit)} kazanırsın.";
+                profitHint.text = "Fiyatı 12,50 gibi yaz.";
+                profitHint.EnableInClassList("change--down", false);
+                outlookHint.text = string.Empty;
+                return;
             }
 
-            hint.EnableInClassList("change--down", isLoss);
+            ListingQuote quote = host.Session.GetListingQuote(productId, stepper.Value, price);
+            bool isLoss = quote.Profit < 0m;
+            profitHint.text = isLoss
+                ? $"Satılırsa {YawaFormat.Money(-quote.Profit)} zarar edersin."
+                : $"Satılırsa {YawaFormat.Money(quote.Profit)} kazanırsın.";
+            profitHint.EnableInClassList("change--down", isLoss);
+            string outlook = quote.Outlook switch
+            {
+                SaleOutlook.Quick => "Bu fiyata çabuk satılır.",
+                SaleOutlook.Slow => "Satılması zaman alabilir.",
+                _ => "Müşteriler bu fiyatı pahalı bulur.",
+            };
+            outlookHint.text = $"{outlook} İlan ücreti {YawaFormat.Money(quote.Fee)}.";
         }
 
         private void Submit()
@@ -64,8 +76,8 @@ namespace Yawa.Features.Storage
             }
 
             host.RunAction(
-                () => host.Session.CreateListingAsync(item.ProductId, price),
-                new GameEventData(GameEventKind.ListingCreated, item.ProductId),
+                () => host.Session.CreateListingAsync(productId, stepper.Value, price),
+                new GameEventData(GameEventKind.ListingCreated, productId),
                 host.CloseSheet);
         }
     }

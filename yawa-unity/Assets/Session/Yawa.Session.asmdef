@@ -1,14 +1,12 @@
 {
-    "name": "Yawa.Sample",
-    "rootNamespace": "Yawa.Sample",
-    "references": [
-        "Yawa.Shared"
-    ],
+    "name": "Yawa.Session",
+    "rootNamespace": "Yawa.Session",
+    "references": ["Yawa.Shared", "Yawa.Economy"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
-    "overrideReferences": false,
-    "precompiledReferences": [],
+    "overrideReferences": true,
+    "precompiledReferences": ["Newtonsoft.Json.dll"],
     "autoReferenced": true,
     "defineConstraints": [],
     "versionDefines": [],

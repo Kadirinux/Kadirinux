@@ -41,7 +41,7 @@ namespace Yawa.Features.Storage
         }
 
         private VisualElement CreateItemCard(InventoryView item, ProductView product) => Ui.Card(Ui.Row(
-            new ProductIcon(product.Id),
+            new ProductIcon(product.IconKey),
             Ui.Column(
                 Ui.Text(product.Name, "strong"),
                 Ui.Text($"{item.Quantity} tane, alış {YawaFormat.Amount(item.AverageCost)}", "muted")),

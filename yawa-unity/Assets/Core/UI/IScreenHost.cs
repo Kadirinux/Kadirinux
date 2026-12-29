@@ -11,6 +11,9 @@ namespace Yawa.Core.UI
     {
         IGameSession Session { get; }
 
+        /// <summary>Oyun durumu değişti ve ekranı yenilemek güvenli (oyuncu o an bir şeye basmıyor).</summary>
+        event Action Refreshed;
+
         void OpenSheet(VisualElement content);
 
         void CloseSheet();

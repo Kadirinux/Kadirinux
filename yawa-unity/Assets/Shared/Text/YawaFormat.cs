@@ -36,8 +36,8 @@ namespace Yawa.Shared.Text
             }
 
             return remaining.Days > 0
-                ? $"{remaining.Days} gün {remaining.Hours} sa"
-                : $"{remaining.Hours:00}:{remaining.Minutes:00}:{remaining.Seconds:00}";
+                ? $"{remaining.Days} gün {remaining.Hours} saat"
+                : $"{remaining.Hours} saat";
         }
 
         /// <summary>

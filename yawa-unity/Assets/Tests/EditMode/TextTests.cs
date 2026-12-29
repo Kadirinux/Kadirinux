@@ -60,10 +60,10 @@ namespace Yawa.Tests.EditMode
             Assert.That(YawaFormat.TryParsePrice(input, out _), Is.False);
 
         [Test]
-        public void Countdown_SwitchesFromDaysToClock()
+        public void Countdown_SwitchesFromDaysToHours()
         {
-            Assert.That(YawaFormat.Countdown(new TimeSpan(2, 5, 0, 0)), Is.EqualTo("2 gün 5 sa"));
-            Assert.That(YawaFormat.Countdown(new TimeSpan(3, 4, 5)), Is.EqualTo("03:04:05"));
+            Assert.That(YawaFormat.Countdown(new TimeSpan(2, 5, 0, 0)), Is.EqualTo("2 gün 5 saat"));
+            Assert.That(YawaFormat.Countdown(TimeSpan.FromHours(3)), Is.EqualTo("3 saat"));
             Assert.That(YawaFormat.Countdown(TimeSpan.Zero), Is.EqualTo("Sezon bitti"));
         }
 

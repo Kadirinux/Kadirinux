@@ -24,6 +24,7 @@ namespace Yawa.App
         private const string SelectedTabClass = "tab--selected";
         private const string VisibleToastClass = "toast--visible";
         private const long ToastDurationMs = 2400;
+        private const int MaxWaitingMessages = 3;
 
         private readonly SafeAreaElement safeArea = new SafeAreaElement();
         private readonly VisualElement screenArea = new VisualElement().WithClass("screen");
@@ -34,9 +35,12 @@ namespace Yawa.App
         private readonly Dictionary<string, Button> tabs = new Dictionary<string, Button>();
         private readonly IVisualElementScheduledItem toastTimer;
         private GameScreen? activeScreen;
+        private readonly Queue<(string Message, bool IsError)> waitingMessages = new Queue<(string Message, bool IsError)>();
         private bool isActionRunning;
+        private bool wasPointerHeld;
+        private bool isRefreshWaiting;
 
-        public AppShell(IGameSession session)
+        public AppShell(IGameSession session, string startScreenId)
         {
             Session = session;
             AddToClassList("app");
@@ -60,15 +64,25 @@ namespace Yawa.App
             safeArea.Add(body);
             Add(safeArea);
 
-            toastTimer = toast.schedule.Execute(() => toast.RemoveFromClassList(VisibleToastClass));
+            toastTimer = toast.schedule.Execute(ShowNextMessage);
             toastTimer.Pause();
-            sheet.Closed += () => activeScreen?.Refresh(Session.Current);
+            sheet.Closed += Refresh;
 
             // Kabuk paneldeyken dinler; yeniden kurulduğunda eski kabuk oturuma bağlı kalmaz.
-            RegisterCallback<AttachToPanelEvent>(_ => Session.Changed += RefreshActiveScreen);
-            RegisterCallback<DetachFromPanelEvent>(_ => Session.Changed -= RefreshActiveScreen);
-            ShowScreen(ScreenIds.Welcome);
+            RegisterCallback<AttachToPanelEvent>(_ =>
+            {
+                Session.Changed += OnSessionChanged;
+                Session.NoticeRaised += OnNotice;
+            });
+            RegisterCallback<DetachFromPanelEvent>(_ =>
+            {
+                Session.Changed -= OnSessionChanged;
+                Session.NoticeRaised -= OnNotice;
+            });
+            ShowScreen(startScreenId);
         }
+
+        public event Action? Refreshed;
 
         public IGameSession Session { get; }
 
@@ -93,6 +107,9 @@ namespace Yawa.App
 
             GameEvents.Raise(new GameEventData(GameEventKind.ScreenChanged, screenId));
         }
+
+        /// <summary>Oyuncu karşılama ekranını geçti mi?</summary>
+        public bool IsPlaying => activeScreen != null && activeScreen.ScreenId != ScreenIds.Welcome;
 
         public void OpenSheet(VisualElement content) => sheet.Open(content);
 
@@ -132,6 +149,7 @@ namespace Yawa.App
             }
         }
 
+        /// <summary>Oyuncunun kendi işleminin sonucu bekletilmez, ekrandaki bildirimin yerine geçer.</summary>
         public void ShowMessage(string message, bool isError)
         {
             toast.text = message;
@@ -140,10 +158,20 @@ namespace Yawa.App
             toastTimer.ExecuteLater(ToastDurationMs);
         }
 
-        public void RefreshClock()
+        /// <summary>
+        /// Her karede çağrılır. Pazar oyuncu düğmeye basarken de değişir; ekran o an yeniden
+        /// kurulursa dokunuş boşa gider. Bu yüzden yenileme, parmak kalktıktan bir kare sonraya
+        /// kalır. Parmak durumu dışarıdan gelir, çünkü dokunuşu yakalayan düğme olayı kabuğa iletmeyebilir.
+        /// </summary>
+        public void UpdateFrame(bool isPointerHeld)
         {
             safeArea.Apply();
-            activeScreen?.RefreshClock(Session.Current.Season);
+            bool canRefresh = !isPointerHeld && !wasPointerHeld;
+            wasPointerHeld = isPointerHeld;
+            if (isRefreshWaiting && canRefresh)
+            {
+                Refresh();
+            }
         }
 
         /// <returns>Geri tuşu uygulama içinde karşılandıysa true.</returns>
@@ -164,7 +192,48 @@ namespace Yawa.App
             return true;
         }
 
-        private void RefreshActiveScreen() => activeScreen?.Refresh(Session.Current);
+        private void OnSessionChanged() => isRefreshWaiting = true;
+
+        private void Refresh()
+        {
+            isRefreshWaiting = false;
+            activeScreen?.Refresh(Session.Current);
+            Refreshed?.Invoke();
+        }
+
+        private void OnNotice(SessionNotice notice)
+        {
+            GameEvents.Raise(new GameEventData(GetEventKind(notice.Kind), notice.ProductId, notice.Message));
+            if (!toast.ClassListContains(VisibleToastClass))
+            {
+                ShowMessage(notice.Message, notice.Kind == SessionNoticeKind.SoldWithLoss);
+            }
+            else if (waitingMessages.Count < MaxWaitingMessages)
+            {
+                waitingMessages.Enqueue((notice.Message, notice.Kind == SessionNoticeKind.SoldWithLoss));
+            }
+        }
+
+        private void ShowNextMessage()
+        {
+            toast.RemoveFromClassList(VisibleToastClass);
+            if (waitingMessages.Count > 0)
+            {
+                (string message, bool isError) = waitingMessages.Dequeue();
+                ShowMessage(message, isError);
+            }
+        }
+
+        private static GameEventKind GetEventKind(SessionNoticeKind kind) => kind switch
+        {
+            SessionNoticeKind.SoldWithProfit => GameEventKind.ItemSold,
+            SessionNoticeKind.SoldWithLoss => GameEventKind.LossTaken,
+            SessionNoticeKind.RoyaltyReceived => GameEventKind.RoyaltyReceived,
+            SessionNoticeKind.TaxPaid => GameEventKind.TaxPaid,
+            SessionNoticeKind.AidReceived => GameEventKind.AidReceived,
+            SessionNoticeKind.SeasonEnded => GameEventKind.SeasonEnded,
+            _ => GameEventKind.NewsPublished,
+        };
 
         private void AddScreen(GameScreen screen) => screens.Add(screen.ScreenId, screen);
 

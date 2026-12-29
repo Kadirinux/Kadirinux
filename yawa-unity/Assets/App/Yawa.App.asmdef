@@ -4,7 +4,8 @@
     "references": [
         "Yawa.Shared",
         "Yawa.Core",
-        "Yawa.Sample",
+        "Yawa.Session",
+        "Yawa.Economy",
         "Yawa.Features.Welcome",
         "Yawa.Features.Shop",
         "Yawa.Features.Market",

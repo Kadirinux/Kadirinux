@@ -3,7 +3,8 @@
     "rootNamespace": "Yawa.Tests.EditMode",
     "references": [
         "Yawa.Shared",
-        "Yawa.Sample",
+        "Yawa.Session",
+        "Yawa.Economy",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

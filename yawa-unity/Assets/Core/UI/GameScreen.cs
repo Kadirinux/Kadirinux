@@ -29,10 +29,5 @@ namespace Yawa.Core.UI
 
         /// <summary>Oyun durumu değiştiğinde çağrılır.</summary>
         public abstract void Refresh(GameSnapshot snapshot);
-
-        /// <summary>Saniyede bir çağrılır; yalnızca zamana bağlı yazılar güncellenir.</summary>
-        public virtual void RefreshClock(SeasonView season)
-        {
-        }
     }
 }

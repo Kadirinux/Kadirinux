@@ -12,6 +12,9 @@
 | Built-in render hattı | Sahnede 3B yok. Bu hat [6.7 LTS boyunca destekleniyor](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/android/introducing/requirements-and-compatibility) ama kullanımdan kalkıyor. Sonraki LTS'ye geçerken URP gerekir. |
 | Sahne ve ayarlar kodla üretilir | Tek kaynak `ProjectSetup.cs`. Elle yapılan ayar değişikliği derlemede ezilir. |
 | Para `decimal` | `double` kuruş hatası biriktirir. |
+| Bir oyun saati 10 saniye | Rehberdeki kısa oturumlara uyar: 4 dakikada bir gün biter. Telefonda denenmeden kesin değil. |
+| Oyun kapalıyken pazar durur | Oyuncu yokken haber ve vergi kaçırmasın. |
+| Kayıt için Unity'nin Newtonsoft Json paketi | `JsonUtility` `decimal` ve sözlük kaydedemez. |
 | Gökyüzü mavisi yerine kobalt | Cyan istenmiyor. |
 | ⚠️ Yalnızca dikey ekran | Taslak telefon düzenindeydi, açıkça söylenmedi. |
 | ⚠️ Paket adı `com.kadirinux.yawa` | Play'e ilk yüklemeden sonra değiştirilemez. |

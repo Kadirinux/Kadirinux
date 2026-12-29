@@ -13,6 +13,14 @@ namespace Yawa.Core.Events
         PlayerUnfollowed,
         LossTaken,
         ActionRejected,
+        ListingCancelled,
+        ItemSold,
+        OrderCompleted,
+        RoyaltyReceived,
+        TaxPaid,
+        AidReceived,
+        NewsPublished,
+        SeasonEnded,
     }
 
     public readonly struct GameEventData

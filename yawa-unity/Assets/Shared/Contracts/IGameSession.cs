@@ -4,28 +4,38 @@ using System.Threading.Tasks;
 namespace Yawa.Shared.Contracts
 {
     /// <summary>
-    /// Ekranların oyunla konuştuğu tek kapı. Bugün örnek veri, sonra yerel ekonomi,
-    /// en sonunda çevrimiçi pazar aynı arayüzün arkasına geçer; bu yüzden işlemler Task döner.
+    /// Ekranların oyunla konuştuğu tek kapı. Bugün yerel ekonomi, ileride çevrimiçi pazar
+    /// aynı arayüzün arkasına geçer; bu yüzden işlemler Task döner.
     /// </summary>
     public interface IGameSession
     {
         GameSnapshot Current { get; }
 
-        /// <summary>
-        /// Saat dışında bir şey değişince tetiklenir. Yalnızca saat ilerlediğinde tetiklenmez;
-        /// yoksa ekran her saniye yeniden kurulur, basılan düğme ve kaydırma konumu kaybolur.
-        /// </summary>
+        /// <summary>Current yenilendiğinde tetiklenir.</summary>
         event Action Changed;
 
-        Task<ActionResult> BuyAsync(string listingId);
+        /// <summary>Oyuncu bir şey yapmadan olanlar: satış, vergi, haber, sezon sonu.</summary>
+        event Action<SessionNotice> NoticeRaised;
 
-        Task<ActionResult> CreateListingAsync(string productId, decimal price);
+        Task<ActionResult> BuyAsync(string listingId, int quantity);
+
+        /// <summary>Ürünü kaynağından alır: toptancı, kendi atölyen veya sezon vitrini.</summary>
+        Task<ActionResult> RestockAsync(string productId, int quantity);
+
+        Task<ActionResult> CreateListingAsync(string productId, int quantity, decimal unitPrice);
+
+        Task<ActionResult> CancelListingAsync(string listingId);
+
+        Task<ActionResult> CompleteOrderAsync(string orderId);
 
         Task<ActionResult> CreateBrandAsync(BrandRequest request);
 
         Task<ActionResult> ToggleFollowAsync(string traderId);
 
-        /// <summary>Zamanı ilerletir ve Current içindeki sezon bilgisini günceller.</summary>
-        void Tick(DateTimeOffset now);
+        /// <summary>İlan açmadan önce ücreti, olası kârı ve satılma ihtimalini hesaplar.</summary>
+        ListingQuote GetListingQuote(string productId, int quantity, decimal unitPrice);
+
+        /// <summary>Oyunun açık kaldığı gerçek süreyi işler.</summary>
+        void Tick(TimeSpan elapsed);
     }
 }

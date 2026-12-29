@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -10,23 +9,25 @@ namespace Yawa.Shared.Contracts
         public GameSnapshot(
             string playerName,
             decimal balance,
-            decimal listingFee,
+            decimal totalAssets,
             BrandTerms brandTerms,
             SeasonView season,
             IReadOnlyList<ProductView> products,
             IReadOnlyList<ListingView> listings,
             IReadOnlyList<InventoryView> inventory,
+            IReadOnlyList<OrderView> orders,
             IReadOnlyList<TraderView> traders,
             IReadOnlyList<NewsView> news)
         {
             PlayerName = playerName;
             Balance = balance;
-            ListingFee = listingFee;
+            TotalAssets = totalAssets;
             BrandTerms = brandTerms;
             Season = season;
             Products = products;
             Listings = listings;
             Inventory = inventory;
+            Orders = orders;
             Traders = traders;
             News = news;
         }
@@ -35,7 +36,8 @@ namespace Yawa.Shared.Contracts
 
         public decimal Balance { get; }
 
-        public decimal ListingFee { get; }
+        /// <summary>Nakit, depo ve tezgâhtaki mallar.</summary>
+        public decimal TotalAssets { get; }
 
         public BrandTerms BrandTerms { get; }
 
@@ -47,13 +49,13 @@ namespace Yawa.Shared.Contracts
 
         public IReadOnlyList<InventoryView> Inventory { get; }
 
+        public IReadOnlyList<OrderView> Orders { get; }
+
         public IReadOnlyList<TraderView> Traders { get; }
 
         public IReadOnlyList<NewsView> News { get; }
 
         public decimal InventoryValue => Inventory.Sum(item => item.Quantity * (FindProduct(item.ProductId)?.CurrentPrice ?? 0m));
-
-        public decimal TotalAssets => Balance + InventoryValue;
 
         public ProductView? FindProduct(string productId) => Products.FirstOrDefault(product => product.Id == productId);
 

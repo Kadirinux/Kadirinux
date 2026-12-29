@@ -1,4 +1,6 @@
+using System;
 using UnityEngine.UIElements;
+using Yawa.Core.Events;
 using Yawa.Core.UI;
 using Yawa.Shared.Contracts;
 using Yawa.Shared.Text;
@@ -9,9 +11,9 @@ namespace Yawa.Features.Shop
     public sealed class ShopScreen : GameScreen
     {
         private readonly IScreenHost host;
-        private readonly System.Action openSettings;
+        private readonly Action openSettings;
 
-        public ShopScreen(IScreenHost host, System.Action openSettings)
+        public ShopScreen(IScreenHost host, Action openSettings)
             : base(ScreenIds.Shop)
         {
             this.host = host;
@@ -33,6 +35,12 @@ namespace Yawa.Features.Shop
             Content.Add(Ui.SectionTitle("Şimdi ne yapmalı?"));
             Content.Add(CreateNextStep(snapshot));
 
+            Content.Add(Ui.SectionTitle("Bugünün siparişleri"));
+            foreach (OrderView order in snapshot.Orders)
+            {
+                Content.Add(CreateOrderCard(snapshot, order));
+            }
+
             Content.Add(Ui.SectionTitle("Günün haberi"));
             Content.Add(snapshot.News.Count > 0
                 ? CreateNewsCard(snapshot, snapshot.News[0])
@@ -47,13 +55,43 @@ namespace Yawa.Features.Shop
                 Ui.Text("Depon boş. Pazardan ucuz bir ürün kap.", "strong", "wrap"),
                 new LipButton("Pazara git", LipTone.Green, () => host.ShowScreen(ScreenIds.Market)));
 
+        private VisualElement CreateOrderCard(GameSnapshot snapshot, OrderView order)
+        {
+            ProductView? product = snapshot.FindProduct(order.ProductId);
+            int owned = snapshot.GetQuantity(order.ProductId);
+            VisualElement action;
+            if (order.IsCompleted)
+            {
+                action = Ui.Badge("Teslim", "gold");
+            }
+            else
+            {
+                var button = new LipButton("Teslim et", LipTone.Green, () => host.RunAction(
+                    () => host.Session.CompleteOrderAsync(order.Id),
+                    new GameEventData(GameEventKind.OrderCompleted, order.ProductId)));
+                button.SetEnabled(owned >= order.Quantity);
+                action = button.WithClass("lip-button--compact");
+            }
+
+            return Ui.Card(Ui.Row(
+                new ProductIcon(product?.IconKey ?? string.Empty),
+                Ui.Column(
+                    Ui.Text($"{order.Quantity} {product?.Name}", "strong"),
+                    Ui.Text($"Ödül {YawaFormat.Money(order.Reward)}. Deponda {owned} var.", "muted")),
+                action));
+        }
+
         private static VisualElement CreateNewsCard(GameSnapshot snapshot, NewsView news)
         {
-            string productName = snapshot.FindProduct(news.ProductId)?.Name ?? "Piyasa";
-            string effect = news.IsPriceRising ? "fiyatı artabilir" : "fiyatı düşebilir";
-            return Ui.Card(Ui.Row(
-                new ProductIcon(news.ProductId),
-                Ui.Column(Ui.Text(news.Headline, "strong", "wrap"), Ui.Text($"{productName} {effect}", "muted"))));
+            ProductView? product = snapshot.FindProduct(news.ProductId);
+            string effect = news.Trend switch
+            {
+                PriceTrend.Rising => $"{product?.Name} fiyatı artabilir",
+                PriceTrend.Falling => $"{product?.Name} fiyatı düşebilir",
+                _ => "Fiyatları etkilemez",
+            };
+            VisualElement text = Ui.Column(Ui.Text(news.Headline, "strong", "wrap"), Ui.Text(effect, "muted"));
+            return product == null ? Ui.Card(text) : Ui.Card(Ui.Row(new ProductIcon(product.IconKey), text));
         }
     }
 }
