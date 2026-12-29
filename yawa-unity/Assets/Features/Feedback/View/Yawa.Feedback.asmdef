@@ -1,0 +1,7 @@
+{
+    "name": "Yawa.Feedback",
+    "rootNamespace": "Yawa.Feedback",
+    "references": ["Yawa.Shared", "Yawa.Core", "Yawa.Companions.Core", "Yawa.Feedback.Core"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

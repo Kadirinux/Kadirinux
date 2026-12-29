@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using Yawa.Companions;
 using Yawa.Core.Events;
+using Yawa.Core.Settings;
 using Yawa.Core.UI;
 using Yawa.Features.Market;
 using Yawa.Features.Season;
@@ -12,6 +13,8 @@ using Yawa.Features.Settings;
 using Yawa.Features.Shop;
 using Yawa.Features.Storage;
 using Yawa.Features.Welcome;
+using Yawa.Feedback;
+using Yawa.Feedback.Core;
 using Yawa.Shared.Contracts;
 
 namespace Yawa.App
@@ -24,6 +27,9 @@ namespace Yawa.App
 
         private const string SelectedTabClass = "tab--selected";
         private const string VisibleToastClass = "toast--visible";
+        private const string EnteringScreenClass = "screen--entering";
+        private const string CalmClass = "app--calm";
+        private const long EnterDelayMs = 20;
         private const long ToastDurationMs = 2400;
         private const int MaxWaitingMessages = 3;
 
@@ -32,6 +38,7 @@ namespace Yawa.App
         private readonly VisualElement tabBar = new VisualElement().WithClass("tab-bar");
         private readonly BottomSheet sheet = new BottomSheet();
         private readonly CompanionHost companions;
+        private readonly TopBar topBar;
         private readonly Label toast = Ui.Text(string.Empty, "toast", "strong");
         private readonly Dictionary<string, GameScreen> screens = new Dictionary<string, GameScreen>();
         private readonly Dictionary<string, Button> tabs = new Dictionary<string, Button>();
@@ -60,11 +67,20 @@ namespace Yawa.App
             };
             companions = new CompanionHost(session);
             companionLayer.Add(companions);
+
+            // Efektler en üsttedir: para, pencerenin ve bildirimin üstünden keseye uçar.
+            topBar = new TopBar(session.Current);
+            var feedback = new FeedbackHost(session, this);
+            feedback.Bind(FeedbackTarget.Purse, topBar.Purse);
+            feedback.Bind(FeedbackTarget.Followers, topBar.Followers);
+            feedback.Bind(FeedbackTarget.ShopTab, tabs[ScreenIds.Shop]);
+            feedback.Bind(FeedbackTarget.StorageTab, tabs[ScreenIds.Storage]);
+            feedback.Bind(FeedbackTarget.Screen, screenArea);
             toast.pickingMode = PickingMode.Ignore;
             var overlay = new VisualElement { pickingMode = PickingMode.Ignore };
-            overlay.WithClass("fill-layer").WithChildren(sheet, companionLayer.WithClass("fill-layer"), toast);
+            overlay.WithClass("fill-layer").WithChildren(sheet, companionLayer.WithClass("fill-layer"), toast, feedback);
 
-            var body = new VisualElement().WithClass("screen").WithChildren(screenArea, tabBar, overlay);
+            var body = new VisualElement().WithClass("screen").WithChildren(topBar, screenArea, tabBar, overlay);
             safeArea.Add(body);
             Add(safeArea);
 
@@ -103,11 +119,19 @@ namespace Yawa.App
             }
 
             sheet.Close();
+            if (activeScreen != null && activeScreen != screen)
+            {
+                screen.AddToClassList(EnteringScreenClass);
+                screen.schedule.Execute(() => screen.RemoveFromClassList(EnteringScreenClass)).StartingIn(EnterDelayMs);
+            }
+
             activeScreen = screen;
             screenArea.Clear();
             screenArea.Add(screen);
             screen.Refresh(Session.Current);
-            tabBar.style.display = screenId == ScreenIds.Welcome ? DisplayStyle.None : DisplayStyle.Flex;
+            DisplayStyle barDisplay = screenId == ScreenIds.Welcome ? DisplayStyle.None : DisplayStyle.Flex;
+            tabBar.style.display = barDisplay;
+            topBar.style.display = barDisplay;
             foreach (KeyValuePair<string, Button> tab in tabs)
             {
                 tab.Value.EnableInClassList(SelectedTabClass, tab.Key == screenId);
@@ -176,6 +200,8 @@ namespace Yawa.App
             safeArea.Apply();
             companions.OpenSheet = sheet.IsOpen ? sheet.Panel : null;
             companions.TabBarHeight = tabBar.layout.height;
+            companions.ReducedMotion = GamePreferences.IsMotionReduced;
+            EnableInClassList(CalmClass, GamePreferences.IsMotionReduced);
             bool canRefresh = !isPointerHeld && !wasPointerHeld;
             wasPointerHeld = isPointerHeld;
             if (isRefreshWaiting && canRefresh)
@@ -213,6 +239,7 @@ namespace Yawa.App
         private void Refresh()
         {
             isRefreshWaiting = false;
+            topBar.Refresh(Session.Current);
             activeScreen?.Refresh(Session.Current);
             Refreshed?.Invoke();
         }
@@ -248,6 +275,7 @@ namespace Yawa.App
             SessionNoticeKind.TaxPaid => GameEventKind.TaxPaid,
             SessionNoticeKind.AidReceived => GameEventKind.AidReceived,
             SessionNoticeKind.SeasonEnded => GameEventKind.SeasonEnded,
+            SessionNoticeKind.FollowerGained => GameEventKind.FollowerGained,
             _ => GameEventKind.NewsPublished,
         };
 

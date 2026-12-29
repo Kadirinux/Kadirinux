@@ -1,0 +1,37 @@
+.feedback {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+/* Eksi kenar boşlukları kutunun ortasını verilen noktaya getirir; yazı da kutunun ortasındadır. */
+.feedback__text {
+    position: absolute;
+    width: 320px;
+    height: 48px;
+    margin: -24px 0 0 -160px;
+    padding: 0;
+    overflow: visible;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: resource("Fonts/Nunito-ExtraBold");
+}
+
+.feedback__text--ink {
+    color: var(--yawa-ink-strong);
+}
+
+.feedback__text--gain {
+    color: var(--yawa-gain-text);
+}
+
+.feedback__text--loss,
+.feedback__text--stamp {
+    color: var(--yawa-loss-text);
+}
+
+.feedback__text--wood {
+    color: var(--yawa-ink-strong);
+}

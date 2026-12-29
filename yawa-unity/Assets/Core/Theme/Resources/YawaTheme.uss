@@ -206,13 +206,14 @@
     font-size: 18px;
     color: var(--yawa-ink-strong);
     -unity-text-align: middle-center;
-    transition-property: translate;
+    transition-property: translate, scale;
     transition-duration: 140ms;
     transition-timing-function: ease-out-back;
 }
 
 .lip-button:active > .lip-button__face {
     translate: 0 5px;
+    scale: 0.97 0.97;
     transition-duration: 60ms;
     transition-timing-function: ease-out;
 }
@@ -353,6 +354,19 @@
     flex-grow: 1;
 }
 
+/* Yalnızca sekme değişince: yeni ekran aşağıdan yerine oturur. */
+.screen > .screen {
+    transition-property: translate, opacity;
+    transition-duration: 180ms;
+    transition-timing-function: ease-out-cubic;
+}
+
+.screen > .screen--entering {
+    translate: 0 14px;
+    opacity: 0;
+    transition-duration: 0ms;
+}
+
 .screen__scroll {
     flex-grow: 1;
 }
@@ -477,12 +491,15 @@
     background-color: var(--yawa-canvas);
     translate: 0 100%;
     transition-property: translate;
-    transition-duration: 260ms;
-    transition-timing-function: ease-out-back;
+    transition-duration: 180ms;
+    transition-timing-function: ease-in-cubic;
 }
 
+/* Taşan bir eğri alt kenarda boşluk açar; pencere hızlı gelip yavaşça durur. */
 .sheet--open > .sheet__panel {
     translate: 0 0;
+    transition-duration: 260ms;
+    transition-timing-function: ease-out-cubic;
 }
 
 .sheet__handle {
@@ -499,7 +516,7 @@
     position: absolute;
     left: 16px;
     right: 16px;
-    top: 12px;
+    top: 112px;
     padding: 14px 18px;
     border-radius: 16px;
     border-bottom-width: 5px;
@@ -507,10 +524,11 @@
     background-color: var(--yawa-green);
     border-color: var(--yawa-green-lip);
     white-space: normal;
-    translate: 0 -200%;
-    transition-property: translate;
-    transition-duration: 260ms;
-    transition-timing-function: ease-out-back;
+    translate: 0 -200px;
+    opacity: 0;
+    transition-property: translate, opacity;
+    transition-duration: 260ms, 120ms;
+    transition-timing-function: ease-out-back, linear;
 }
 
 .toast--error {
@@ -520,6 +538,7 @@
 
 .toast--visible {
     translate: 0 0;
+    opacity: 1;
 }
 
 /* Adet seçici */
@@ -532,4 +551,97 @@
     margin-left: 8px;
     font-size: 20px;
     -unity-text-align: middle-center;
+}
+
+/* Üst çubuk */
+.top-bar {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 8px 12px 4px 12px;
+}
+
+.top-bar__space {
+    flex-grow: 1;
+}
+
+.top-bar__chip {
+    flex-direction: row;
+    align-items: center;
+    min-height: 38px;
+    margin-left: 6px;
+    padding: 0 10px;
+    border-width: 2px;
+    border-color: var(--yawa-border);
+    border-radius: 13px;
+    background-color: var(--yawa-surface);
+}
+
+.top-bar__chip--purse {
+    margin-left: 0;
+    padding: 0 12px 0 6px;
+    border-color: var(--yawa-gold-lip);
+}
+
+.top-bar__text {
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+    color: var(--yawa-ink);
+    -unity-font-definition: resource("Fonts/Nunito-ExtraBold");
+}
+
+.top-bar__balance {
+    font-size: 20px;
+    min-width: 44px;
+    color: var(--yawa-ink-strong);
+}
+
+.coin {
+    width: 26px;
+    height: 26px;
+    margin-right: 6px;
+    border-radius: 13px;
+    background-color: var(--yawa-gold-lip);
+}
+
+.coin__face {
+    width: 24px;
+    height: 23px;
+    border-radius: 12px;
+    border-width: 3px;
+    border-color: var(--yawa-gold);
+    background-color: var(--yawa-gold-lip);
+}
+
+/* Değişen fiyat: renk kısa süre görünüp söner */
+.price {
+    align-items: flex-end;
+    padding: 0 6px;
+    margin-right: -6px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0);
+    transition-property: background-color;
+    transition-duration: 600ms;
+}
+
+.price--rising {
+    background-color: var(--yawa-green);
+    transition-duration: 0ms;
+}
+
+.price--falling {
+    background-color: var(--yawa-red);
+    transition-duration: 0ms;
+}
+
+/* Hareketi azaltan oyuncular için geçişler anında biter */
+.app--calm .screen,
+.app--calm .toast,
+.app--calm .sheet,
+.app--calm .sheet__panel,
+.app--calm .sheet__backdrop,
+.app--calm .price,
+.app--calm .progress-pill__fill {
+    transition-duration: 0ms;
 }

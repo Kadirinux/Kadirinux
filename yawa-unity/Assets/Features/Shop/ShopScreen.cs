@@ -7,30 +7,35 @@ using Yawa.Shared.Text;
 
 namespace Yawa.Features.Shop
 {
-    /// <summary>Ana ekran: bakiye, günün haberi ve oyuncunun şimdi yapacağı tek iş.</summary>
+    /// <summary>Ana ekran: toplam varlık, günün haberi ve oyuncunun şimdi yapacağı tek iş.</summary>
     public sealed class ShopScreen : GameScreen
     {
         private readonly IScreenHost host;
         private readonly Action openSettings;
+
+        // Ekran her yenilemede baştan kurulur; sayaç saklanır ki eski tutardan yenisine akabilsin.
+        private readonly CountingLabel totalAssets;
 
         public ShopScreen(IScreenHost host, Action openSettings)
             : base(ScreenIds.Shop)
         {
             this.host = host;
             this.openSettings = openSettings;
+            totalAssets = new CountingLabel(YawaFormat.Money, host.Session.Current.TotalAssets).WithClass("amount");
         }
 
         public override void Refresh(GameSnapshot snapshot)
         {
             Content.Clear();
+            totalAssets.SetValue(snapshot.TotalAssets);
             Content.Add(Ui.Row(
                 Ui.Column(Ui.Title($"Merhaba, {snapshot.PlayerName}")),
                 new LipButton("Ayarlar", LipTone.Neutral, openSettings).WithClass("lip-button--compact")));
 
             Content.Add(Ui.Card(
-                Ui.Text("Kesendeki para", "muted"),
-                Ui.Text(YawaFormat.Money(snapshot.Balance), "amount"),
-                Ui.Text($"Depoyla birlikte {YawaFormat.Money(snapshot.TotalAssets)}", "muted")).WithClass("shop-sign"));
+                Ui.Text("Toplam varlığın", "muted"),
+                totalAssets,
+                Ui.Text("Kesen, depon ve tezgâhındaki mallar", "muted")).WithClass("shop-sign"));
 
             Content.Add(Ui.SectionTitle("Şimdi ne yapmalı?"));
             Content.Add(CreateNextStep(snapshot));
