@@ -1,0 +1,4 @@
+\set who random(1, 12)
+\set what random(1, 100)
+\set qty random(1, 3)
+select race.act(:who, :what, :qty);
