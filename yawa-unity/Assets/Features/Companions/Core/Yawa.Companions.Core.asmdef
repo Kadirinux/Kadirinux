@@ -1,0 +1,7 @@
+{
+  "name": "Yawa.Companions.Core",
+  "rootNamespace": "Yawa.Companions.Core",
+  "references": [],
+  "autoReferenced": true,
+  "noEngineReferences": true
+}
