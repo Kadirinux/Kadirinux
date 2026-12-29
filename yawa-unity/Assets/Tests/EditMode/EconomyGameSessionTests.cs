@@ -153,6 +153,37 @@ namespace Yawa.Tests.EditMode
         }
 
         [Test]
+        public async Task ProfitableSales_BringFollowersMoreSlowlyEachTime()
+        {
+            Assert.That(session.Current.FollowerCount, Is.Zero);
+            for (int day = 0; day < 40; day++)
+            {
+                if (session.Current.GetQuantity("elma") == 0)
+                {
+                    await session.RestockAsync("elma", 1);
+                }
+
+                await session.CreateListingAsync("elma", 1, Math.Round(Find("elma").CurrentPrice * 1.05m, 2));
+                AdvanceHours(12);
+            }
+
+            List<SessionNoticeKind> kinds = notices.Select(notice => notice.Kind).ToList();
+            int firstSale = kinds.IndexOf(SessionNoticeKind.SoldWithProfit);
+            int sales = kinds.Count(kind => kind == SessionNoticeKind.SoldWithProfit);
+            int followers = kinds.Count(kind => kind == SessionNoticeKind.FollowerGained);
+            Assert.That(firstSale, Is.Not.Negative);
+            Assert.That(kinds.IndexOf(SessionNoticeKind.FollowerGained), Is.EqualTo(firstSale + 1), "İlk satış ilk takipçiyi getirmeli.");
+            Assert.That(session.Current.FollowerCount, Is.EqualTo(followers));
+
+            // 1. takipçi 1 satışta, 2. takipçi 1+2, 3. takipçi 1+2+3 satışta gelir.
+            Assert.That(sales, Is.GreaterThanOrEqualTo(followers * (followers + 1) / 2));
+            Assert.That(followers, Is.GreaterThanOrEqualTo(2));
+            Assert.That(session.Current.Traders.Single(trader => trader.IsMe).IsFollower, Is.False);
+
+            Assert.That(EconomyGameSession.Load(session.CreateSave()).Current.FollowerCount, Is.EqualTo(followers));
+        }
+
+        [Test]
         public async Task CreateBrand_RequiresBalance()
         {
             BrandRequest.TryCreate("Kaya", "Kalem", 50m, out BrandRequest? request, out _);

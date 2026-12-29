@@ -17,7 +17,7 @@ Olayı ve söylenecek tutarı `Core/Dialogue/CompanionCues.cs` seçer: zarar top
 
 - Pencere açıkken eşlikçi bekler, sözünü pencere kapanınca söyler.
 - Dokunulacak öğe alttaysa eşlikçi onun üstüne çıkar, yer yoksa saklanır (`CompanionPlacement`).
-- `GotFollower`, `OfferReceived` ve `NotEnoughMoney` sözleri hazırdır ama oyunda bunları bildiren bir olay henüz yok.
+- `OfferReceived` ve `NotEnoughMoney` sözleri hazırdır ama oyunda bunları bildiren bir olay henüz yok.
 
 ## Öğretici
 

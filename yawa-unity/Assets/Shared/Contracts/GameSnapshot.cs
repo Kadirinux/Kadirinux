@@ -57,6 +57,9 @@ namespace Yawa.Shared.Contracts
 
         public decimal InventoryValue => Inventory.Sum(item => item.Quantity * (FindProduct(item.ProductId)?.CurrentPrice ?? 0m));
 
+        /// <summary>Oyuncuyu takip eden tüccar sayısı.</summary>
+        public int FollowerCount => Traders.Count(trader => trader.IsFollower);
+
         public ProductView? FindProduct(string productId) => Products.FirstOrDefault(product => product.Id == productId);
 
         public int GetQuantity(string productId) =>
