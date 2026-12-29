@@ -21,3 +21,7 @@ Tools/**/obj/
 *.ulf
 .env
 .env.*
+
+# Derleme sırasında GitHub sırlarından yazılır
+/Assets/Features/Online/Resources/
+/Assets/Features/Online/Resources.meta
