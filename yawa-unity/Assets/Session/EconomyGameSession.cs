@@ -19,16 +19,18 @@ namespace Yawa.Session
 
         private readonly SinglePlayerWorld world;
         private readonly HashSet<string> followedTraderIds;
+        private readonly FollowerBook followers;
         private TimeSpan unspentTime;
 
-        private EconomyGameSession(SinglePlayerWorld world, IEnumerable<string> followedTraderIds)
+        private EconomyGameSession(SinglePlayerWorld world, IEnumerable<string> followedTraderIds, FollowerBook followers)
         {
             this.world = world;
             this.followedTraderIds = new HashSet<string>(followedTraderIds);
+            this.followers = followers;
 
             // Kurulum sırasında oluşan olaylar oyuncuya haber olarak gösterilmez.
             world.Engine.DrainEvents();
-            Current = SnapshotFactory.Create(world, this.followedTraderIds);
+            Current = SnapshotFactory.Create(world, this.followedTraderIds, followers.FollowerIds);
         }
 
         public event Action? Changed;
@@ -40,15 +42,17 @@ namespace Yawa.Session
         private EconomyEngine Engine => world.Engine;
 
         public static EconomyGameSession CreateNew(string playerName, ulong seed) =>
-            new EconomyGameSession(SinglePlayerWorld.CreateNew(playerName, seed), Array.Empty<string>());
+            new EconomyGameSession(SinglePlayerWorld.CreateNew(playerName, seed), Array.Empty<string>(), new FollowerBook(Array.Empty<string>(), 0));
 
         public static EconomyGameSession Load(GameSave save) =>
-            new EconomyGameSession(SinglePlayerWorld.Load(save.Economy), save.FollowedTraderIds);
+            new EconomyGameSession(SinglePlayerWorld.Load(save.Economy), save.FollowedTraderIds, new FollowerBook(save.FollowerIds, save.SalesSinceFollower));
 
         public GameSave CreateSave() => new GameSave
         {
             Economy = Engine.State,
             FollowedTraderIds = followedTraderIds.ToList(),
+            FollowerIds = followers.FollowerIds.ToList(),
+            SalesSinceFollower = followers.SalesSinceFollower,
         };
 
         public Task<ActionResult> BuyAsync(string listingId, int quantity)
@@ -168,10 +172,20 @@ namespace Yawa.Session
 
         private void Publish()
         {
-            IReadOnlyList<EconomyEvent> events = Engine.DrainEvents();
-            Current = SnapshotFactory.Create(world, followedTraderIds);
+            List<SessionNotice> notices = NoticeFactory.Create(world, Engine.DrainEvents()).ToList();
+            int profitableSales = notices.Count(notice => notice.Kind == SessionNoticeKind.SoldWithProfit);
+            for (int sale = 0; sale < profitableSales; sale++)
+            {
+                Trader? follower = followers.RecordProfitableSale(Engine.State.Traders);
+                if (follower != null)
+                {
+                    notices.Add(NoticeFactory.CreateFollower(follower.Name));
+                }
+            }
+
+            Current = SnapshotFactory.Create(world, followedTraderIds, followers.FollowerIds);
             Changed?.Invoke();
-            foreach (SessionNotice notice in NoticeFactory.Create(world, events))
+            foreach (SessionNotice notice in notices)
             {
                 NoticeRaised?.Invoke(notice);
             }

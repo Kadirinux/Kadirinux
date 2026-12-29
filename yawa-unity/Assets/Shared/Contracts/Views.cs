@@ -142,13 +142,14 @@ namespace Yawa.Shared.Contracts
 
     public sealed class TraderView
     {
-        public TraderView(string id, string name, decimal totalAssets, bool isFollowed, bool isMe)
+        public TraderView(string id, string name, decimal totalAssets, bool isFollowed, bool isMe, bool isFollower)
         {
             Id = id;
             Name = name;
             TotalAssets = totalAssets;
             IsFollowed = isFollowed;
             IsMe = isMe;
+            IsFollower = isFollower;
         }
 
         public string Id { get; }
@@ -160,6 +161,9 @@ namespace Yawa.Shared.Contracts
         public bool IsFollowed { get; }
 
         public bool IsMe { get; }
+
+        /// <summary>Bu tüccar oyuncuyu takip ediyor mu?</summary>
+        public bool IsFollower { get; }
     }
 
     public enum PriceTrend

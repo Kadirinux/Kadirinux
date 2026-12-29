@@ -1,5 +1,7 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Yawa.Core.Settings;
 using Yawa.Core.UI;
 
 namespace Yawa.Features.Settings
@@ -7,33 +9,28 @@ namespace Yawa.Features.Settings
     /// <summary>Oyuncu tercihleri. Hesap silme, hesaplar çevrimiçi sürümle gelince buraya eklenecek.</summary>
     public sealed class SettingsSheet : VisualElement
     {
-        public const string SoundKey = "yawa.settings.sound";
-        public const string VibrationKey = "yawa.settings.vibration";
-
         public SettingsSheet()
         {
             this.WithChildren(
                 Ui.Title("Ayarlar"),
-                CreateSwitch("Ses", SoundKey),
-                CreateSwitch("Titreşim", VibrationKey),
+                CreateSwitch("Ses", () => GamePreferences.IsSoundOn, isOn => GamePreferences.IsSoundOn = isOn),
+                CreateSwitch("Titreşim", () => GamePreferences.IsVibrationOn, isOn => GamePreferences.IsVibrationOn = isOn),
+                CreateSwitch("Hareketli efektler", () => GamePreferences.IsMotionOn, isOn => GamePreferences.IsMotionOn = isOn),
+                Ui.Text("Efektler kapalıyken uçan ürünler ve sallanmalar yerine kısa yazılar görünür.", "muted"),
                 Ui.Text($"Sürüm {Application.version}", "muted"));
         }
 
-        private static VisualElement CreateSwitch(string label, string preferenceKey)
+        private static VisualElement CreateSwitch(string label, Func<bool> read, Action<bool> write)
         {
             LipButton? button = null;
-            button = new LipButton(GetCaption(label, preferenceKey), LipTone.Neutral, () =>
+            button = new LipButton(GetCaption(label, read()), LipTone.Neutral, () =>
             {
-                PlayerPrefs.SetInt(preferenceKey, IsEnabled(preferenceKey) ? 0 : 1);
-                PlayerPrefs.Save();
-                button!.Caption = GetCaption(label, preferenceKey);
+                write(!read());
+                button!.Caption = GetCaption(label, read());
             });
             return button;
         }
 
-        private static bool IsEnabled(string preferenceKey) => PlayerPrefs.GetInt(preferenceKey, 1) == 1;
-
-        private static string GetCaption(string label, string preferenceKey) =>
-            $"{label}: {(IsEnabled(preferenceKey) ? "Açık" : "Kapalı")}";
+        private static string GetCaption(string label, bool isOn) => $"{label}: {(isOn ? "Açık" : "Kapalı")}";
     }
 }

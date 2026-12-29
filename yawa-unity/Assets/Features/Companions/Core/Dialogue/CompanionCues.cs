@@ -25,6 +25,9 @@ namespace Yawa.Companions.Core
                 case SessionNoticeKind.AidReceived: return CompanionEvent.AidReceived;
                 case SessionNoticeKind.SeasonEnded: return CompanionEvent.SeasonEnded;
                 case SessionNoticeKind.NewsPublished: return FromNews(notice, snapshot);
+                case SessionNoticeKind.FollowerGained:
+                    details.With(Slot.Person, notice.PersonName);
+                    return CompanionEvent.GotFollower;
                 default: throw new ArgumentOutOfRangeException(nameof(notice), notice.Kind, "Bilinmeyen haber türü.");
             }
         }

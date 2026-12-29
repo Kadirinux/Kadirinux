@@ -50,6 +50,11 @@ namespace Yawa.Session
             }
         }
 
+        public static SessionNotice CreateFollower(string traderName) => new SessionNotice(
+            SessionNoticeKind.FollowerGained,
+            $"{traderName} seni takip etmeye başladı!",
+            personName: traderName);
+
         private static SessionNotice DescribeSale(SinglePlayerWorld world, string productId, int quantity, decimal amount, decimal profit)
         {
             string productName = world.Engine.FindProduct(productId)?.Name ?? "ürün";

@@ -45,6 +45,7 @@ Unity gerekmez, .NET 8 yeter:
 ```bash
 dotnet test yawa-unity/Tools/UnitTests
 dotnet test yawa-unity/Assets/Features/Economy/Tests~/Yawa.Economy.Tests.csproj
+dotnet test yawa-unity/Assets/Features/Feedback/Preview~/Tests
 ```
 
 Aynı testler Unity'de **Window > General > Test Runner > EditMode** altındadır.
@@ -57,6 +58,7 @@ Aynı testler Unity'de **Window > General > Test Runner > EditMode** altındadı
 | `Assets/Core` | Tema, ortak arayüz parçaları, oyun olayları |
 | `Assets/Features/*` | Her ekran kendi klasöründe ve kendi assembly'sinde |
 | `Assets/Features/Economy` | Ekonomi kuralları ve botlar, motordan bağımsız |
+| `Assets/Features/Feedback` | Aksiyon animasyonları, kodla üretilen sesler, titreşim |
 | `Assets/Session` | Ekonomiyi ekranlara bağlar, oyun saatini işletir, ilerlemeyi kaydeder |
 | `Assets/App` | Açılış, ekran geçişleri, ekonominin bağlandığı yer |
 | `Assets/Editor` | Proje hazırlama ve Android derleme |
@@ -72,7 +74,7 @@ Ekranlar oyunla yalnızca `IGameSession` üzerinden konuşur. Renk değiştirmek
 | Piyasa | `Features/Market` | Grafik rastgele değil, gerçek geçmişi çizer |
 | Portföy | `Features/Storage` | Satışta kâr ve zarar önceden yazılır |
 | Sezon | `Features/Season` | Tüccar takip etme eklendi |
-| Yok | `Features/Settings` | Ses ve titreşim tercihi saklanır, henüz bir şeyi açıp kapatmaz |
+| Yok | `Features/Settings` | Ses, titreşim ve hareketli efektler ayrı ayrı kapatılır |
 
 ## Oyun saati ve kayıt
 
@@ -90,7 +92,7 @@ Bu projede hiçbir Firebase veya Supabase bağlantısı yoktur. Yeni proje açı
 | --- | --- |
 | Motordan bağımsız kod | Birim testleri geçiyor (ekonomi, oturum, kayıt dosyası dahil) |
 | Unity'ye bağlı C# kodu | Eski Unity 2021.3 referansları ve elle yazılmış taslak tanımlarla derlendi. Bu, 6.7'de derleneceğini **kanıtlamaz** |
-| Ürün çizimleri | Tarayıcıda çizdirilip bakıldı |
+| Ürün çizimleri ve aksiyon animasyonları | Oyunun C# kodu tarayıcıda çalıştırılıp bakıldı |
 | Ekranların görünüşü, Unity'de açılış, telefonda kayıt, APK | **Doğrulanmadı**, Unity lisansı gerekiyor |
 
 Kararlar ve gerekçeleri: [docs/kararlar.md](docs/kararlar.md)

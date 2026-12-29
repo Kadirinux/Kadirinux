@@ -9,17 +9,19 @@ namespace Yawa.Shared.Contracts
         AidReceived,
         NewsPublished,
         SeasonEnded,
+        FollowerGained,
     }
 
     public sealed class SessionNotice
     {
-        public SessionNotice(SessionNoticeKind kind, string message, string productId = "", decimal amount = 0m, decimal profit = 0m)
+        public SessionNotice(SessionNoticeKind kind, string message, string productId = "", decimal amount = 0m, decimal profit = 0m, string personName = "")
         {
             Kind = kind;
             Message = message;
             ProductId = productId;
             Amount = amount;
             Profit = profit;
+            PersonName = personName;
         }
 
         public SessionNoticeKind Kind { get; }
@@ -34,5 +36,8 @@ namespace Yawa.Shared.Contracts
 
         /// <summary>Satışın ücretler düşülmüş kârı; zararda eksi.</summary>
         public decimal Profit { get; }
+
+        /// <summary>Haberdeki tüccar; yoksa boş.</summary>
+        public string PersonName { get; }
     }
 }

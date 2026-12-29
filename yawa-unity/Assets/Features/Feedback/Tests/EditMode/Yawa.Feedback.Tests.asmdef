@@ -1,0 +1,19 @@
+{
+    "name": "Yawa.Feedback.Tests",
+    "rootNamespace": "Yawa.Feedback.Tests",
+    "references": [
+        "Yawa.Shared",
+        "Yawa.Session",
+        "Yawa.Economy",
+        "Yawa.Companions.Core",
+        "Yawa.Feedback.Core",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "noEngineReferences": false
+}

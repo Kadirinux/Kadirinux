@@ -8,7 +8,7 @@ namespace Yawa.Session
     /// <summary>Değişebilen ekonomi durumunu ekranlar için değişmez kopyaya çevirir.</summary>
     internal static class SnapshotFactory
     {
-        public static GameSnapshot Create(SinglePlayerWorld world, ICollection<string> followedTraderIds)
+        public static GameSnapshot Create(SinglePlayerWorld world, ICollection<string> followedTraderIds, IEnumerable<string> followerIds)
         {
             EconomyEngine engine = world.Engine;
             EconomyConfig config = engine.Config;
@@ -29,7 +29,7 @@ namespace Yawa.Session
                 engine.State.Listings.Select(listing => CreateListing(engine, listing)).ToList(),
                 player.Inventory.Select(entry => new InventoryView(entry.Key, entry.Value.Quantity, entry.Value.AverageCost)).ToList(),
                 player.Orders.Select(order => new OrderView(order.Id, order.ProductId, order.Quantity, order.Reward, order.IsCompleted)).ToList(),
-                engine.GetLeaderboard().Select(standing => CreateTrader(standing, followedTraderIds)).ToList(),
+                engine.GetLeaderboard().Select(standing => CreateTrader(standing, followedTraderIds, followerIds)).ToList(),
                 Enumerable.Reverse(engine.State.News).Select(CreateNews).ToList());
         }
 
@@ -71,12 +71,13 @@ namespace Yawa.Session
             listing.UnitPrice,
             listing.SellerId == SinglePlayerWorld.PLAYER_ID);
 
-        private static TraderView CreateTrader(SeasonStanding standing, ICollection<string> followedTraderIds) => new TraderView(
+        private static TraderView CreateTrader(SeasonStanding standing, ICollection<string> followedTraderIds, IEnumerable<string> followerIds) => new TraderView(
             standing.TraderId,
             standing.TraderName,
             standing.Score,
             followedTraderIds.Contains(standing.TraderId),
-            standing.TraderId == SinglePlayerWorld.PLAYER_ID);
+            standing.TraderId == SinglePlayerWorld.PLAYER_ID,
+            followerIds.Contains(standing.TraderId));
 
         private static NewsView CreateNews(NewsItem news) =>
             new NewsView(news.Headline, news.ProductId ?? string.Empty, GetTrend(news.Kind));

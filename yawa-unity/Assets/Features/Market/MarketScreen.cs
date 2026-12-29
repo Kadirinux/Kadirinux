@@ -15,6 +15,9 @@ namespace Yawa.Features.Market
         private readonly TextField searchField;
         private readonly VisualElement productList = new VisualElement();
 
+        /// <summary>Oyuncunun son gördüğü fiyatlar; değişen fiyat eskisinden akarak gelir.</summary>
+        private readonly Dictionary<string, decimal> seenPrices = new Dictionary<string, decimal>();
+
         public MarketScreen(IScreenHost host)
             : base(ScreenIds.Market)
         {
@@ -53,6 +56,13 @@ namespace Yawa.Features.Market
             }
         }
 
+        private PriceLabel CreatePrice(ProductView product)
+        {
+            decimal previous = seenPrices.TryGetValue(product.Id, out decimal seen) ? seen : product.CurrentPrice;
+            seenPrices[product.Id] = product.CurrentPrice;
+            return new PriceLabel(previous, product.CurrentPrice);
+        }
+
         private VisualElement CreateProductCard(GameSnapshot snapshot, ProductView product)
         {
             int listingCount = snapshot.Listings.Count(listing => listing.ProductId == product.Id);
@@ -60,7 +70,7 @@ namespace Yawa.Features.Market
                 new ProductIcon(product.IconKey),
                 Ui.Column(Ui.Text(product.Name, "strong"), Ui.Text($"{listingCount} ilan", "muted")),
                 new VisualElement().WithChildren(
-                    Ui.Text(YawaFormat.Money(product.CurrentPrice), "strong"),
+                    CreatePrice(product),
                     Ui.Change(product.ChangeRatio)))).WithClass("card--action");
             card.RegisterCallback<ClickEvent>(_ => host.OpenSheet(new ProductSheet(host, product.Id)));
             return card;

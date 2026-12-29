@@ -65,7 +65,7 @@ namespace Yawa.Features.Season
         {
             VisualElement row = Ui.Row(Ui.Column(
                 Ui.Text($"{place}. {trader.Name}", "strong"),
-                Ui.Text(YawaFormat.Money(trader.TotalAssets), "muted")));
+                Ui.Text(trader.IsFollower ? $"{YawaFormat.Money(trader.TotalAssets)}, seni takip ediyor" : YawaFormat.Money(trader.TotalAssets), "muted")));
             if (trader.IsMe)
             {
                 row.Add(Ui.Badge("Sen", "gold"));

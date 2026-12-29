@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Yawa.Core.Settings;
 using Yawa.Core.UI;
+using Yawa.Feedback;
 using Yawa.Session;
 
 namespace Yawa.App
@@ -48,6 +50,7 @@ namespace Yawa.App
         private void Awake()
         {
             Application.targetFrameRate = TargetFrameRate;
+            GamePreferences.SystemPrefersReducedMotion = SystemMotion.IsReduced();
             saveStore = new GameSaveStore(Path.Combine(Application.persistentDataPath, SaveFileName));
             session = saveStore.LoadSession(out Exception? problem);
             if (problem != null)
