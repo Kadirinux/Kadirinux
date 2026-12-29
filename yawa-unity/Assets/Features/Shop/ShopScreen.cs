@@ -42,9 +42,11 @@ namespace Yawa.Features.Shop
             }
 
             Content.Add(Ui.SectionTitle("Günün haberi"));
-            Content.Add(snapshot.News.Count > 0
+            VisualElement news = snapshot.News.Count > 0
                 ? CreateNewsCard(snapshot, snapshot.News[0])
-                : Ui.EmptyState("Pazar bugün sakin."));
+                : Ui.EmptyState("Pazar bugün sakin.");
+            news.name = TutorialTargets.News;
+            Content.Add(news);
         }
 
         private VisualElement CreateNextStep(GameSnapshot snapshot) => snapshot.Inventory.Count > 0

@@ -38,9 +38,18 @@ namespace Yawa.Features.Market
                 return;
             }
 
+            // Öğretici, oyuncunun parasının yettiği ilk toptan ürünü gösterir.
+            ProductView? tutorialProduct = matches.FirstOrDefault(product =>
+                product.Supply != null && product.Supply.RemainingQuantity > 0 && product.Supply.UnitPrice <= snapshot.Balance);
             foreach (ProductView product in matches)
             {
-                productList.Add(CreateProductCard(snapshot, product));
+                VisualElement card = CreateProductCard(snapshot, product);
+                if (product == tutorialProduct)
+                {
+                    card.name = TutorialTargets.ProductCard;
+                }
+
+                productList.Add(card);
             }
         }
 

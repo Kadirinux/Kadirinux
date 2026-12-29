@@ -1,19 +1,36 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    View klasörünü Unity 2021.3 referanslarıyla derler (NuGet'teki en yeni genel sürüm).
+    Eşlikçileri, bütün ekranları ve kabuğu Unity 2021.3 referanslarıyla derler (NuGet'teki en yeni genel sürüm).
     Yazım ve tür hatalarını yakalar; Unity 6.7'de derleneceğini tek başına kanıtlamaz.
+    GameBootstrap yok: kullandığı PanelRenderer 2021.3'te bulunmuyor.
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>9.0</LangVersion>
+    <Nullable>annotations</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>NU1701</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../View/**/*.cs" LinkBase="View" />
-    <Compile Include="../../../../Core/Events/GameEvents.cs" LinkBase="App" />
+    <Compile Include="../../../../Core/**/*.cs" Exclude="../../../../Core/UI/ProductIcon.cs;../../../../Core/UI/PriceChart.cs" LinkBase="AppCore" />
+    <Compile Include="Stubs.cs" />
+    <Compile Include="../../../../App/AppShell.cs" LinkBase="App" />
+    <Compile Include="../../../Shop/**/*.cs" LinkBase="Screens" />
+    <Compile Include="../../../Market/**/*.cs" LinkBase="Screens" />
+    <Compile Include="../../../Storage/StorageScreen.cs" LinkBase="Screens" />
+    <Compile Include="../../../Season/**/*.cs" LinkBase="Screens" />
+    <Compile Include="../../../Settings/**/*.cs" LinkBase="Screens" />
+    <Compile Include="../../../Welcome/**/*.cs" LinkBase="Screens" />
     <ProjectReference Include="../CoreLib/CoreLib.csproj" />
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" IncludeAssets="compile" />
   </ItemGroup>
-  <PropertyGroup><NoWarn>CS8632;NU1701</NoWarn></PropertyGroup>
+  <!-- TextField.keyboardType 2021.3'te yok; o satırlar çıkarılmış kopyalar derlenir. -->
+  <Target Name="CopySheets" BeforeTargets="CoreCompile">
+    <ItemGroup><Sheet Include="../../../Storage/*Sheet.cs" /></ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)%(Sheet.Filename)%(Sheet.Extension)" Overwrite="true"
+      Lines="$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(Sheet.FullPath)')), '.*keyboardType.*', '').Replace(';', '%3B'))" />
+    <ItemGroup><Compile Include="@(Sheet->'$(IntermediateOutputPath)%(Filename)%(Extension)')" /></ItemGroup>
+  </Target>
 </Project>

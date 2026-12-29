@@ -21,6 +21,7 @@ namespace Yawa.Core.Events
         AidReceived,
         NewsPublished,
         SeasonEnded,
+        SellSheetOpened,
     }
 
     public readonly struct GameEventData

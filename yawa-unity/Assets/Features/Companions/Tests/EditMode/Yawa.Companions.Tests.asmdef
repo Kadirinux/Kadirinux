@@ -3,6 +3,9 @@
     "rootNamespace": "Yawa.Companions.Tests",
     "references": [
         "Yawa.Companions.Core",
+        "Yawa.Shared",
+        "Yawa.Session",
+        "Yawa.Economy",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

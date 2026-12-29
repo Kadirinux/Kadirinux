@@ -1,7 +1,7 @@
 {
   "name": "Yawa.Companions.Core",
   "rootNamespace": "Yawa.Companions.Core",
-  "references": [],
+  "references": ["Yawa.Shared"],
   "autoReferenced": true,
   "noEngineReferences": true
 }

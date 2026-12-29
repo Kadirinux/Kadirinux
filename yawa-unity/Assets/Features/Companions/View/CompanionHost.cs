@@ -1,27 +1,44 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Yawa.Companions.Core;
 using Yawa.Core.Events;
+using Yawa.Core.UI;
+using Yawa.Shared.Contracts;
 
 namespace Yawa.Companions
 {
     /// <summary>
-    /// Eşlikçinin uygulamaya tek giriş noktası. Kabuk bunu companion-layer öğesine ekler:
-    /// <code>companionLayer.Add(new CompanionHost());</code>
-    /// GameEvents'i kendisi dinler; ayrıntılı olaylar için <see cref="Raise"/> çağrılır.
+    /// Eşlikçinin uygulamaya tek giriş noktası. Kabuk bunu eşlikçi katmanına ekler, açık pencereyi ve
+    /// sekme çubuğunun boyunu bildirir. Oyuncunun yaptıklarını GameEvents'ten, kendiliğinden olanları
+    /// oturumun haberlerinden dinler.
     /// </summary>
     public sealed class CompanionHost : VisualElement
     {
-        private const string WelcomeScreenId = "welcome";
+        private const long LayoutMs = 33;
+        private const int QuietHoursBeforeTip = 9;
+        private const float MaxFrameSeconds = 0.25f;
+
+        private readonly IGameSession session;
         private readonly CompanionView view;
         private readonly TutorialSpotlight spotlight;
-        private bool hasGreeted;
+        private double lastLayoutTime;
+        private int quietHours;
+        private bool wasShowcaseOpen;
 
         public CompanionStage Stage { get; } = new CompanionStage();
         public TutorialRunner Tutorial { get; }
 
-        public CompanionHost()
+        /// <summary>Alttan açılan pencerenin gövdesi; kapalıysa null.</summary>
+        public VisualElement OpenSheet { get; set; }
+
+        /// <summary>Sekme çubuğu gizliyse sıfır.</summary>
+        public float TabBarHeight { get; set; }
+
+        public CompanionHost(IGameSession session)
         {
+            this.session = session ?? throw new ArgumentNullException(nameof(session));
+            wasShowcaseOpen = session.Current.Season.IsShowcaseOpen;
             pickingMode = PickingMode.Ignore;
             AddToClassList("companion");
             // Stiller CompanionView ile birlikte yüklenir ama spotlight kardeş öğe olduğundan burada da gerekir.
@@ -34,14 +51,20 @@ namespace Yawa.Companions
             Add(spotlight);
             Add(view);
             Tutorial.StepChanged += spotlight.Show;
-            RegisterCallback<AttachToPanelEvent>(_ => GameEvents.Raised += OnGameEvent);
-            RegisterCallback<DetachFromPanelEvent>(_ => GameEvents.Raised -= OnGameEvent);
-        }
-
-        /// <summary>Alt sekme çubuğunun yüksekliği değişirse kabuk buraya yazar.</summary>
-        public float BottomInset
-        {
-            set => view.BottomInset = value;
+            schedule.Execute(UpdateLayout).Every(LayoutMs);
+            RegisterCallback<AttachToPanelEvent>(_ =>
+            {
+                lastLayoutTime = Time.realtimeSinceStartupAsDouble;
+                GameEvents.Raised += OnGameEvent;
+                session.NoticeRaised += OnNotice;
+                session.Changed += OnSessionChanged;
+            });
+            RegisterCallback<DetachFromPanelEvent>(_ =>
+            {
+                GameEvents.Raised -= OnGameEvent;
+                session.NoticeRaised -= OnNotice;
+                session.Changed -= OnSessionChanged;
+            });
         }
 
         public bool ReducedMotion
@@ -49,57 +72,83 @@ namespace Yawa.Companions
             set => Stage.ReducedMotion = value;
         }
 
-        public void Raise(CompanionEvent companionEvent, EventDetails details = null) => Stage.Raise(companionEvent, details);
+        /// <summary>Oyuncu dükkânı ilk kez açtı.</summary>
+        public void StartNewGame() => Tutorial.Restart();
 
+        /// <summary>Kayıtlı oyun açıldı: yarım kalan öğretici sürer, bittiyse karşılama yapılır.</summary>
+        public void ContinueGame()
+        {
+            if (Tutorial.IsFinished) Raise(CompanionEvent.Welcome);
+            else Tutorial.Start();
+        }
+
+        public void Raise(CompanionEvent companionEvent, EventDetails details = null)
+        {
+            quietHours = 0;
+            Stage.Raise(companionEvent, details);
+        }
+
+        /// <summary>
+        /// Eşlikçi dokunulacak öğeyi örtmez. Öğretici dışında açık pencerede bekler, çünkü pencere
+        /// ekranın çoğunu kaplar ve oyuncu orada fiyat yazıyordur.
+        /// </summary>
+        private void UpdateLayout()
+        {
+            double now = Time.realtimeSinceStartupAsDouble;
+            // Uygulama arka plandayken geçen süre öğretici adımını tüketmesin.
+            Tutorial.Update(Mathf.Min((float)(now - lastLayoutTime), MaxFrameSeconds));
+            lastLayoutTime = now;
+
+            view.IsSuspended = OpenSheet != null && !Tutorial.IsRunning;
+            float height = layout.height;
+            if (float.IsNaN(height) || height <= 0f) return;
+            float? top = null, bottom = null;
+            if (OpenSheet != null)
+            {
+                Rect sheet = this.WorldToLocal(OpenSheet.worldBound);
+                top = sheet.yMin;
+                bottom = sheet.yMax;
+            }
+            else if (spotlight.Hole.HasValue)
+            {
+                top = spotlight.Hole.Value.yMin;
+                bottom = spotlight.Hole.Value.yMax;
+            }
+
+            float defaultInset = float.IsNaN(TabBarHeight) ? 0f : TabBarHeight;
+            bool hasRoom = CompanionPlacement.TryGetBottomInset(height, defaultInset, top, bottom, out float inset);
+            view.IsConcealed = !hasRoom;
+            if (hasRoom && !Mathf.Approximately(view.BottomInset, inset)) view.BottomInset = inset;
+        }
+
+        /// <summary>Oyuncunun kendi yaptıkları. Kendiliğinden olanlar da bu yoldan geçer ama <see cref="OnNotice"/> karşılar.</summary>
         private void OnGameEvent(GameEventData data)
         {
             switch (data.Kind)
             {
                 case GameEventKind.ScreenChanged:
-                    OnScreenChanged(data.Subject);
+                    if (data.Subject == ScreenIds.Market) Tutorial.Notify(TutorialTrigger.MarketOpened);
+                    break;
+                case GameEventKind.SellSheetOpened:
+                    Tutorial.Notify(TutorialTrigger.SellSheetOpened);
                     break;
                 case GameEventKind.ItemPurchased:
-                    // Subject ürün kimliğidir, oyuncuya gösterilmez; adı bilinen yer Raise ile ayrıntı verebilir.
-                    Raise(CompanionEvent.Purchased);
+                    Raise(CompanionEvent.Purchased, CompanionCues.ForProduct(session.Current, data.Subject));
                     Tutorial.Notify(TutorialTrigger.ItemPurchased);
                     break;
                 case GameEventKind.ListingCreated:
-                    Raise(CompanionEvent.Listed);
-                    Tutorial.Notify(TutorialTrigger.PriceConfirmed);
-                    break;
-                case GameEventKind.BrandCreated:
-                    Raise(CompanionEvent.BrandCreated, new EventDetails().With(Slot.Brand, data.Subject));
-                    Tutorial.Notify(TutorialTrigger.StallNamed);
-                    break;
-                case GameEventKind.PlayerFollowed:
-                    Raise(CompanionEvent.FollowedSomeone);
-                    break;
-                case GameEventKind.ItemSold:
-                    Raise(CompanionEvent.Sold);
-                    Tutorial.Notify(TutorialTrigger.ItemSold);
+                    CompanionEvent listingEvent = CompanionCues.FromListing(session, data.Subject, out EventDetails listing);
+                    Raise(listingEvent, listing);
+                    Tutorial.Notify(TutorialTrigger.ListingCreated);
                     break;
                 case GameEventKind.OrderCompleted:
                     Raise(CompanionEvent.OrderCompleted);
                     break;
-                case GameEventKind.RoyaltyReceived:
-                    Raise(CompanionEvent.RoyaltyReceived);
+                case GameEventKind.BrandCreated:
+                    Raise(CompanionEvent.BrandCreated, new EventDetails().With(Slot.Brand, data.Subject));
                     break;
-                case GameEventKind.TaxPaid:
-                    Raise(CompanionEvent.Tax);
-                    break;
-                case GameEventKind.AidReceived:
-                    Raise(CompanionEvent.AidReceived);
-                    break;
-                case GameEventKind.NewsPublished:
-                    // Haberin yönü olayda yok; ok işaretli tepkiler yanıltmasın diye yönsüz haber kullanılır.
-                    Raise(CompanionEvent.News);
-                    break;
-                case GameEventKind.SeasonEnded:
-                    Raise(CompanionEvent.SeasonEnded);
-                    break;
-                case GameEventKind.LossTaken:
-                    Raise(CompanionEvent.SmallLoss);
-                    Tutorial.Notify(TutorialTrigger.ItemSold);
+                case GameEventKind.PlayerFollowed:
+                    Raise(CompanionEvent.FollowedSomeone);
                     break;
                 case GameEventKind.ActionRejected:
                     // Nedeni bildirim zaten yazıyor; eşlikçi yalnızca başını sallar.
@@ -108,11 +157,21 @@ namespace Yawa.Companions
             }
         }
 
-        private void OnScreenChanged(string screenId)
+        private void OnNotice(SessionNotice notice)
         {
-            if (hasGreeted || string.Equals(screenId, WelcomeScreenId, System.StringComparison.OrdinalIgnoreCase)) return;
-            hasGreeted = true;
-            Raise(CompanionEvent.Welcome);
+            CompanionEvent companionEvent = CompanionCues.FromNotice(notice, session.Current, out EventDetails details);
+            Raise(companionEvent, details);
+            if (notice.Kind == SessionNoticeKind.SoldWithProfit || notice.Kind == SessionNoticeKind.SoldWithLoss)
+                Tutorial.Notify(TutorialTrigger.ItemSold);
+        }
+
+        private void OnSessionChanged()
+        {
+            SeasonView season = session.Current.Season;
+            if (season.IsShowcaseOpen && !wasShowcaseOpen)
+                Raise(CompanionEvent.SeasonEnding, new EventDetails().With(Slot.Days, Math.Ceiling(season.Remaining.TotalDays)));
+            else if (++quietHours >= QuietHoursBeforeTip) Raise(CompanionEvent.IdleTip);
+            wasShowcaseOpen = season.IsShowcaseOpen;
         }
 
         private sealed class SavedTutorialProgress : ITutorialProgress

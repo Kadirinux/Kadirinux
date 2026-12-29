@@ -202,6 +202,49 @@ namespace Yawa.Companions.Tests
             }
         }
 
+        [Test]
+        public void Tutorial_WhenSaleHappensEarly_SkipsWaitingAndCelebrates()
+        {
+            TutorialRunner tutorial = RunTutorialToPurchase();
+            tutorial.Notify(TutorialTrigger.ItemSold);
+            tutorial.Notify(TutorialTrigger.ItemPurchased);
+            Assert.That(tutorial.Current.OnlyAfter, Is.EqualTo(TutorialTrigger.ItemSold));
+        }
+
+        [Test]
+        public void Tutorial_WhenNothingSells_MovesOnWithoutCelebrating()
+        {
+            TutorialRunner tutorial = RunTutorialToPurchase();
+            tutorial.Notify(TutorialTrigger.ItemPurchased);
+            Assert.That(tutorial.Current.CompletesOn, Is.EqualTo(TutorialTrigger.ItemSold));
+            for (float time = 0f; time < 61f; time += 1f) tutorial.Update(1f);
+            Assert.That(tutorial.Current.OnlyAfter, Is.Null);
+            Assert.That(tutorial.Current.Line.Speaker, Is.EqualTo(CompanionId.Telas));
+        }
+
+        [TestCase(null, null, 66f, true)]
+        [TestCase(120f, 180f, 66f, true, Description = "Üstteki öğe karakteri oynatmaz")]
+        [TestCase(740f, 800f, 66f, true, Description = "Sekme karakterin altındadır")]
+        [TestCase(400f, 800f, 400f, true, Description = "Kısa pencerenin üstüne çıkar")]
+        [TestCase(120f, 800f, 680f, false, Description = "Uzun pencerede yer yok")]
+        public void Placement_NeverCoversTarget(float? top, float? bottom, float expectedInset, bool expectedRoom)
+        {
+            bool hasRoom = CompanionPlacement.TryGetBottomInset(800f, 66f, top, bottom, out float inset);
+            Assert.That(hasRoom, Is.EqualTo(expectedRoom));
+            Assert.That(inset, Is.EqualTo(expectedInset));
+        }
+
+        private static TutorialRunner RunTutorialToPurchase()
+        {
+            var stage = new CompanionStage();
+            var tutorial = new TutorialRunner(stage, new MemoryProgress { NextStep = 1 });
+            tutorial.Start();
+            foreach (TutorialTrigger trigger in new[] { TutorialTrigger.SellSheetOpened, TutorialTrigger.ListingCreated, TutorialTrigger.MarketOpened })
+                tutorial.Notify(trigger);
+            Assert.That(tutorial.Current.CompletesOn, Is.EqualTo(TutorialTrigger.ItemPurchased));
+            return tutorial;
+        }
+
         private static IEnumerable<CompanionEvent> AllEvents() =>
             Enum.GetValues(typeof(CompanionEvent)).Cast<CompanionEvent>().Where(e => e != CompanionEvent.Poked);
 

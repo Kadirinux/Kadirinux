@@ -37,6 +37,14 @@ namespace Yawa.Companions
 
         public CompanionStage Stage { get; }
 
+        /// <summary>Pencere açıkken zaman durur; bu sırada gelen söz pencere kapanınca söylenir.</summary>
+        public bool IsSuspended { get; set; }
+
+        /// <summary>Duracak yer yokken yalnızca görünmez olur, konuşma ilerler.</summary>
+        public bool IsConcealed { get; set; }
+
+        private bool IsShown => Stage.IsVisible && !IsSuspended && !IsConcealed;
+
         /// <summary>Alt sekme çubuğunun yüksekliği; eşlikçi bunun üstünde durur.</summary>
         public float BottomInset
         {
@@ -98,10 +106,10 @@ namespace Yawa.Companions
         private void Tick()
         {
             double now = Time.realtimeSinceStartupAsDouble;
-            Stage.Update((float)(now - lastTime));
+            if (!IsSuspended) Stage.Update((float)(now - lastTime));
             lastTime = now;
-            window.style.display = Stage.IsVisible ? DisplayStyle.Flex : DisplayStyle.None;
-            if (Stage.IsVisible)
+            window.style.display = IsShown ? DisplayStyle.Flex : DisplayStyle.None;
+            if (IsShown)
             {
                 Place();
                 characterCanvas.MarkDirtyRepaint();
@@ -128,7 +136,7 @@ namespace Yawa.Companions
         private void UpdateBubble()
         {
             DialogueLine line = Stage.Line;
-            bubble.style.display = line == null ? DisplayStyle.None : DisplayStyle.Flex;
+            bubble.style.display = line == null || !IsShown ? DisplayStyle.None : DisplayStyle.Flex;
             if (line == null)
             {
                 shownLine = null;

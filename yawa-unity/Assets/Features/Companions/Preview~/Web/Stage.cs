@@ -89,7 +89,11 @@ public static partial class Stage
     }
 
     [JSExport]
-    public static void SceneUpdate(double deltaTime) => _stage.Update((float)deltaTime);
+    public static void SceneUpdate(double deltaTime)
+    {
+        _stage.Update((float)deltaTime);
+        _tutorial.Update((float)deltaTime);
+    }
 
     [JSExport]
     public static double[] SceneState() => new double[]

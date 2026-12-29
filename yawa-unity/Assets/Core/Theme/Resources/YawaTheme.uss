@@ -357,8 +357,9 @@
     flex-grow: 1;
 }
 
+/* Alt boşluk, sol altta duran eşlikçinin son kartı örtmemesi içindir. */
 .screen__content {
-    padding: 16px 16px 32px 16px;
+    padding: 16px 16px 120px 16px;
 }
 
 .welcome {

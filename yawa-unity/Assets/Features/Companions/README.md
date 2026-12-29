@@ -9,32 +9,23 @@ Oyuncuya öğreticide ve oyun boyunca eşlik eden dört karakter, hareketleri ve
 | Hesna Hanım (kaplumbağa) | Büyük zarar, vergi, yardım, sezon sonu |
 | Fiyaka (tilki) | Teklifler, fazla pahalı ilan |
 
-## Kabuğa ekleme
+## Oyuna bağlantı
 
-`Yawa.App.asmdef` dosyasına `Yawa.Companions` ve `Yawa.Companions.Core` başvurularını, `AppShell` kurucusuna şu satırı ekle:
+`AppShell`, eşlikçi katmanına tek bir `CompanionHost` ekler. Oyuncunun yaptıkları `GameEvents` üzerinden,
+kendiliğinden olanlar (satış, zarar, vergi, haber, sezon) `IGameSession.NoticeRaised` üzerinden gelir.
+Olayı ve söylenecek tutarı `Core/Dialogue/CompanionCues.cs` seçer: zarar toplam varlığın %5'ini aşarsa Hesna Hanım konuşur.
 
-```csharp
-companionLayer.Add(new Yawa.Companions.CompanionHost());
-```
-
-`CompanionHost`, `GameEvents.Raised` olayını kendisi dinler. Ürün adı ya da tutar söylemesi için ayrıntı verilebilir:
-
-```csharp
-host.Raise(CompanionEvent.BigLoss, new EventDetails().With(Slot.BoughtFor, 900).With(Slot.Price, 640));
-```
-
-Değeri verilmeyen kalıplar atlanır, oyuncu hiçbir zaman boş yer tutucu görmez.
-`Overpriced`, `NotEnoughMoney`, `OfferReceived`, `GotFollower`, `BigLoss`, `NewsUp`, `NewsDown` ve
-`SeasonEnding` için `GameEvents` içinde karşılık yoktur; bunlar yalnızca `Raise` ile çalışır.
+- Pencere açıkken eşlikçi bekler, sözünü pencere kapanınca söyler.
+- Dokunulacak öğe alttaysa eşlikçi onun üstüne çıkar, yer yoksa saklanır (`CompanionPlacement`).
+- `GotFollower`, `OfferReceived` ve `NotEnoughMoney` sözleri hazırdır ama oyunda bunları bildiren bir olay henüz yok.
 
 ## Öğretici
 
-Kendiliğinden başlamaz: `host.Tutorial.Start()`. Kaldığı adımı `PlayerPrefs` içinde tutar.
+Yeni oyunda "Dükkânı aç" ile başlar, yarıda kalırsa sonraki açılışta aynı adımdan sürer, her an geçilebilir.
+Adımlar: selam, depoda "Sat", "Tezgâha koy", pazara geçiş, toptancıdan alım, ilk satış, haber, sezon, kapanış.
+İlk satış 60 saniyede olmazsa öğretici kutlama yapmadan sürer.
 
-- Işık tutulan öğelerin `name` değeri: `tutorial-item`, `tutorial-price`, `tutorial-customer`, `tutorial-news`,
-  `tutorial-buy`, `tutorial-sell`, `tutorial-name`.
-- `ItemPurchased`, `PriceConfirmed`, `ItemSold` ve `StallNamed` oyun olaylarından kendiliğinden gelir.
-  `ItemPlaced` ve `NewsOpened` için kabuk `host.Tutorial.Notify(...)` çağırmalıdır.
+Işık tutulan öğelerin adları `Yawa.Shared.Contracts.TutorialTargets` içindedir; ekran öğesine bu adı vermek yeterlidir.
 
 ## Konuşma sıklığı
 
@@ -51,7 +42,7 @@ yer tutucuya ek getirilmez.
 
 ```bash
 cd Preview~/Tests && dotnet test                  # .NET 8 SDK yeterli
-cd Preview~/UnityCheck && dotnet build            # View'i Unity 2021.3 başvurularıyla derler
+cd Preview~/UnityCheck && dotnet build            # eşlikçileri, ekranları ve kabuğu Unity 2021.3 başvurularıyla derler
 cd Preview~/Web && dotnet publish -c Release -o /tmp/pub && node pack.mjs /tmp/pub /tmp/onizleme
 ```
 
