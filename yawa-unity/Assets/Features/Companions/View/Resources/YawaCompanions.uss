@@ -1,0 +1,96 @@
+/* Balonun kâğıdı, kenarlığı ve isim etiketi kodla çizilir; burada yalnızca yerleşim ve yazı var. */
+.companion {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.companion__window {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    overflow: hidden;
+}
+
+.companion__canvas {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.companion__touch {
+    position: absolute;
+}
+
+.companion__bubble {
+    position: absolute;
+    min-width: 132px;
+    max-width: 288px;
+    min-height: 60px;
+    padding: 20px 30px 16px 18px;
+}
+
+.companion__text {
+    margin: 0;
+    padding: 0;
+    color: var(--yawa-ink-strong);
+    font-size: 17px;
+    white-space: normal;
+    -unity-font-definition: resource("Fonts/Nunito-Bold");
+}
+
+.companion__name {
+    position: absolute;
+    left: 14px;
+    top: -15px;
+    height: 26px;
+    margin: 0;
+    padding: 0 11px;
+    color: #FFFFFF;
+    font-size: 14px;
+    -unity-text-align: middle-center;
+    -unity-font-definition: resource("Fonts/Nunito-ExtraBold");
+    rotate: -1.4deg;
+}
+
+.companion-spotlight {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.companion-spotlight__shade {
+    position: absolute;
+    background-color: rgba(43, 38, 32, 0.55);
+}
+
+.companion-spotlight__ring {
+    position: absolute;
+    border-width: 4px;
+    border-radius: 18px;
+    border-color: var(--yawa-gold);
+}
+
+.companion-spotlight__skip {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 18px;
+    border-width: 2px;
+    border-bottom-width: 6px;
+    border-radius: 16px;
+    border-color: var(--yawa-border);
+    background-color: var(--yawa-surface);
+    color: var(--yawa-ink);
+    font-size: 15px;
+    -unity-font-definition: resource("Fonts/Nunito-ExtraBold");
+}
