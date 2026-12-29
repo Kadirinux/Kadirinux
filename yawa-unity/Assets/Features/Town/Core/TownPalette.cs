@@ -53,5 +53,12 @@ namespace Yawa.Town.Core
         public const int DIAMOND = 0x9ED6DC;
         public const int DRAGON = 0x4C8C6A;
         public const int DRAGON_LIGHT = 0x86BE8B;
+
+        /// <summary>Oyuncunun kürsüdeki kıyafeti.</summary>
+        public const int PLAYER_COAT = 0xE0662B;
+
+        public static readonly int[] COATS = { 0xC8452F, 0x2F5F8A, 0xE2A72E, 0x4F7A43, 0x8A3F5C, 0xE9E2D0, 0x33404A, 0xD8763A };
+        public static readonly int[] HAIRS = { 0x2A1B12, 0x5B3A1F, 0x8A5A2B, 0x17130F, 0xB9A48A };
+        public static readonly int[] SKINS = { 0xE8B58C, 0xC98D62, 0xF0C8A2 };
     }
 }

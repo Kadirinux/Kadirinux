@@ -19,6 +19,8 @@
     <Compile Include="../../../Feedback/View/**/*.cs" LinkBase="FeedbackView" />
     <Compile Include="../../../../Core/**/*.cs" Exclude="../../../../Core/UI/ProductIcon.cs;../../../../Core/UI/PriceChart.cs" LinkBase="AppCore" />
     <Compile Include="Stubs.cs" />
+    <Compile Include="../../../Town/Core/**/*.cs" LinkBase="Town" />
+    <Compile Include="../../../Town/View/**/*.cs" LinkBase="Town" />
     <Compile Include="../../../../App/AppShell.cs" LinkBase="App" />
     <Compile Include="../../../Shop/**/*.cs" LinkBase="Screens" />
     <Compile Include="../../../Market/**/*.cs" LinkBase="Screens" />
