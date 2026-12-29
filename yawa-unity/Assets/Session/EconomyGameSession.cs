@@ -18,6 +18,9 @@ namespace Yawa.Session
         /// </summary>
         public static readonly TimeSpan RealTimePerHour = TimeSpan.FromSeconds(10);
 
+        /// <summary>Oyuncu gelmeden önce tüccarların pazarda geçirdiği oyun saati.</summary>
+        public const int OPENING_HOURS = 6;
+
         private readonly SinglePlayerWorld world;
         private readonly FollowerBook followers;
         private TimeSpan unspentTime;
@@ -42,8 +45,18 @@ namespace Yawa.Session
 
         private EconomyEngine Engine => world.Engine;
 
-        public static EconomyGameSession CreateNew(string playerName, ulong seed) =>
-            new EconomyGameSession(SinglePlayerWorld.CreateNew(playerName, seed), 0);
+        public static EconomyGameSession CreateNew(string playerName, ulong seed)
+        {
+            SinglePlayerWorld world = SinglePlayerWorld.CreateNew(playerName, seed);
+
+            // Tüccarlar tezgâhlarını oyuncudan önce açar; ilk bakışta boş bir pazar görünmesin.
+            for (int hour = 0; hour < OPENING_HOURS; hour++)
+            {
+                world.AdvanceHour();
+            }
+
+            return new EconomyGameSession(world, 0);
+        }
 
         public static EconomyGameSession Load(GameSave save)
         {

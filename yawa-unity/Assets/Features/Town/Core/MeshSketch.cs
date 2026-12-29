@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace Yawa.Town.Core
+{
+    /// <summary>
+    /// Renkli basit cisimleri tek bir üçgen listesinde toplar. Unity ve web önizlemesi aynı listeyi çizer.
+    /// Eksenler: x sağ, y yukarı, z öne; ölçüler yaklaşık metre. Sağ elli olduğu için Unity tarafı z'yi çevirir.
+    /// </summary>
+    public sealed class MeshSketch
+    {
+        private const float FULL_TURN = MathF.PI * 2f;
+
+        private readonly List<Vector3> positions = new List<Vector3>();
+        private readonly List<Vector3> normals = new List<Vector3>();
+        private readonly List<int> colors = new List<int>();
+        private Matrix4x4 place = Matrix4x4.Identity;
+
+        /// <summary>Her üç köşe bir üçgendir; köşeler paylaşılmaz.</summary>
+        public IReadOnlyList<Vector3> Positions => positions;
+
+        public IReadOnlyList<Vector3> Normals => normals;
+
+        /// <summary>Köşe başına 0xRRGGBB.</summary>
+        public IReadOnlyList<int> Colors => colors;
+
+        /// <summary>Bundan sonraki cisimlerin oturacağı yer, yön ve ölçek.</summary>
+        public void At(float x, float z, float turn = 0f, float y = 0f, float scale = 1f) =>
+            place = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateRotationY(turn) * Matrix4x4.CreateTranslation(x, y, z);
+
+        /// <summary>Tabanı y'de duran kutu.</summary>
+        public void Box(int color, float width, float height, float depth, float x, float y, float z, float yaw = 0f, float pitch = 0f, float roll = 0f)
+        {
+            Matrix4x4 matrix = Locate(x, y + (height / 2f), z, yaw, pitch, roll);
+            var half = new Vector3(width / 2f, height / 2f, depth / 2f);
+            foreach (Vector3 normal in new[] { Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY, Vector3.UnitZ, -Vector3.UnitZ })
+            {
+                Vector3 side = Math.Abs(normal.Y) > 0.5f ? Vector3.UnitX : Vector3.UnitY;
+                Vector3 other = Vector3.Cross(normal, side);
+                AddQuad(
+                    matrix,
+                    color,
+                    (normal - side - other) * half,
+                    (normal + side - other) * half,
+                    (normal + side + other) * half,
+                    (normal - side + other) * half,
+                    normal);
+            }
+        }
+
+        /// <summary>Tabanı y'de duran silindir; üst yarıçap 0 ise koni.</summary>
+        public void Tube(int color, float topRadius, float bottomRadius, float height, float x, float y, float z, int sides = 14, float yaw = 0f, float pitch = 0f, float roll = 0f)
+        {
+            Matrix4x4 matrix = Locate(x, y + (height / 2f), z, yaw, pitch, roll);
+            float slope = (bottomRadius - topRadius) / height;
+            var top = new Vector3(0f, height / 2f, 0f);
+            for (int i = 0; i < sides; i++)
+            {
+                Vector3 from = OnCircle(i / (float)sides), to = OnCircle((i + 1) / (float)sides);
+                Vector3 fromNormal = Vector3.Normalize(from + new Vector3(0f, slope, 0f)), toNormal = Vector3.Normalize(to + new Vector3(0f, slope, 0f));
+                Vector3 a = (from * bottomRadius) - top, b = (to * bottomRadius) - top, c = (to * topRadius) + top, d = (from * topRadius) + top;
+                AddTriangle(matrix, color, a, b, c, fromNormal, toNormal, toNormal);
+                AddTriangle(matrix, color, a, c, d, fromNormal, toNormal, fromNormal);
+                AddTriangle(matrix, color, top, d, c, Vector3.UnitY, Vector3.UnitY, Vector3.UnitY);
+                AddTriangle(matrix, color, -top, b, a, -Vector3.UnitY, -Vector3.UnitY, -Vector3.UnitY);
+            }
+        }
+
+        /// <summary>Merkezi verilen noktada, yarıçapları ayrı ayarlanabilen yuvarlak.</summary>
+        public void Ball(int color, Vector3 radius, float x, float y, float z, float yaw = 0f, float pitch = 0f, float roll = 0f, int sides = 14)
+        {
+            Matrix4x4 matrix = Locate(x, y, z, yaw, pitch, roll);
+            int rings = sides / 2;
+            for (int ring = 0; ring < rings; ring++)
+            {
+                for (int i = 0; i < sides; i++)
+                {
+                    Vector3 a = OnSphere(i, ring, sides, rings), b = OnSphere(i + 1, ring, sides, rings);
+                    Vector3 c = OnSphere(i + 1, ring + 1, sides, rings), d = OnSphere(i, ring + 1, sides, rings);
+                    // Elipsin yüzey yönü yarıçapa bölünerek bulunur; yoksa basık cisimler yanlış ışıklanır.
+                    AddTriangle(matrix, color, a * radius, c * radius, b * radius, ToNormal(a, radius), ToNormal(c, radius), ToNormal(b, radius));
+                    AddTriangle(matrix, color, a * radius, d * radius, c * radius, ToNormal(a, radius), ToNormal(d, radius), ToNormal(c, radius));
+                }
+            }
+        }
+
+        public void Ball(int color, float radius, float x, float y, float z, int sides = 14) =>
+            Ball(color, new Vector3(radius), x, y, z, sides: sides);
+
+        /// <summary>Sıra sıra kiremitli kırma çatı.</summary>
+        public void Roof(int color, int shade, float width, float depth, float height, float x, float y, float z)
+        {
+            const int ROWS = 5;
+            const float TOP_SHRINK = 0.82f;
+            for (int row = 0; row < ROWS; row++)
+            {
+                float rise = row / (float)ROWS, size = 1f - (rise * TOP_SHRINK);
+                Box(row % 2 == 0 ? shade : color, width * size, (height / ROWS) + 0.02f, depth * size, x, y + (height * rise), z);
+            }
+        }
+
+        public void Awning(int color, int stripe, float width, float depth, float x, float y, float z)
+        {
+            const int STRIPES = 6;
+            const float SLOPE = 0.42f;
+            for (int i = 0; i < STRIPES; i++)
+            {
+                Box(i % 2 == 0 ? stripe : color, width / STRIPES, 0.07f, depth, x - (width / 2f) + ((i + 0.5f) * width / STRIPES), y, z, 0f, SLOPE);
+            }
+        }
+
+        private static Vector3 OnCircle(float share) => new Vector3(MathF.Sin(share * FULL_TURN), 0f, MathF.Cos(share * FULL_TURN));
+
+        private static Vector3 OnSphere(int side, int ring, int sides, int rings)
+        {
+            float down = ring / (float)rings * MathF.PI;
+            return (OnCircle(side / (float)sides) * MathF.Sin(down)) + new Vector3(0f, MathF.Cos(down), 0f);
+        }
+
+        private static Vector3 ToNormal(Vector3 point, Vector3 radius) => Vector3.Normalize(point / radius);
+
+        private Matrix4x4 Locate(float x, float y, float z, float yaw, float pitch, float roll) =>
+            Matrix4x4.CreateFromYawPitchRoll(yaw, pitch, roll) * Matrix4x4.CreateTranslation(x, y, z) * place;
+
+        private void AddQuad(Matrix4x4 matrix, int color, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
+        {
+            AddTriangle(matrix, color, a, b, c, normal, normal, normal);
+            AddTriangle(matrix, color, a, c, d, normal, normal, normal);
+        }
+
+        private void AddTriangle(Matrix4x4 matrix, int color, Vector3 a, Vector3 b, Vector3 c, Vector3 normalA, Vector3 normalB, Vector3 normalC)
+        {
+            // Kutuplarda ve koni ucunda iki köşe üst üste gelir; alanı olmayan üçgen çizilmez.
+            if (Vector3.Cross(b - a, c - a).LengthSquared() < 1e-12f)
+            {
+                return;
+            }
+
+            AddVertex(matrix, color, a, normalA);
+            AddVertex(matrix, color, b, normalB);
+            AddVertex(matrix, color, c, normalC);
+        }
+
+        private void AddVertex(Matrix4x4 matrix, int color, Vector3 position, Vector3 normal)
+        {
+            positions.Add(Vector3.Transform(position, matrix));
+            normals.Add(Vector3.Normalize(Vector3.TransformNormal(normal, matrix)));
+            colors.Add(color);
+        }
+    }
+}

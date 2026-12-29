@@ -63,7 +63,8 @@ namespace Yawa.Economy
         private void ReplyToQuestions()
         {
             List<Comment> comments = engine.State.Comments;
-            foreach (Comment question in comments.Where(comment => comment.AuthorId != Personality.TraderId).ToList())
+            foreach (Comment question in comments
+                .Where(comment => comment.AuthorId != Personality.TraderId && !SocialPhrases.IsOpinion(comment.Text)).ToList())
             {
                 Listing? listing = engine.FindListing(question.ListingId);
                 if (listing?.SellerId != Personality.TraderId || comments.Exists(comment => comment.ReplyToId == question.Id))
@@ -138,6 +139,9 @@ namespace Yawa.Economy
         public const string EXPENSIVE = "Biraz pahalı. Fiyatı indirirsen alırım.";
         public const string CHEAP = "Bu fiyata çok gitmez, kaçar.";
         public const string FAIR = "Fiyatı makul görünüyor.";
+
+        /// <summary>Soru sormayan hazır yorum; yanıtlanırsa ilanın altı aynı sözle dolar.</summary>
+        public static bool IsOpinion(string text) => text == EXPENSIVE || text == CHEAP || text == FAIR;
 
         public static string DescribeLowestPrice(decimal price) =>
             // Telefonda Türkçe kültür verisi bulunmayabilir; virgül elle konur.

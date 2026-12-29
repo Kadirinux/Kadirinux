@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yawa: Yaşayan Çarşı</title>
+<meta name="claude:search" content="Yawa ticaret oyununun oynanabilir sürümü. Kuşbakışı yaşayan bir çarşıda arz ve talebe göre mal alıp satılır, tüccarlarla teklif, yorum ve takip üzerinden etkileşilir, çay masasında Bağla Sat oynanır.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+</head>
+<body>
+<main id="game">
+  <section id="stage" aria-label="Çarşı"></section>
+  <div id="signs"></div>
+  <header id="top">
+    <button id="purse" data-tab="shop" aria-label="Kesen"><i class="coin"></i><b id="money"></b></button>
+    <button id="fans" data-tab="season" aria-label="Takipçilerin"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM2 22c0-5 4-8 10-8s10 3 10 8z"/></svg><b id="followers"></b></button>
+    <button id="date" data-tab="season"></button>
+    <button id="gear" data-do="settings" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 5h16v3H4zM4 10.5h16v3H4zM4 16h16v3H4z"/></svg></button>
+  </header>
+  <button id="news" data-do="news"></button>
+  <section id="panel" hidden></section>
+  <nav id="shelf" aria-label="Markalar"></nav>
+  <footer id="tabs"></footer>
+  <div id="sheet" hidden><button class="shade" data-do="close" aria-label="Kapat"></button><div class="card" role="dialog" aria-modal="true"></div></div>
+  <section id="link" hidden aria-label="Bağla Sat"></section>
+  <div id="talk" hidden><img alt=""><button class="bubble"><b></b><em></em></button><button id="skip">Öğreticiyi geç</button></div>
+  <p id="toast" role="status"></p>
+  <div id="air" aria-hidden="true"></div>
+</main>
+<div id="boot"><p>Çarşı açılıyor</p><i><u id="bar"></u></i></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -8,6 +8,7 @@ using Yawa.Economy;
 using Yawa.Session;
 using Yawa.Shared.Art;
 using Yawa.Shared.Contracts;
+using Yawa.Shared.Text;
 
 namespace Yawa.Tests.EditMode
 {
@@ -63,12 +64,22 @@ namespace Yawa.Tests.EditMode
         }
 
         [Test]
+        public void NewGame_StartsWithOpenMarket()
+        {
+            Assert.That(session.Current.Listings, Is.Not.Empty);
+            Assert.That(session.Current.Season.Day, Is.EqualTo(1));
+        }
+
+        [Test]
         public async Task CreateListing_ExplainsAllowedPriceRange()
         {
             ActionResult result = await session.CreateListingAsync("elma", 1, 1000m);
 
             Assert.That(result.IsSuccess, Is.False);
-            Assert.That(result.Message, Is.EqualTo("Fiyat 2,5 ile 30 Yawa arasında olmalı."));
+            var config = new EconomyConfig();
+            decimal price = Find("elma").CurrentPrice;
+            Assert.That(result.Message, Is.EqualTo(
+                $"Fiyat {YawaFormat.Amount(price * config.MinListingPriceRatio)} ile {YawaFormat.Money(price * config.MaxListingPriceRatio)} arasında olmalı."));
         }
 
         [Test]
@@ -131,7 +142,7 @@ namespace Yawa.Tests.EditMode
         [Test]
         public void SeasonEnd_IsAnnouncedOnceAndShowcaseOpensBefore()
         {
-            AdvanceHours(HoursPerSeason - 1);
+            AdvanceHours(HoursPerSeason - EconomyGameSession.OPENING_HOURS - 1);
             Assert.That(session.Current.Season.IsShowcaseOpen, Is.True);
             Assert.That(Find("altin_tac").Supply, Is.Not.Null);
 
