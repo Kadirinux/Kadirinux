@@ -19,6 +19,7 @@ namespace Yawa.Economy
             ServeCustomers();
             UpdatePrices();
             PublishNewsIfDue();
+            ExpireOffers();
 
             if (State.Hour % Config.HoursPerDay == 0)
             {
@@ -61,7 +62,7 @@ namespace Yawa.Economy
                     }
                     else if (random.Chance(GetPurchaseChance(offer.UnitPrice / product.CurrentPrice)))
                     {
-                        SettleSale(offer, 1, null);
+                        SettleSale(offer, 1, null, offer.UnitPrice);
                     }
                 }
             }
@@ -196,6 +197,7 @@ namespace Yawa.Economy
             foreach (Trader trader in State.Traders)
             {
                 trader.QuotaUsedToday.Clear();
+                trader.SideGameEarnedToday = 0m;
                 GiveAidIfNeeded(trader);
                 RefreshOrders(trader);
             }
@@ -278,6 +280,8 @@ namespace Yawa.Economy
 
             ReturnListedCollectibles();
             State.Listings.Clear();
+            State.Offers.Clear();
+            State.Comments.Clear();
             State.News.Clear();
             State.SeasonNumber++;
             State.Hour = 0;
@@ -322,6 +326,7 @@ namespace Yawa.Economy
 
             trader.CollectiblesBoughtThisSeason.Clear();
             trader.QuotaUsedToday.Clear();
+            trader.SideGameEarnedToday = 0m;
             MoveMoney(trader, MoneyFlow.SeasonReset, -trader.Balance);
             GiveStarterPack(trader);
             RefreshOrders(trader);

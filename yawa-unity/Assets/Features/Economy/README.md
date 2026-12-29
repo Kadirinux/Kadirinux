@@ -33,6 +33,10 @@ foreach (EconomyEvent item in world.Engine.DrainEvents()) { /* animasyon ve diya
 | Vergi | İlk 10'un varlığının %1'i | Aynı, ilk 1.000 Yawa muaf | Altı tüccarlı pazarda yeni başlayan vergi ödemesin |
 | Sıralama | Eski koleksiyonlar da sayılıyor | Yalnızca bu sezon alınanlar sayılır | Eski taç yeni sezonu kazandırmasın |
 | Günlük sipariş | Yok | Günde en çok 3, piyasanın 1,25 katı ödül | Başlangıç hızlansın, günlük hedef olsun |
+| Teklif | Tablosu var, ekranı yok | İlan fiyatının en az yarısı; 24 saatte düşer; para kabul anında çekilir | Pazarlık tüccarlar arasında olsun, bakiye kilitlenmesin |
+| Yorum | Tablosu var, ekranı yok | 140 harf, ziyaretçi başına ilanda 3; botlar gerçekten kabul edecekleri son fiyatı söyler | Sormak işe yarasın |
+| Takip | Etkisi yok | Takipçi tezgâha iki kat sık teklif verir; takip edilenin ucuz ilanı haber verilir | Takipçi kazanmanın karşılığı olsun |
+| Yan oyun | Yok | Günlük ödül varlığın %3'ü, 3 ile 60 Yawa arası | Ticaretin önüne geçmesin |
 | Destek | Yok | Varlığı 25 Yawa'nın altına inene mal | Oyuncu iflas edip takılmasın |
 
 Değişmeyenler: 100 Yawa başlangıç, 5.000 Yawa bakiyeyle 2.000 Yawa'ya marka, %5 telif, haftalık vergi,

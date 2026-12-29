@@ -62,7 +62,9 @@ namespace Yawa.Economy
             int offset = Engine.State.Hour % personalities.Count;
             foreach (BotPersonality personality in personalities.Skip(offset).Concat(personalities.Take(offset)))
             {
-                new BotTrader(Engine, personality, botRandom).Act();
+                var bot = new BotTrader(Engine, personality, botRandom);
+                bot.Answer();
+                bot.Act();
             }
 
             Engine.AdvanceHour();

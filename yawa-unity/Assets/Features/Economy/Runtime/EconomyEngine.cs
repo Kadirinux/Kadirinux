@@ -205,10 +205,11 @@ namespace Yawa.Economy
             int quantity = 0,
             decimal amount = 0m,
             decimal profit = 0m,
-            string? counterpartyId = null)
+            string? counterpartyId = null,
+            string? subjectId = null)
         {
             pendingEvents.Add(new EconomyEvent(
-                type, State.Hour, traderId, productId, quantity, amount, profit, counterpartyId));
+                type, State.Hour, traderId, productId, quantity, amount, profit, counterpartyId, subjectId));
         }
 
         /// <summary>Sisteme giren (artı) veya sistemden çıkan (eksi) parayı bakiyeye ve deftere işler.</summary>

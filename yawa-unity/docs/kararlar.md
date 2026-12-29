@@ -19,7 +19,9 @@
 | Sesler dosya değil, kodla üretilir | Lisans sorunu olmaz, pakete yer eklemez. Bestelenmiş müzik yok. |
 | Titreşim için `performHapticFeedback` | [Android hazır efektleri öneriyor](https://developer.android.com/develop/ui/views/haptics/haptics-principles). İzin istemez, telefonun kendi ayarına uyar. |
 | Kese her ekranda üst çubukta | Para uçuşlarının sabit bir hedefi olur; oyuncu alışverişte bakiyesini görür. |
-| Kârlı satış takipçi getirir | "Takip edilme" anı oyunda yoktu. Yalnızca görüntüdür, ekonomiyi etkilemez. |
+| Kârlı satış takipçi getirir | "Takip edilme" anı oyunda yoktu. Takipçi, tezgâha iki kat sık teklif verir. |
+| Teklifte para kilitlenmez | Alıcı beklerken ticarete devam edebilsin. Kabul anında parası yoksa teklif düşer. |
+| Bağla Sat ödülü hamlelerden hesaplanır | Çevrimiçi oyunda sunucu aynı eli yeniden oynatır, telefonun söylediği puana güvenmez. |
 | ⚠️ Yalnızca dikey ekran | Taslak telefon düzenindeydi, açıkça söylenmedi. |
 | ⚠️ Paket adı `com.kadirinux.yawa` | Play'e ilk yüklemeden sonra değiştirilemez. |
 | ⚠️ Depo ve klasör | `Kadirinux/Kadirinux` içinde `yawa-unity/`. Depo herkese açık. |

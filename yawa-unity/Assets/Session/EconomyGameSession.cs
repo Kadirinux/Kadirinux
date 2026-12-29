@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Yawa.Economy;
 using Yawa.Shared.Contracts;
 using Yawa.Shared.Text;
+using Yawa.SideGame.Core;
 
 namespace Yawa.Session
 {
@@ -18,40 +19,51 @@ namespace Yawa.Session
         public static readonly TimeSpan RealTimePerHour = TimeSpan.FromSeconds(10);
 
         private readonly SinglePlayerWorld world;
-        private readonly HashSet<string> followedTraderIds;
         private readonly FollowerBook followers;
         private TimeSpan unspentTime;
 
-        private EconomyGameSession(SinglePlayerWorld world, IEnumerable<string> followedTraderIds, FollowerBook followers)
+        private EconomyGameSession(SinglePlayerWorld world, int salesSinceFollower)
         {
             this.world = world;
-            this.followedTraderIds = new HashSet<string>(followedTraderIds);
-            this.followers = followers;
+            followers = new FollowerBook(world.Engine, salesSinceFollower);
 
             // Kurulum sırasında oluşan olaylar oyuncuya haber olarak gösterilmez.
             world.Engine.DrainEvents();
-            Current = SnapshotFactory.Create(world, this.followedTraderIds, followers.FollowerIds);
+            Current = SnapshotFactory.Create(world);
         }
 
         public event Action? Changed;
 
         public event Action<SessionNotice>? NoticeRaised;
 
+        public event Action<SocialNotice>? SocialRaised;
+
         public GameSnapshot Current { get; private set; }
 
         private EconomyEngine Engine => world.Engine;
 
         public static EconomyGameSession CreateNew(string playerName, ulong seed) =>
-            new EconomyGameSession(SinglePlayerWorld.CreateNew(playerName, seed), Array.Empty<string>(), new FollowerBook(Array.Empty<string>(), 0));
+            new EconomyGameSession(SinglePlayerWorld.CreateNew(playerName, seed), 0);
 
-        public static EconomyGameSession Load(GameSave save) =>
-            new EconomyGameSession(SinglePlayerWorld.Load(save.Economy), save.FollowedTraderIds, new FollowerBook(save.FollowerIds, save.SalesSinceFollower));
+        public static EconomyGameSession Load(GameSave save)
+        {
+            SinglePlayerWorld world = SinglePlayerWorld.Load(save.Economy);
+            foreach (string traderId in save.FollowedTraderIds)
+            {
+                world.Engine.Follow(SinglePlayerWorld.PLAYER_ID, traderId);
+            }
+
+            foreach (string traderId in save.FollowerIds)
+            {
+                world.Engine.Follow(traderId, SinglePlayerWorld.PLAYER_ID);
+            }
+
+            return new EconomyGameSession(world, save.SalesSinceFollower);
+        }
 
         public GameSave CreateSave() => new GameSave
         {
             Economy = Engine.State,
-            FollowedTraderIds = followedTraderIds.ToList(),
-            FollowerIds = followers.FollowerIds.ToList(),
             SalesSinceFollower = followers.SalesSinceFollower,
         };
 
@@ -119,15 +131,66 @@ namespace Yawa.Session
                 return Task.FromResult(ActionResult.Failure("Bu tüccar takip edilemez."));
             }
 
-            bool isFollowing = followedTraderIds.Add(traderId);
-            if (!isFollowing)
+            bool isFollowing = !Engine.IsFollowing(SinglePlayerWorld.PLAYER_ID, traderId);
+            if (isFollowing)
             {
-                followedTraderIds.Remove(traderId);
+                Engine.Follow(SinglePlayerWorld.PLAYER_ID, traderId);
+            }
+            else
+            {
+                Engine.Unfollow(SinglePlayerWorld.PLAYER_ID, traderId);
             }
 
             Publish();
             return Task.FromResult(ActionResult.Success(
                 isFollowing ? $"{trader.Name} takipte." : $"{trader.Name} takipten çıktı."));
+        }
+
+        public Task<ActionResult> MakeOfferAsync(string listingId, int quantity, decimal unitPrice)
+        {
+            Listing? listing = Engine.FindListing(listingId);
+            CommandResult result = Engine.MakeOffer(SinglePlayerWorld.PLAYER_ID, listingId, quantity, unitPrice);
+            if (result.Error == EconomyError.InvalidPrice && listing != null)
+            {
+                return Task.FromResult(ActionResult.Failure(
+                    $"Teklif {YawaFormat.Amount(Engine.GetMinOfferPrice(listing))} ile {YawaFormat.Money(listing.UnitPrice)} arasında olmalı."));
+            }
+
+            return Complete(result, () => "Teklifin gitti.");
+        }
+
+        public Task<ActionResult> AnswerOfferAsync(string offerId, bool isAccepted)
+        {
+            CommandResult result = isAccepted
+                ? Engine.AcceptOffer(SinglePlayerWorld.PLAYER_ID, offerId)
+                : Engine.RejectOffer(SinglePlayerWorld.PLAYER_ID, offerId);
+            if (result.Error == EconomyError.BuyerCannotPay)
+            {
+                // Teklif listeden düştü; ekran eski teklifi göstermesin.
+                Publish();
+            }
+
+            return Complete(result, () => isAccepted ? $"Anlaştınız! {YawaFormat.Money(result.Amount)} kasada." : "Teklifi geri çevirdin.");
+        }
+
+        public Task<ActionResult> WithdrawOfferAsync(string offerId) =>
+            Complete(Engine.WithdrawOffer(SinglePlayerWorld.PLAYER_ID, offerId), () => "Teklifini geri çektin.");
+
+        public Task<ActionResult> CommentAsync(string listingId, string text, string? replyToId = null) =>
+            Complete(Engine.AddComment(SinglePlayerWorld.PLAYER_ID, listingId, text, replyToId), () => "Yorumun yazıldı.");
+
+        public Task<ActionResult> FinishSideGameAsync(IReadOnlyList<IReadOnlyList<int>> moves)
+        {
+            LinkGame? game = LinkGame.Replay(Engine.GetSideGameSeed(world.Player), moves);
+            if (game == null || !game.IsFinished)
+            {
+                return Task.FromResult(ActionResult.Failure("Oyun yarım kalmış, ödül verilemedi."));
+            }
+
+            CommandResult result = Engine.RewardSideGame(SinglePlayerWorld.PLAYER_ID, game.Performance);
+            return Complete(result, () => result.Amount > 0m
+                ? $"{YawaFormat.Money(result.Amount)} harçlık kazandın."
+                : "Güzel oyundu! Bugünkü harçlığın dolmuştu.");
         }
 
         public ListingQuote GetListingQuote(string productId, int quantity, decimal unitPrice)
@@ -172,22 +235,29 @@ namespace Yawa.Session
 
         private void Publish()
         {
-            List<SessionNotice> notices = NoticeFactory.Create(world, Engine.DrainEvents()).ToList();
+            IReadOnlyList<EconomyEvent> events = Engine.DrainEvents();
+            List<SessionNotice> notices = NoticeFactory.Create(world, events).ToList();
+            List<SocialNotice> socialNotices = SocialNoticeFactory.Create(Engine, events).ToList();
             int profitableSales = notices.Count(notice => notice.Kind == SessionNoticeKind.SoldWithProfit);
             for (int sale = 0; sale < profitableSales; sale++)
             {
-                Trader? follower = followers.RecordProfitableSale(Engine.State.Traders);
+                Trader? follower = followers.RecordProfitableSale();
                 if (follower != null)
                 {
                     notices.Add(NoticeFactory.CreateFollower(follower.Name));
                 }
             }
 
-            Current = SnapshotFactory.Create(world, followedTraderIds, followers.FollowerIds);
+            Current = SnapshotFactory.Create(world);
             Changed?.Invoke();
             foreach (SessionNotice notice in notices)
             {
                 NoticeRaised?.Invoke(notice);
+            }
+
+            foreach (SocialNotice notice in socialNotices)
+            {
+                SocialRaised?.Invoke(notice);
             }
         }
 

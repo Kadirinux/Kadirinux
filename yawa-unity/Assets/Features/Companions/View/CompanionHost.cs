@@ -57,12 +57,14 @@ namespace Yawa.Companions
                 lastLayoutTime = Time.realtimeSinceStartupAsDouble;
                 GameEvents.Raised += OnGameEvent;
                 session.NoticeRaised += OnNotice;
+                session.SocialRaised += OnSocialNotice;
                 session.Changed += OnSessionChanged;
             });
             RegisterCallback<DetachFromPanelEvent>(_ =>
             {
                 GameEvents.Raised -= OnGameEvent;
                 session.NoticeRaised -= OnNotice;
+                session.SocialRaised -= OnSocialNotice;
                 session.Changed -= OnSessionChanged;
             });
         }
@@ -163,6 +165,13 @@ namespace Yawa.Companions
             Raise(companionEvent, details);
             if (notice.Kind == SessionNoticeKind.SoldWithProfit || notice.Kind == SessionNoticeKind.SoldWithLoss)
                 Tutorial.Notify(TutorialTrigger.ItemSold);
+        }
+
+        /// <summary>Teklifi eşlikçi söyler; kabul, ret ve yorumu üstteki kısa mesaj anlatır.</summary>
+        private void OnSocialNotice(SocialNotice notice)
+        {
+            if (notice.Kind == SocialNoticeKind.OfferReceived)
+                Raise(CompanionEvent.OfferReceived, CompanionCues.ForOffer(notice, session.Current));
         }
 
         private void OnSessionChanged()

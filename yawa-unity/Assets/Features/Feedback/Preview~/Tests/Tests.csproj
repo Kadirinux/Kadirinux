@@ -11,6 +11,7 @@
   <ItemGroup>
     <Compile Include="../../Tests/EditMode/**/*.cs" LinkBase="Tests" />
     <Compile Include="../../../Economy/Runtime/**/*.cs" LinkBase="Economy" />
+    <Compile Include="../../../SideGame/Core/**/*.cs" LinkBase="SideGame" />
     <Compile Include="../../../../Session/**/*.cs" LinkBase="Session" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <ProjectReference Include="../CoreLib/CoreLib.csproj" />

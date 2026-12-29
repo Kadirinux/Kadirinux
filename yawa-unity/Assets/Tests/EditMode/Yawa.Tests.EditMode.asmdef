@@ -5,6 +5,7 @@
         "Yawa.Shared",
         "Yawa.Session",
         "Yawa.Economy",
+        "Yawa.SideGame.Core",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

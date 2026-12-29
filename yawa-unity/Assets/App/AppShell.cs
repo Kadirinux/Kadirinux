@@ -93,11 +93,13 @@ namespace Yawa.App
             {
                 Session.Changed += OnSessionChanged;
                 Session.NoticeRaised += OnNotice;
+                Session.SocialRaised += OnSocialNotice;
             });
             RegisterCallback<DetachFromPanelEvent>(_ =>
             {
                 Session.Changed -= OnSessionChanged;
                 Session.NoticeRaised -= OnNotice;
+                Session.SocialRaised -= OnSocialNotice;
             });
             ShowScreen(startScreenId);
             if (IsPlaying)
@@ -247,13 +249,20 @@ namespace Yawa.App
         private void OnNotice(SessionNotice notice)
         {
             GameEvents.Raise(new GameEventData(GetEventKind(notice.Kind), notice.ProductId, notice.Message));
+            ShowOrQueue(notice.Message, notice.Kind == SessionNoticeKind.SoldWithLoss);
+        }
+
+        private void OnSocialNotice(SocialNotice notice) => ShowOrQueue(notice.Message, false);
+
+        private void ShowOrQueue(string message, bool isError)
+        {
             if (!toast.ClassListContains(VisibleToastClass))
             {
-                ShowMessage(notice.Message, notice.Kind == SessionNoticeKind.SoldWithLoss);
+                ShowMessage(message, isError);
             }
             else if (waitingMessages.Count < MaxWaitingMessages)
             {
-                waitingMessages.Enqueue((notice.Message, notice.Kind == SessionNoticeKind.SoldWithLoss));
+                waitingMessages.Enqueue((message, isError));
             }
         }
 

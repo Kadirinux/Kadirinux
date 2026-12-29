@@ -35,7 +35,9 @@ namespace Yawa.Shared.Contracts
             string iconKey,
             ProductKind kind,
             IReadOnlyList<decimal> priceHistory,
-            SupplyOffer? supply)
+            SupplyOffer? supply,
+            int marketSupply = 0,
+            int dailyDemand = 0)
         {
             if (priceHistory.Count == 0)
             {
@@ -48,6 +50,8 @@ namespace Yawa.Shared.Contracts
             Kind = kind;
             PriceHistory = priceHistory;
             Supply = supply;
+            MarketSupply = marketSupply;
+            DailyDemand = dailyDemand;
         }
 
         public string Id { get; }
@@ -63,6 +67,12 @@ namespace Yawa.Shared.Contracts
 
         /// <summary>Oyuncu bu ürünü kaynağından alamıyorsa null.</summary>
         public SupplyOffer? Supply { get; }
+
+        /// <summary>Arz: tezgâhlarda duran toplam adet.</summary>
+        public int MarketSupply { get; }
+
+        /// <summary>Talep: bir günde beklenen müşteri.</summary>
+        public int DailyDemand { get; }
 
         public decimal CurrentPrice => PriceHistory[PriceHistory.Count - 1];
 

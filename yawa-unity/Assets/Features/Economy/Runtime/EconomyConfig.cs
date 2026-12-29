@@ -86,6 +86,19 @@ namespace Yawa.Economy
         public decimal MaxOrderValue { get; set; } = 1000m;
         public decimal AidNetWorthThreshold { get; set; } = 25m;
 
+        // Teklif ve yorum
+        public decimal MinOfferRatio { get; set; } = 0.5m;
+        public int OfferLifetimeHours { get; set; } = 24;
+        public int MaxOpenOffersPerTrader { get; set; } = 5;
+        public int MaxCommentLength { get; set; } = 140;
+        public int MaxCommentsPerListing { get; set; } = 3;
+
+        // Yan oyun: günlük kazanç varlığın küçük bir payıdır, üç oyunda dolar
+        public decimal SideGameDailyShare { get; set; } = 0.03m;
+        public decimal MinSideGameDaily { get; set; } = 3m;
+        public decimal MaxSideGameDaily { get; set; } = 60m;
+        public int SideGamePlaysPerDay { get; set; } = 3;
+
         // Marka
         public decimal BrandRequiredBalance { get; set; } = 5000m;
         public decimal BrandFee { get; set; } = 2000m;
@@ -116,6 +129,8 @@ namespace Yawa.Economy
             Require(MinPriceRatio > 0m && MinPriceRatio < MaxPriceRatio, "Fiyat aralığı ters.");
             Require(BrandFee <= BrandRequiredBalance, "Marka ücreti gereken bakiyeyi aşamaz.");
             Require(MinBrandPrice > 0m && MinBrandPrice <= MaxBrandPrice, "Marka fiyat aralığı ters.");
+            Require(MinOfferRatio > 0m && MinOfferRatio < 1m && OfferLifetimeHours > 0, "Teklif sınırları geçersiz.");
+            Require(SideGamePlaysPerDay > 0 && MinSideGameDaily <= MaxSideGameDaily, "Yan oyun sınırları geçersiz.");
             Require(NewsIntervalHours > 0 && NewsDurationHours > 0, "Haber süreleri sıfırdan büyük olmalı.");
         }
 

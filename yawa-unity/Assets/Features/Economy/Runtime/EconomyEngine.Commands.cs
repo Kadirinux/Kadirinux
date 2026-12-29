@@ -147,7 +147,7 @@ namespace Yawa.Economy
             ProductState product = GetProduct(listing.ProductId);
             product.RecentSupply = Math.Max(0m, product.RecentSupply - listing.Quantity);
             AddStock(trader, listing.ProductId, listing.Quantity, listing.UnitCost);
-            State.Listings.Remove(listing);
+            RemoveListing(listing);
             Emit(EconomyEventType.ListingCancelled, traderId, listing.ProductId, listing.Quantity);
             return CommandResult.Success();
         }
@@ -190,7 +190,7 @@ namespace Yawa.Economy
             buyer.Balance -= total;
             AddStock(buyer, listing.ProductId, quantity, listing.UnitPrice);
             Emit(EconomyEventType.ListingBought, traderId, listing.ProductId, quantity, total, 0m, listing.SellerId);
-            SettleSale(listing, quantity, traderId);
+            SettleSale(listing, quantity, traderId, listing.UnitPrice);
             return CommandResult.Success(total);
         }
 
@@ -383,11 +383,11 @@ namespace Yawa.Economy
         /// Satılan malın parasını satıcıya, telifini marka sahibine verir. Alıcı ödemesini çağıran
         /// yapar; <paramref name="buyerId"/> null ise alıcı halktan bir müşteridir ve para yeni doğar.
         /// </summary>
-        private void SettleSale(Listing listing, int quantity, string? buyerId)
+        private void SettleSale(Listing listing, int quantity, string? buyerId, decimal unitPrice)
         {
             Trader seller = FindTrader(listing.SellerId)!;
             ProductState product = GetProduct(listing.ProductId);
-            decimal total = listing.UnitPrice * quantity;
+            decimal total = unitPrice * quantity;
             if (buyerId == null)
             {
                 MoveMoney(seller, MoneyFlow.CustomerSale, total);
@@ -419,7 +419,11 @@ namespace Yawa.Economy
             listing.Quantity -= quantity;
             if (listing.Quantity == 0)
             {
-                State.Listings.Remove(listing);
+                RemoveListing(listing);
+            }
+            else
+            {
+                ShrinkOffers(listing);
             }
 
             product.RecentDemand += quantity;

@@ -13,9 +13,9 @@ namespace Yawa.Session
 
         public EconomyState Economy { get; set; } = new EconomyState();
 
+        // Takipler artık Economy.Follows içinde. İki liste eski kaydı açmak için okunur, yenisine boş yazılır.
         public List<string> FollowedTraderIds { get; set; } = new List<string>();
 
-        /// <summary>Oyuncuyu takip edenler. Eski kayıtta yoktur, boş başlar.</summary>
         public List<string> FollowerIds { get; set; } = new List<string>();
 
         public int SalesSinceFollower { get; set; }

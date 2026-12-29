@@ -17,7 +17,10 @@ namespace Yawa.Shared.Contracts
             IReadOnlyList<InventoryView> inventory,
             IReadOnlyList<OrderView> orders,
             IReadOnlyList<TraderView> traders,
-            IReadOnlyList<NewsView> news)
+            IReadOnlyList<NewsView> news,
+            IReadOnlyList<OfferView> offers,
+            IReadOnlyList<CommentView> comments,
+            SideGameView sideGame)
         {
             PlayerName = playerName;
             Balance = balance;
@@ -30,6 +33,9 @@ namespace Yawa.Shared.Contracts
             Orders = orders;
             Traders = traders;
             News = news;
+            Offers = offers;
+            Comments = comments;
+            SideGame = sideGame;
         }
 
         public string PlayerName { get; }
@@ -54,6 +60,13 @@ namespace Yawa.Shared.Contracts
         public IReadOnlyList<TraderView> Traders { get; }
 
         public IReadOnlyList<NewsView> News { get; }
+
+        /// <summary>Yalnızca oyuncunun aldığı ve verdiği teklifler.</summary>
+        public IReadOnlyList<OfferView> Offers { get; }
+
+        public IReadOnlyList<CommentView> Comments { get; }
+
+        public SideGameView SideGame { get; }
 
         public decimal InventoryValue => Inventory.Sum(item => item.Quantity * (FindProduct(item.ProductId)?.CurrentPrice ?? 0m));
 

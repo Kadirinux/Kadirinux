@@ -1,0 +1,7 @@
+{
+    "name": "Yawa.SideGame.Core",
+    "rootNamespace": "Yawa.SideGame.Core",
+    "references": ["Yawa.Economy"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

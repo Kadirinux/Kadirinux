@@ -45,6 +45,9 @@ namespace Yawa.Companions.Core
             return CompanionEvent.Overpriced;
         }
 
+        public static EventDetails ForOffer(SocialNotice notice, GameSnapshot snapshot) =>
+            ForProduct(snapshot, notice.ProductId).With(Slot.Person, notice.PersonName).With(Slot.Price, (double)notice.Amount);
+
         public static EventDetails ForProduct(GameSnapshot snapshot, string productId)
         {
             var details = new EventDetails();

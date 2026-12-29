@@ -83,7 +83,7 @@ namespace Yawa.Economy
     /// Botun bir uğrayışı. Yalnızca oyuncunun da kullanabildiği komutları ve bilgileri kullanır,
     /// yani botlar hile yapmaz.
     /// </summary>
-    public sealed class BotTrader
+    public sealed partial class BotTrader
     {
         private const decimal BARGAIN_RATIO = 0.85m;
         private const decimal GOOD_NEWS_FACTOR = 1.1m;
@@ -132,6 +132,7 @@ namespace Yawa.Economy
             BuyBargains(trader);
             RestockShelf(trader, followsNews);
             ListGoods(trader, followsNews);
+            Mingle(trader);
         }
 
         private void RemoveStaleListings()

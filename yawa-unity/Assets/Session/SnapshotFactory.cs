@@ -8,7 +8,7 @@ namespace Yawa.Session
     /// <summary>Değişebilen ekonomi durumunu ekranlar için değişmez kopyaya çevirir.</summary>
     internal static class SnapshotFactory
     {
-        public static GameSnapshot Create(SinglePlayerWorld world, ICollection<string> followedTraderIds, IEnumerable<string> followerIds)
+        public static GameSnapshot Create(SinglePlayerWorld world)
         {
             EconomyEngine engine = world.Engine;
             EconomyConfig config = engine.Config;
@@ -29,8 +29,11 @@ namespace Yawa.Session
                 engine.State.Listings.Select(listing => CreateListing(engine, listing)).ToList(),
                 player.Inventory.Select(entry => new InventoryView(entry.Key, entry.Value.Quantity, entry.Value.AverageCost)).ToList(),
                 player.Orders.Select(order => new OrderView(order.Id, order.ProductId, order.Quantity, order.Reward, order.IsCompleted)).ToList(),
-                engine.GetLeaderboard().Select(standing => CreateTrader(standing, followedTraderIds, followerIds)).ToList(),
-                Enumerable.Reverse(engine.State.News).Select(CreateNews).ToList());
+                engine.GetLeaderboard().Select(standing => CreateTrader(engine, standing)).ToList(),
+                Enumerable.Reverse(engine.State.News).Select(CreateNews).ToList(),
+                CreateOffers(engine),
+                engine.State.Comments.Select(comment => CreateComment(engine, comment)).ToList(),
+                new SideGameView(engine.GetSideGameSeed(player), engine.GetSideGameRemaining(player), engine.GetSideGameDailyLimit(player)));
         }
 
         private static ProductView CreateProduct(EconomyEngine engine, Trader player, ProductState product) => new ProductView(
@@ -39,7 +42,9 @@ namespace Yawa.Session
             product.IconKey,
             GetKind(product.Category),
             product.PriceHistory.ToArray(),
-            CreateSupply(engine, player, product));
+            CreateSupply(engine, player, product),
+            engine.GetMarketSupply(product.Id),
+            engine.GetDailyDemand(product));
 
         private static SupplyOffer? CreateSupply(EconomyEngine engine, Trader player, ProductState product)
         {
@@ -66,18 +71,53 @@ namespace Yawa.Session
         private static ListingView CreateListing(EconomyEngine engine, Listing listing) => new ListingView(
             listing.Id,
             listing.ProductId,
-            engine.FindTrader(listing.SellerId)?.Name ?? "Tüccar",
+            GetTraderName(engine, listing.SellerId),
             listing.Quantity,
             listing.UnitPrice,
             listing.SellerId == SinglePlayerWorld.PLAYER_ID);
 
-        private static TraderView CreateTrader(SeasonStanding standing, ICollection<string> followedTraderIds, IEnumerable<string> followerIds) => new TraderView(
+        private static TraderView CreateTrader(EconomyEngine engine, SeasonStanding standing) => new TraderView(
             standing.TraderId,
             standing.TraderName,
             standing.Score,
-            followedTraderIds.Contains(standing.TraderId),
+            engine.IsFollowing(SinglePlayerWorld.PLAYER_ID, standing.TraderId),
             standing.TraderId == SinglePlayerWorld.PLAYER_ID,
-            followerIds.Contains(standing.TraderId));
+            engine.IsFollowing(standing.TraderId, SinglePlayerWorld.PLAYER_ID));
+
+        private static List<OfferView> CreateOffers(EconomyEngine engine)
+        {
+            var views = new List<OfferView>();
+            foreach (Offer offer in engine.State.Offers)
+            {
+                Listing listing = engine.FindListing(offer.ListingId)!;
+                bool isMine = offer.BuyerId == SinglePlayerWorld.PLAYER_ID;
+                if (isMine || listing.SellerId == SinglePlayerWorld.PLAYER_ID)
+                {
+                    views.Add(new OfferView(
+                        offer.Id,
+                        listing.Id,
+                        listing.ProductId,
+                        GetTraderName(engine, offer.BuyerId),
+                        GetTraderName(engine, listing.SellerId),
+                        offer.Quantity,
+                        offer.UnitPrice,
+                        isMine,
+                        offer.CreatedAtHour + engine.Config.OfferLifetimeHours - engine.State.Hour));
+                }
+            }
+
+            return views;
+        }
+
+        private static CommentView CreateComment(EconomyEngine engine, Comment comment) => new CommentView(
+            comment.Id,
+            comment.ListingId,
+            GetTraderName(engine, comment.AuthorId),
+            comment.Text,
+            comment.ReplyToId ?? string.Empty,
+            comment.AuthorId == SinglePlayerWorld.PLAYER_ID);
+
+        private static string GetTraderName(EconomyEngine engine, string traderId) => engine.FindTrader(traderId)?.Name ?? "Tüccar";
 
         private static NewsView CreateNews(NewsItem news) =>
             new NewsView(news.Headline, news.ProductId ?? string.Empty, GetTrend(news.Kind));

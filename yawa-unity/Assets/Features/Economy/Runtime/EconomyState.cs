@@ -44,6 +44,7 @@ namespace Yawa.Economy
         Tax,
         CollectiblePurchase,
         SeasonReset,
+        SideGame,
     }
 
     public sealed class ProductState
@@ -102,6 +103,12 @@ namespace Yawa.Economy
         public Dictionary<string, int> CollectiblesBoughtThisSeason { get; set; } = new Dictionary<string, int>();
 
         public List<DailyOrder> Orders { get; set; } = new List<DailyOrder>();
+
+        /// <summary>Bugün yan oyundan kazanılan para; günlük sınır bununla uygulanır.</summary>
+        public decimal SideGameEarnedToday { get; set; }
+
+        /// <summary>Bitirilen yan oyun sayısı; sıradaki elin tohumunu belirler.</summary>
+        public int SideGamesPlayed { get; set; }
     }
 
     public sealed class Listing
@@ -114,6 +121,36 @@ namespace Yawa.Economy
         public decimal UnitCost { get; set; }
         public decimal UnitFee { get; set; }
         public int CreatedAtHour { get; set; }
+    }
+
+    /// <summary>Yanıt bekleyen teklif. Sonuçlanınca listeden çıkar.</summary>
+    public sealed class Offer
+    {
+        public string Id { get; set; } = "";
+        public string ListingId { get; set; } = "";
+        public string BuyerId { get; set; } = "";
+        public int Quantity { get; set; }
+        public decimal UnitPrice { get; set; }
+        public int CreatedAtHour { get; set; }
+    }
+
+    public sealed class Comment
+    {
+        public string Id { get; set; } = "";
+        public string ListingId { get; set; } = "";
+        public string AuthorId { get; set; } = "";
+        public string Text { get; set; } = "";
+
+        /// <summary>Yanıtladığı yorum; ilk yorumda null.</summary>
+        public string? ReplyToId { get; set; }
+
+        public int CreatedAtHour { get; set; }
+    }
+
+    public sealed class FollowLink
+    {
+        public string FollowerId { get; set; } = "";
+        public string FollowedId { get; set; } = "";
     }
 
     public sealed class NewsItem
@@ -155,6 +192,12 @@ namespace Yawa.Economy
         public List<ProductState> Products { get; set; } = new List<ProductState>();
         public List<Trader> Traders { get; set; } = new List<Trader>();
         public List<Listing> Listings { get; set; } = new List<Listing>();
+        public List<Offer> Offers { get; set; } = new List<Offer>();
+        public List<Comment> Comments { get; set; } = new List<Comment>();
+
+        /// <summary>Sezonlar arasında korunur.</summary>
+        public List<FollowLink> Follows { get; set; } = new List<FollowLink>();
+
         public List<NewsItem> News { get; set; } = new List<NewsItem>();
         public List<SeasonResult> PastSeasons { get; set; } = new List<SeasonResult>();
 
