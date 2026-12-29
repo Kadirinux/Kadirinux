@@ -22,7 +22,30 @@ export function createRenderer(canvas) {
   gl.enableVertexAttribArray(color);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  // Kalıcı katmanlar: her birinin kendi belleği vardır, değişmeyen katman yeniden yüklenmez.
+  const layers = {};
   return {
+    upload(name, points, inks, indices) {
+      const layer = layers[name] ??= { points: gl.createBuffer(), inks: gl.createBuffer(), indices: gl.createBuffer(), count: 0 };
+      layer.count = indices.byteLength / 2;
+      gl.bindBuffer(gl.ARRAY_BUFFER, layer.points);
+      gl.bufferData(gl.ARRAY_BUFFER, points, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, layer.inks);
+      gl.bufferData(gl.ARRAY_BUFFER, inks, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, layer.indices);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.DYNAMIC_DRAW);
+    },
+    drawLayer(name, x, y, scale) {
+      const layer = layers[name];
+      if (!layer?.count) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, layer.points);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, layer.inks);
+      gl.vertexAttribPointer(color, 4, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, layer.indices);
+      gl.uniform4f(view, 2 * scale / canvas.width, -2 * scale / canvas.height, 2 * x / canvas.width - 1, 1 - 2 * y / canvas.height);
+      gl.drawElements(gl.TRIANGLES, layer.count, gl.UNSIGNED_SHORT, 0);
+    },
     clear() {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.disable(gl.SCISSOR_TEST);

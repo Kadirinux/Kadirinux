@@ -2,6 +2,21 @@ using System;
 
 namespace Yawa.Companions.Core
 {
+    /// <summary>Bir kez çizilip çok kez basılan kalıp: yazı, eşya, tente.</summary>
+    public sealed class Print
+    {
+        internal Print(Point[] points, Ink[] colors, ushort[] indices)
+        {
+            Points = points;
+            Colors = colors;
+            Indices = indices;
+        }
+
+        internal Point[] Points { get; }
+        internal Ink[] Colors { get; }
+        internal ushort[] Indices { get; }
+    }
+
     /// <summary>
     /// Vektör şekilleri köşe renkli üçgenlere çevirir. Karakterler doku kullanmadığı için her
     /// ekran yoğunluğunda keskin kalır ve tek bir ağ (mesh) olarak çizilir.
@@ -208,6 +223,111 @@ namespace Yawa.Companions.Core
                 FillPolygon(_path, _count, color);
             }
 
+            return this;
+        }
+
+        /// <summary>Dışbükey yolu yukarıdan aşağıya iki renk arasında geçişle doldurur; gökyüzü ve ışık içindir.</summary>
+        public Painter FillFade(Ink top, Ink bottom, float topY, float bottomY)
+        {
+            int n = _count, start = VertexCount;
+            if (n < 3 || !Reserve(n, n * 3)) return this;
+            float from = _matrix.Apply(0f, topY).Y, to = _matrix.Apply(0f, bottomY).Y;
+            for (int i = 0; i < n; i++) AddVertex(_path[i], Ink.Mix(top, bottom, Maths.Clamp((_path[i].Y - from) / (to - from))));
+            for (int i = 1; i < n - 1; i++) AddTriangle(start, start + i, start + i + 1);
+            return this;
+        }
+
+        /// <summary>Ortadan kenara sönen ışık. Gölge değil, lamba ve ödül parıltısı içindir.</summary>
+        public Painter Glow(float x, float y, float radius, Ink color)
+        {
+            const int Steps = 28;
+            int start = VertexCount;
+            if (!Reserve(1 + Steps * 2, Steps * 9)) return this;
+            AddVertex(_matrix.Apply(x, y), color);
+            for (int i = 0; i < Steps; i++)
+            {
+                float angle = i * Maths.Tau / Steps, cos = Maths.Cos(angle) * radius, sin = Maths.Sin(angle) * radius;
+                AddVertex(_matrix.Apply(x + cos * 0.45f, y + sin * 0.45f), color.Fade(0.42f));
+                AddVertex(_matrix.Apply(x + cos, y + sin), color.Fade(0f));
+            }
+
+            for (int i = 0; i < Steps; i++)
+            {
+                int a = start + 1 + i * 2, b = start + 1 + (i + 1) % Steps * 2;
+                AddTriangle(start, a, b);
+                AddQuad(a, b, b + 1, a + 1);
+            }
+
+            return this;
+        }
+
+        /// <summary>Önceden üçgenlenmiş şekli (harf) geçerli dönüşümle boyar. Halkalar kenar yumuşatması için gerekir.</summary>
+        public Painter Mesh(Point[] points, int[] ringEnds, ushort[] triangles, Ink color)
+        {
+            int n = points.Length, start = VertexCount;
+            if (n < 3 || !Reserve(n * 2, triangles.Length + n * 6)) return this;
+            float feather = PixelSize * 0.5f, mirror = _matrix.A * _matrix.D - _matrix.B * _matrix.C < 0f ? -1f : 1f;
+            int from = 0;
+            foreach (int end in ringEnds)
+            {
+                int size = end - from;
+                Point previous = _matrix.Apply(points[end - 1].X, points[end - 1].Y), current = _matrix.Apply(points[from].X, points[from].Y);
+                for (int i = 0; i < size; i++)
+                {
+                    Point raw = points[from + (i + 1) % size], next = _matrix.Apply(raw.X, raw.Y), along = next - previous;
+                    float k = feather * mirror / Math.Max(along.Length, 1e-5f);
+                    var outward = new Point(-along.Y * k, along.X * k);
+                    AddVertex(current - outward, color);
+                    AddVertex(current + outward, color.Fade(0f));
+                    previous = current;
+                    current = next;
+                }
+
+                for (int i = 0; i < size; i++)
+                {
+                    int a = start + (from + i) * 2, b = start + (from + (i + 1) % size) * 2;
+                    AddQuad(a, b, b + 1, a + 1);
+                }
+
+                from = end;
+            }
+
+            for (int i = 0; i < triangles.Length; i += 3)
+                AddTriangle(start + triangles[i] * 2, start + triangles[i + 1] * 2, start + triangles[i + 2] * 2);
+            return this;
+        }
+
+        /// <summary>Şu ana dek çizilenlerin kopyasını alır; <see cref="Stamp"/> ile istenen yere yeniden basılır.</summary>
+        public Print Copy()
+        {
+            var points = new Point[VertexCount];
+            var colors = new Ink[VertexCount];
+            var indices = new ushort[IndexCount];
+            Array.Copy(Positions, points, VertexCount);
+            Array.Copy(Colors, colors, VertexCount);
+            Array.Copy(Indices, indices, IndexCount);
+            return new Print(points, colors, indices);
+        }
+
+        /// <summary>Hazır kalıbı geçerli dönüşümle basar. Şekli yeniden hesaplamaktan birkaç kat ucuzdur.</summary>
+        public Painter Stamp(Print print)
+        {
+            Point[] from = print.Points;
+            int n = from.Length, count = print.Indices.Length, start = VertexCount, first = IndexCount;
+            if (!Reserve(n, count)) return this;
+            float a = _matrix.A, b = _matrix.B, c = _matrix.C, d = _matrix.D, e = _matrix.E, f = _matrix.F;
+            Point[] to = Positions;
+            for (int i = 0; i < n; i++)
+            {
+                float x = from[i].X, y = from[i].Y;
+                to[start + i] = new Point(a * x + c * y + e, b * x + d * y + f);
+            }
+
+            Array.Copy(print.Colors, 0, Colors, start, n);
+            ushort[] source = print.Indices, target = Indices;
+            for (int i = 0; i < count; i++) target[first + i] = (ushort)(source[i] + start);
+            VertexCount += n;
+            IndexCount += count;
             return this;
         }
 
