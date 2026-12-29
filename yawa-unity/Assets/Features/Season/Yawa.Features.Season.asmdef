@@ -1,0 +1,17 @@
+{
+    "name": "Yawa.Features.Season",
+    "rootNamespace": "Yawa.Features.Season",
+    "references": [
+        "Yawa.Shared",
+        "Yawa.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

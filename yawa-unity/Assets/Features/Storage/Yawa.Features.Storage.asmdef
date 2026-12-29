@@ -1,0 +1,17 @@
+{
+    "name": "Yawa.Features.Storage",
+    "rootNamespace": "Yawa.Features.Storage",
+    "references": [
+        "Yawa.Shared",
+        "Yawa.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

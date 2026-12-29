@@ -1,0 +1,60 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine.UIElements;
+using Yawa.Core.UI;
+using Yawa.Shared.Contracts;
+using Yawa.Shared.Text;
+
+namespace Yawa.Features.Market
+{
+    public sealed class MarketScreen : GameScreen
+    {
+        private const int MaxSearchLength = 30;
+
+        private readonly IScreenHost host;
+        private readonly TextField searchField;
+        private readonly VisualElement productList = new VisualElement();
+
+        public MarketScreen(IScreenHost host)
+            : base(ScreenIds.Market)
+        {
+            this.host = host;
+            searchField = Ui.Input("Ürün ara", MaxSearchLength);
+            searchField.RegisterValueChangedCallback(_ => RefreshProducts(host.Session.Current));
+            Content.WithChildren(Ui.Title("Pazar"), searchField, productList);
+        }
+
+        public override void Refresh(GameSnapshot snapshot) => RefreshProducts(snapshot);
+
+        private void RefreshProducts(GameSnapshot snapshot)
+        {
+            productList.Clear();
+            List<ProductView> matches = snapshot.Products
+                .Where(product => TurkishText.ContainsIgnoreCase(product.Name, searchField.value ?? string.Empty))
+                .ToList();
+            if (matches.Count == 0)
+            {
+                productList.Add(Ui.EmptyState("Bu adla bir ürün yok."));
+                return;
+            }
+
+            foreach (ProductView product in matches)
+            {
+                productList.Add(CreateProductCard(snapshot, product));
+            }
+        }
+
+        private VisualElement CreateProductCard(GameSnapshot snapshot, ProductView product)
+        {
+            int listingCount = snapshot.Listings.Count(listing => listing.ProductId == product.Id);
+            VisualElement card = Ui.Card(Ui.Row(
+                new ProductIcon(product.Id),
+                Ui.Column(Ui.Text(product.Name, "strong"), Ui.Text($"{listingCount} ilan", "muted")),
+                new VisualElement().WithChildren(
+                    Ui.Text(YawaFormat.Money(product.CurrentPrice), "strong"),
+                    Ui.Change(product.ChangeRatio)))).WithClass("card--action");
+            card.RegisterCallback<ClickEvent>(_ => host.OpenSheet(new ProductSheet(host, product.Id)));
+            return card;
+        }
+    }
+}

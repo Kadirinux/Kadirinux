@@ -1,0 +1,24 @@
+{
+    "name": "Yawa.App",
+    "rootNamespace": "Yawa.App",
+    "references": [
+        "Yawa.Shared",
+        "Yawa.Core",
+        "Yawa.Sample",
+        "Yawa.Features.Welcome",
+        "Yawa.Features.Shop",
+        "Yawa.Features.Market",
+        "Yawa.Features.Storage",
+        "Yawa.Features.Season",
+        "Yawa.Features.Settings"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

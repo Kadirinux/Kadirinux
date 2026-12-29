@@ -1,0 +1,72 @@
+name: Yawa Unity
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "yawa-unity/**"
+      - ".github/workflows/yawa-unity.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yawa-unity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Birim testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test yawa-unity/Tools/UnitTests
+
+  android-apk:
+    name: Android APK
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HAS_UNITY_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+    steps:
+      - name: Lisans yoksa haber ver
+        if: env.HAS_UNITY_LICENSE != 'true'
+        run: echo "::warning::UNITY_LICENSE sırrı yok, APK derlenmedi. Adımlar yawa-unity/README.md içinde."
+
+      - uses: actions/checkout@v7
+        if: env.HAS_UNITY_LICENSE == 'true'
+
+      - uses: actions/cache@v6
+        if: env.HAS_UNITY_LICENSE == 'true'
+        with:
+          path: yawa-unity/Library
+          key: yawa-library-${{ hashFiles('yawa-unity/Packages/manifest.json', 'yawa-unity/ProjectSettings/ProjectVersion.txt') }}
+
+      # Lisans bilgisi bu adıma verildiği için sürüm etikete değil commit'e sabitlenir (v6.0.1).
+      - uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54
+        if: env.HAS_UNITY_LICENSE == 'true'
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: yawa-unity
+          targetPlatform: Android
+          androidExportType: androidPackage
+          buildName: yawa
+          buildMethod: Yawa.Editor.AndroidBuild.Build
+          versioning: None
+
+      - uses: actions/upload-artifact@v7
+        if: env.HAS_UNITY_LICENSE == 'true'
+        with:
+          name: yawa-apk
+          path: |
+            build/Android/*.apk
+            yawa-unity/build/Android/*.apk
+          if-no-files-found: error
