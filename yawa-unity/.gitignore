@@ -1,0 +1,23 @@
+# Unity'nin yeniden ürettiği klasörler
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+*.csproj.user
+*.sln
+/*.csproj
+Tools/**/bin/
+Tools/**/obj/
+
+# Paketler ve sırlar repoya girmez
+*.apk
+*.aab
+*.keystore
+*.jks
+*.ulf
+.env
+.env.*

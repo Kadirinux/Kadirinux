@@ -1,0 +1,14 @@
+{
+    "name": "Yawa.Session",
+    "rootNamespace": "Yawa.Session",
+    "references": ["Yawa.Shared", "Yawa.Economy"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["Newtonsoft.Json.dll"],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

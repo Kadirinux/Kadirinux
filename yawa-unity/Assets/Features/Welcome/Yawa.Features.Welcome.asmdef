@@ -1,0 +1,17 @@
+{
+    "name": "Yawa.Features.Welcome",
+    "rootNamespace": "Yawa.Features.Welcome",
+    "references": [
+        "Yawa.Shared",
+        "Yawa.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

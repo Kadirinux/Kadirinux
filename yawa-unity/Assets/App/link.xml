@@ -1,0 +1,5 @@
+<!-- Kayıt dosyası yansıma ile okunur; IL2CPP bu alanları kullanılmıyor sanıp silmesin. -->
+<linker>
+  <assembly fullname="Yawa.Economy" preserve="all" />
+  <assembly fullname="Yawa.Session" preserve="all" />
+</linker>

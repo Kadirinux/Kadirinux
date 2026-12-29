@@ -1,0 +1,17 @@
+{
+    "name": "Yawa.Features.Shop",
+    "rootNamespace": "Yawa.Features.Shop",
+    "references": [
+        "Yawa.Shared",
+        "Yawa.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

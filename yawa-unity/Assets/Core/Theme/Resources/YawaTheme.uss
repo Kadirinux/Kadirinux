@@ -1,0 +1,534 @@
+/* Renk değerleri Palette.cs ile aynıdır, ThemeTests denetler. Bileşenlerde doğrudan hex yazılmaz. */
+:root {
+    --yawa-canvas: #FAF6EC;
+    --yawa-surface: #FFFFFF;
+    --yawa-sunken: #F0EFEA;
+    --yawa-border: #E2DFD7;
+    --yawa-ink: #3C3C3C;
+    --yawa-ink-strong: #2B2620;
+    --yawa-ink-muted: #6B665C;
+    --yawa-green: #58CC02;
+    --yawa-green-lip: #46A302;
+    --yawa-blue: #2F6FDE;
+    --yawa-blue-lip: #2257B5;
+    --yawa-gold: #FFC800;
+    --yawa-gold-lip: #E5A400;
+    --yawa-orange: #FF9600;
+    --yawa-orange-lip: #E07B00;
+    --yawa-red: #FF4B4B;
+    --yawa-red-lip: #EA2B2B;
+    --yawa-purple: #CE82FF;
+    --yawa-purple-lip: #A560E8;
+    --yawa-gain-text: #2E7300;
+    --yawa-loss-text: #C41E1E;
+}
+
+.app {
+    flex-grow: 1;
+    background-color: var(--yawa-canvas);
+    color: var(--yawa-ink);
+    font-size: 16px;
+    -unity-font-definition: resource("Fonts/Nunito-Regular");
+}
+
+.fill-layer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.safe-area {
+    flex-grow: 1;
+}
+
+/* Metin */
+.title,
+.section-title,
+.strong,
+.amount,
+.change,
+.badge,
+.lip-button__face,
+.tab__label {
+    -unity-font-definition: resource("Fonts/Nunito-ExtraBold");
+}
+
+.title {
+    font-size: 28px;
+    margin-bottom: 4px;
+    white-space: normal;
+}
+
+.section-title {
+    font-size: 20px;
+    margin-top: 20px;
+    margin-bottom: 8px;
+}
+
+.strong {
+    font-size: 17px;
+}
+
+.amount {
+    font-size: 32px;
+}
+
+.muted {
+    color: var(--yawa-ink-muted);
+    font-size: 15px;
+    white-space: normal;
+}
+
+.wrap {
+    white-space: normal;
+}
+
+.change--up {
+    color: var(--yawa-gain-text);
+}
+
+.change--down,
+.form-error {
+    color: var(--yawa-loss-text);
+}
+
+.change--flat {
+    color: var(--yawa-ink-muted);
+}
+
+.form-error {
+    white-space: normal;
+    margin-bottom: 8px;
+}
+
+.empty-state {
+    color: var(--yawa-ink-muted);
+    background-color: var(--yawa-sunken);
+    border-radius: 16px;
+    padding: 24px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+/* Düzen */
+.row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.column {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.spread {
+    justify-content: space-between;
+}
+
+.card {
+    background-color: var(--yawa-surface);
+    border-width: 2px;
+    border-bottom-width: 5px;
+    border-color: var(--yawa-border);
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 10px;
+    transition-property: translate;
+    transition-duration: 80ms;
+}
+
+.card--action:active {
+    translate: 0 3px;
+}
+
+.card--mine {
+    border-color: var(--yawa-gold-lip);
+}
+
+.badge {
+    align-self: flex-start;
+    font-size: 13px;
+    padding: 3px 10px;
+    border-radius: 10px;
+    color: var(--yawa-ink-strong);
+}
+
+.badge--gold {
+    background-color: var(--yawa-gold);
+}
+
+.badge--purple {
+    background-color: var(--yawa-purple);
+}
+
+.badge--neutral {
+    background-color: var(--yawa-sunken);
+}
+
+.product-icon {
+    width: 56px;
+    height: 56px;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.product-icon--large {
+    width: 96px;
+    height: 96px;
+}
+
+/* Düğme: yüz basılınca tabanın içine çöker */
+.lip-button {
+    min-height: 56px;
+    margin: 6px 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.lip-button__lip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 5px;
+    bottom: 0;
+    border-radius: 16px;
+}
+
+.lip-button__face {
+    flex-grow: 1;
+    margin: 0 0 5px 0;
+    padding: 10px 18px;
+    border-radius: 16px;
+    font-size: 18px;
+    color: var(--yawa-ink-strong);
+    -unity-text-align: middle-center;
+    transition-property: translate;
+    transition-duration: 140ms;
+    transition-timing-function: ease-out-back;
+}
+
+.lip-button:active > .lip-button__face {
+    translate: 0 5px;
+    transition-duration: 60ms;
+    transition-timing-function: ease-out;
+}
+
+.lip-button:focus > .lip-button__lip {
+    background-color: var(--yawa-ink-strong);
+}
+
+.lip-button--green > .lip-button__face {
+    background-color: var(--yawa-green);
+}
+
+.lip-button--green > .lip-button__lip {
+    background-color: var(--yawa-green-lip);
+}
+
+.lip-button--gold > .lip-button__face {
+    background-color: var(--yawa-gold);
+}
+
+.lip-button--gold > .lip-button__lip {
+    background-color: var(--yawa-gold-lip);
+}
+
+.lip-button--red > .lip-button__face {
+    background-color: var(--yawa-red);
+}
+
+.lip-button--red > .lip-button__lip {
+    background-color: var(--yawa-red-lip);
+}
+
+.lip-button--purple > .lip-button__face {
+    background-color: var(--yawa-purple);
+}
+
+.lip-button--purple > .lip-button__lip {
+    background-color: var(--yawa-purple-lip);
+}
+
+.lip-button--neutral > .lip-button__face {
+    background-color: var(--yawa-surface);
+    border-width: 2px;
+    border-color: var(--yawa-border);
+}
+
+.lip-button--neutral > .lip-button__lip {
+    background-color: var(--yawa-border);
+}
+
+.lip-button:disabled {
+    opacity: 1;
+}
+
+.lip-button:disabled > .lip-button__face {
+    background-color: var(--yawa-sunken);
+    color: var(--yawa-ink-muted);
+    translate: 0 5px;
+}
+
+.lip-button:disabled > .lip-button__lip {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.lip-button--compact {
+    min-height: 50px;
+    margin: 0 0 0 8px;
+    flex-shrink: 0;
+}
+
+.lip-button--compact > .lip-button__face {
+    font-size: 15px;
+    padding: 6px 12px;
+}
+
+/* Yazı alanı */
+.input {
+    flex-direction: column;
+    margin: 0 0 12px 0;
+}
+
+.input > .unity-base-field__label {
+    color: var(--yawa-ink);
+    margin-bottom: 4px;
+    font-size: 15px;
+}
+
+.input > .unity-base-field__input {
+    min-height: 52px;
+    padding: 0 14px;
+    border-width: 2px;
+    border-color: var(--yawa-border);
+    border-radius: 14px;
+    background-color: var(--yawa-sunken);
+    color: var(--yawa-ink);
+    font-size: 18px;
+}
+
+.input:focus > .unity-base-field__input {
+    border-color: var(--yawa-gold-lip);
+    background-color: var(--yawa-surface);
+}
+
+/* İlerleme ve grafik */
+.progress-pill {
+    height: 18px;
+    border-radius: 9px;
+    background-color: var(--yawa-sunken);
+    overflow: hidden;
+    margin: 10px 0;
+}
+
+.progress-pill__fill {
+    height: 100%;
+    min-width: 18px;
+    border-radius: 9px;
+    background-color: var(--yawa-gold);
+    transition-property: width;
+    transition-duration: 250ms;
+}
+
+.progress-pill__shine {
+    height: 4px;
+    margin: 4px 9px 0 9px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.55);
+}
+
+.price-chart {
+    height: 120px;
+    margin: 12px 0;
+    border-radius: 14px;
+    background-color: var(--yawa-sunken);
+}
+
+/* Ekranlar */
+.screen {
+    flex-grow: 1;
+}
+
+.screen__scroll {
+    flex-grow: 1;
+}
+
+.screen__content {
+    padding: 16px 16px 32px 16px;
+}
+
+.welcome {
+    align-items: center;
+    padding-top: 64px;
+}
+
+.welcome__icons {
+    flex-direction: row;
+    margin-bottom: 24px;
+}
+
+.welcome__text {
+    margin-bottom: 32px;
+    -unity-text-align: middle-center;
+}
+
+.stretch {
+    align-self: stretch;
+}
+
+.shop-sign {
+    background-color: var(--yawa-gold);
+    border-color: var(--yawa-gold-lip);
+}
+
+.shop-sign > .muted {
+    color: var(--yawa-ink-strong);
+}
+
+/* Alt sekmeler */
+.tab-bar {
+    flex-direction: row;
+    flex-shrink: 0;
+    border-top-width: 2px;
+    border-color: var(--yawa-border);
+    background-color: var(--yawa-surface);
+    padding: 6px 8px;
+}
+
+.tab {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 52px;
+    margin: 0 4px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: 0;
+    border-radius: 14px;
+    background-color: rgba(0, 0, 0, 0);
+    transition-property: translate;
+    transition-duration: 80ms;
+}
+
+.tab:active {
+    translate: 0 3px;
+}
+
+.tab__label {
+    font-size: 16px;
+    color: var(--yawa-ink-muted);
+}
+
+.tab--selected {
+    background-color: var(--yawa-gold);
+    border-bottom-width: 4px;
+    border-color: var(--yawa-gold-lip);
+}
+
+.tab--selected > .tab__label {
+    color: var(--yawa-ink-strong);
+}
+
+/* Alttan açılan pencere */
+.sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    justify-content: flex-end;
+    visibility: hidden;
+    transition-property: visibility;
+    transition-duration: 200ms;
+}
+
+.sheet--open {
+    visibility: visible;
+}
+
+.sheet__backdrop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: var(--yawa-ink-strong);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 200ms;
+}
+
+.sheet--open > .sheet__backdrop {
+    opacity: 0.55;
+}
+
+.sheet__panel {
+    max-height: 85%;
+    padding: 10px 18px 24px 18px;
+    border-top-left-radius: 26px;
+    border-top-right-radius: 26px;
+    border-top-width: 3px;
+    border-color: var(--yawa-border);
+    background-color: var(--yawa-canvas);
+    translate: 0 100%;
+    transition-property: translate;
+    transition-duration: 260ms;
+    transition-timing-function: ease-out-back;
+}
+
+.sheet--open > .sheet__panel {
+    translate: 0 0;
+}
+
+.sheet__handle {
+    align-self: center;
+    width: 48px;
+    height: 6px;
+    margin-bottom: 12px;
+    border-radius: 3px;
+    background-color: var(--yawa-border);
+}
+
+/* Kısa bildirim */
+.toast {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 12px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    border-bottom-width: 5px;
+    color: var(--yawa-ink-strong);
+    background-color: var(--yawa-green);
+    border-color: var(--yawa-green-lip);
+    white-space: normal;
+    translate: 0 -200%;
+    transition-property: translate;
+    transition-duration: 260ms;
+    transition-timing-function: ease-out-back;
+}
+
+.toast--error {
+    background-color: var(--yawa-red);
+    border-color: var(--yawa-red-lip);
+}
+
+.toast--visible {
+    translate: 0 0;
+}
+
+/* Adet seçici */
+.stepper {
+    margin: 8px 0;
+}
+
+.stepper__value {
+    min-width: 48px;
+    margin-left: 8px;
+    font-size: 20px;
+    -unity-text-align: middle-center;
+}

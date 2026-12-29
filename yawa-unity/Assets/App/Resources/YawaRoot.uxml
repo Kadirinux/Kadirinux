@@ -1,0 +1,2 @@
+<!-- Boş kök. Ekranlar AppShell tarafından kodla kurulur; Panel Renderer kaynak dosya beklediği için vardır. -->
+<ui:UXML xmlns:ui="UnityEngine.UIElements" />

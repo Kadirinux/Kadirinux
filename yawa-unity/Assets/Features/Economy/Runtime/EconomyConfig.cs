@@ -1,0 +1,157 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+
+namespace Yawa.Economy
+{
+    /// <summary>Sistemin tanıdığı bir ürünün değişmeyen tanımı.</summary>
+    public sealed class ProductDefinition
+    {
+        public ProductDefinition(
+            string id,
+            string name,
+            decimal basePrice,
+            decimal dailyCustomersPerTrader,
+            int dailyWholesaleQuota,
+            bool isCollectible = false)
+        {
+            Id = id;
+            Name = name;
+            BasePrice = basePrice;
+            DailyCustomersPerTrader = dailyCustomersPerTrader;
+            DailyWholesaleQuota = dailyWholesaleQuota;
+            IsCollectible = isCollectible;
+        }
+
+        public string Id { get; }
+        public string Name { get; }
+        public decimal BasePrice { get; }
+        public decimal DailyCustomersPerTrader { get; }
+        public int DailyWholesaleQuota { get; }
+        public bool IsCollectible { get; }
+    }
+
+    /// <summary>
+    /// Bütün denge sayıları. Değerler simülasyonla seçildi; değiştirince SeasonBalanceTests çalıştırılmalı.
+    /// </summary>
+    public sealed class EconomyConfig
+    {
+        // Zaman
+        public int HoursPerDay { get; set; } = 24;
+        public int SeasonDays { get; set; } = 30;
+        public int TaxIntervalDays { get; set; } = 7;
+        public int CollectibleWindowDays { get; set; } = 3;
+
+        // Başlangıç ve yeni sezon paketi
+        public decimal StartingBalance { get; set; } = 100m;
+        public int StarterApples { get; set; } = 5;
+        public int StarterBreads { get; set; } = 5;
+
+        // Toptancı ve ilan
+        public decimal WholesalePriceRatio { get; set; } = 0.88m;
+        public decimal ScarcityQuotaRatio { get; set; } = 0.5m;
+        public decimal ListingFeeRate { get; set; } = 0.02m;
+        public decimal MinListingFee { get; set; } = 0.10m;
+        public decimal MinListingPriceRatio { get; set; } = 0.25m;
+        public decimal MaxListingPriceRatio { get; set; } = 3m;
+        public int MaxListingsPerTrader { get; set; } = 12;
+        public int MaxQuantityPerCommand { get; set; } = 999;
+
+        // Müşteriler: oran, ilan fiyatı / piyasa fiyatıdır
+        public decimal AlwaysBuyPriceRatio { get; set; } = 0.95m;
+        public decimal NeverBuyPriceRatio { get; set; } = 1.25m;
+
+        // Fiyat hareketi
+        public decimal MinPriceRatio { get; set; } = 0.5m;
+        public decimal MaxPriceRatio { get; set; } = 5m;
+        public decimal MaxHourlyPriceChange { get; set; } = 0.15m;
+        public decimal PressureStrength { get; set; } = 0.02m;
+        public decimal FairValuePull { get; set; } = 0.06m;
+        public decimal PriceNoise { get; set; } = 0.005m;
+        public int PriceHistoryHours { get; set; } = 168;
+
+        // Haberler
+        public int NewsIntervalHours { get; set; } = 12;
+        public int NewsDurationHours { get; set; } = 48;
+        public decimal MinNewsImpact { get; set; } = 0.15m;
+        public decimal MaxNewsImpact { get; set; } = 0.40m;
+        public decimal MinNewsFactor { get; set; } = 0.6m;
+        public decimal MaxNewsFactor { get; set; } = 2m;
+
+        // Günlük siparişler ve destek
+        public int DailyOrderCount { get; set; } = 3;
+        public decimal OrderPriceRatio { get; set; } = 1.25m;
+        public decimal OrderSizeOfNetWorth { get; set; } = 0.15m;
+        public decimal MinOrderValue { get; set; } = 15m;
+        public decimal MaxOrderValue { get; set; } = 1000m;
+        public decimal AidNetWorthThreshold { get; set; } = 25m;
+
+        // Marka
+        public decimal BrandRequiredBalance { get; set; } = 5000m;
+        public decimal BrandFee { get; set; } = 2000m;
+        public decimal RoyaltyRate { get; set; } = 0.05m;
+        public decimal MinBrandPrice { get; set; } = 20m;
+        public decimal MaxBrandPrice { get; set; } = 500m;
+        public decimal BrandProductionCostRatio { get; set; } = 0.6m;
+        public decimal BrandDailyCustomerBudget { get; set; } = 600m;
+        public int MaxBrandsPerTrader { get; set; } = 3;
+        public int MinNameLength { get; set; } = 2;
+        public int MaxNameLength { get; set; } = 20;
+
+        // Vergi
+        public decimal TaxRate { get; set; } = 0.01m;
+        public decimal TaxExemption { get; set; } = 1000m;
+        public int TaxedTraderCount { get; set; } = 10;
+
+        public IReadOnlyList<ProductDefinition> Products { get; set; } = CreateDefaultProducts();
+
+        public int SeasonHours => SeasonDays * HoursPerDay;
+
+        public void Validate()
+        {
+            Require(HoursPerDay > 0 && SeasonDays > 0 && TaxIntervalDays > 0, "Zaman değerleri sıfırdan büyük olmalı.");
+            Require(CollectibleWindowDays >= 0 && CollectibleWindowDays <= SeasonDays, "Koleksiyon dönemi sezona sığmalı.");
+            Require(WholesalePriceRatio > 0m && WholesalePriceRatio < 1m, "Toptan fiyat piyasanın altında olmalı.");
+            Require(AlwaysBuyPriceRatio < NeverBuyPriceRatio, "Müşteri fiyat aralığı ters.");
+            Require(MinPriceRatio > 0m && MinPriceRatio < MaxPriceRatio, "Fiyat aralığı ters.");
+            Require(BrandFee <= BrandRequiredBalance, "Marka ücreti gereken bakiyeyi aşamaz.");
+            Require(MinBrandPrice > 0m && MinBrandPrice <= MaxBrandPrice, "Marka fiyat aralığı ters.");
+            Require(NewsIntervalHours > 0 && NewsDurationHours > 0, "Haber süreleri sıfırdan büyük olmalı.");
+        }
+
+        private static void Require(bool isValid, string message)
+        {
+            if (!isValid)
+            {
+                throw new ArgumentException(message);
+            }
+        }
+
+        private static IReadOnlyList<ProductDefinition> CreateDefaultProducts() => new[]
+        {
+            new ProductDefinition(ProductIds.BREAD, "Ekmek", 2m, 30m, 40),
+            new ProductDefinition(ProductIds.APPLE, "Elma", 10m, 12m, 16),
+            new ProductDefinition(ProductIds.PHONE, "Telefon", 100m, 5m, 7),
+            new ProductDefinition(ProductIds.COMPUTER, "Bilgisayar", 200m, 3m, 4),
+            new ProductDefinition(ProductIds.GOLD, "Altın Külçe", 500m, 1.5m, 2),
+            new ProductDefinition(ProductIds.CAR, "Araba", 1000m, 1m, 2),
+            new ProductDefinition(ProductIds.DIAMOND_SWORD, "Elmas Kılıç", 10000m, 0m, 0, true),
+            new ProductDefinition(ProductIds.GOLDEN_CROWN, "Altın Taç", 15000m, 0m, 0, true),
+            new ProductDefinition(ProductIds.DRAGON_EGG, "Ejderha Yumurtası", 25000m, 0m, 0, true),
+        };
+    }
+
+    /// <summary>Taslaktaki ürün kimlikleri; sunucu verisiyle uyum için korunur.</summary>
+    public static class ProductIds
+    {
+        public const string BREAD = "ekmek";
+        public const string APPLE = "elma";
+        public const string PHONE = "telefon";
+        public const string COMPUTER = "bilgisayar";
+        public const string GOLD = "altin";
+        public const string CAR = "araba";
+        public const string DIAMOND_SWORD = "elmas_kilic";
+        public const string GOLDEN_CROWN = "altin_tac";
+        public const string DRAGON_EGG = "ejderha_yumurtasi";
+    }
+}

@@ -1,0 +1,21 @@
+# Teknik kararlar
+
+29 Aralık 2026 itibarıyla. Kadir'in onayını bekleyen varsayımlar ⚠️ ile işaretli.
+
+| Karar | Neden |
+| --- | --- |
+| Unity 6.7 LTS, `6000.7.1f1` | [Aralık 2026'da çıkan](https://discussions.unity.com/t/unity-6-7-lts-is-now-available/1743329) en yeni LTS. Yeni başlayan projede sürüm yükseltme işi çıkarmaz. Sorun çıkarırsa yedek 6.3 LTS, ancak `PanelRenderer` yerine `UIDocument` gerekir. |
+| En düşük Android 8.0 (API 26) | [Unity 6.7'nin alt sınırı](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/android/introducing/requirements-and-compatibility). |
+| Hedef Android 16 (API 36) | [Google Play 31 Ağustos 2026'dan beri zorunlu tutuyor](https://developer.android.com/google/play/requirements/target-sdk). |
+| IL2CPP ve yalnızca ARM64 | Play 64 bit ister. 32 bit eski telefonlar kapsam dışı kalır. |
+| UI Toolkit ve `PanelRenderer` | Oyun arayüz ağırlıklı. [`UIDocument` 6.7'de yeni işler için kullanımdan kalktı](https://docs.unity.com/en-us/engine/6000.7/manual/uitoolkits/uielements/uie-support-for-runtime-ui/uie-render-runtime-ui/uie-create-ui-document-component). |
+| Built-in render hattı | Sahnede 3B yok. Bu hat [6.7 LTS boyunca destekleniyor](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/android/introducing/requirements-and-compatibility) ama kullanımdan kalkıyor. Sonraki LTS'ye geçerken URP gerekir. |
+| Sahne ve ayarlar kodla üretilir | Tek kaynak `ProjectSetup.cs`. Elle yapılan ayar değişikliği derlemede ezilir. |
+| Para `decimal` | `double` kuruş hatası biriktirir. |
+| Bir oyun saati 10 saniye | Rehberdeki kısa oturumlara uyar: 4 dakikada bir gün biter. Telefonda denenmeden kesin değil. |
+| Oyun kapalıyken pazar durur | Oyuncu yokken haber ve vergi kaçırmasın. |
+| Kayıt için Unity'nin Newtonsoft Json paketi | `JsonUtility` `decimal` ve sözlük kaydedemez. |
+| Gökyüzü mavisi yerine kobalt | Cyan istenmiyor. |
+| ⚠️ Yalnızca dikey ekran | Taslak telefon düzenindeydi, açıkça söylenmedi. |
+| ⚠️ Paket adı `com.kadirinux.yawa` | Play'e ilk yüklemeden sonra değiştirilemez. |
+| ⚠️ Depo ve klasör | `Kadirinux/Kadirinux` içinde `yawa-unity/`. Depo herkese açık. |
