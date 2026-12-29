@@ -37,10 +37,6 @@ namespace Yawa.Companions.Core
             AccentLip = Ink.Hex(accentLip);
         }
 
-        /// <summary>Kadro dışı kişiler (müşteriler) için; huy yalnızca hareketi etkiler, adları çizen taraf bilir.</summary>
-        public static CharacterDefinition Extra(float energy, float restingEyeOpen, Reaction fidget) =>
-            new CharacterDefinition(CompanionId.Tombik, string.Empty, string.Empty, energy, restingEyeOpen, fidget, 40f, 0x3A2430, 0x3A2430);
-
         private static readonly CharacterDefinition[] All =
         {
             new CharacterDefinition(CompanionId.Tombik, "Tombik", "Pazarın eski esnafı, rehberin", 1.1f, 1f,

@@ -28,7 +28,6 @@ jobs:
       - run: dotnet test yawa-unity/Assets/Features/Economy/Tests~/Yawa.Economy.Tests.csproj
       - run: dotnet test yawa-unity/Assets/Features/Companions/Preview~/Tests
       - run: dotnet test yawa-unity/Assets/Features/Feedback/Preview~/Tests
-      - run: dotnet test yawa-unity/Assets/Features/Bazaar/Preview~/Tests
       - run: dotnet build yawa-unity/Assets/Features/Companions/Preview~/UnityCheck
 
   android-apk:

@@ -8,7 +8,7 @@ namespace Yawa.Feedback
     /// Android'in hazır dokunma titreşimlerini çağırır. <c>Handheld.Vibrate</c> kullanılmaz: yarım saniyelik
     /// tek bir uğultudur ve titreşim izni ister. Hazır efektler telefonun kendi titreşim ayarına da uyar.
     /// </summary>
-    public sealed class HapticPlayer
+    internal sealed class HapticPlayer
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
         // android.view.HapticFeedbackConstants değerleri.

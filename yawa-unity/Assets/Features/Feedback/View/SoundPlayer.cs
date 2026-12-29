@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 namespace Yawa.Feedback
 {
     /// <summary>Kodla üretilen sesleri çalar. Birkaç kaynak sırayla kullanılır ki üst üste gelen paralar birbirini kesmesin.</summary>
-    public sealed class SoundPlayer
+    internal sealed class SoundPlayer
     {
         private const int SourceCount = 8;
 
@@ -43,7 +43,7 @@ namespace Yawa.Feedback
             }
         }
 
-        public void Play(SoundCue cue, float pitch, float volume = 1f)
+        public void Play(SoundCue cue, float pitch)
         {
             if (!GamePreferences.IsSoundOn)
             {
@@ -54,7 +54,6 @@ namespace Yawa.Feedback
             nextSource = (nextSource + 1) % sources.Length;
             source.clip = GetClip(cue);
             source.pitch = pitch;
-            source.volume = volume;
             source.Play();
         }
 

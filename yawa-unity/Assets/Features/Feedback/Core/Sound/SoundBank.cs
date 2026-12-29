@@ -72,39 +72,6 @@ namespace Yawa.Feedback.Core
                         .Ring(0f, 180f, 1f, 0.12f, 70f).Ring(0f, 360f, 0.5f, 0.05f, 210f).Ring(0.02f, 620f, 0.2f, 0.03f).Finish(0.75f);
                 case SoundCue.Fanfare:
                     return RenderFanfare();
-                case SoundCue.SazString:
-                    return new Waveform(1.1f, 26).Pluck(0f, 220f, 0.8f, 0.55f).Pluck(0.006f, 440f, 0.35f, 0.7f).Finish(0.4f);
-                case SoundCue.DrumLow:
-                    return new Waveform(0.3f, 27).Hiss(0f, 0.012f, 100f, 1800f, 0.4f)
-                        .Ring(0f, 190f, 1f, 0.07f, 105f).Ring(0f, 330f, 0.35f, 0.03f).Finish(0.42f);
-                case SoundCue.DrumHigh:
-                    return new Waveform(0.13f, 28).Hiss(0f, 0.02f, 1500f, 8000f, 0.6f)
-                        .Ring(0f, 720f, 0.6f, 0.02f).Ring(0f, 1490f, 0.3f, 0.012f).Finish(0.3f);
-                case SoundCue.Perfect:
-                    var perfect = new Waveform(0.95f, 29);
-                    AddCoin(perfect, 0.16f, 2637f, 0.7f);
-                    AddCoin(perfect, 0.24f, 3520f, 0.6f);
-                    return perfect.Pluck(0f, 440f, 0.8f, 0.7f).Pluck(0.08f, 554.4f, 0.8f, 0.7f).Pluck(0.16f, 659.3f, 0.9f, 0.7f)
-                        .Pluck(0.24f, 880f, 1f, 0.75f).Finish(0.6f);
-                case SoundCue.Whistle:
-                    var whistle = new Waveform(0.5f, 30);
-                    for (int trill = 0; trill < 8; trill++)
-                    {
-                        whistle.Ring(trill * 0.045f, trill % 2 == 0 ? 2350f : 2520f, 0.6f, 0.05f);
-                    }
-
-                    return whistle.Finish(0.35f);
-                case SoundCue.TeaSpill:
-                    return new Waveform(0.5f, 31).Ring(0f, 2730f, 0.6f, 0.06f).Ring(0.05f, 3340f, 0.45f, 0.05f)
-                        .Hiss(0.08f, 0.3f, 500f, 3500f, 0.5f, 0.06f).Finish(0.36f);
-                case SoundCue.Shutter:
-                    var shutter = new Waveform(0.42f, 32);
-                    for (int slat = 0; slat < 7; slat++)
-                    {
-                        shutter.Hiss(slat * 0.045f, 0.03f, 300f, 3200f, 0.7f).Ring(slat * 0.045f, 250f + (slat * 22f), 0.4f, 0.015f);
-                    }
-
-                    return shutter.Finish(0.35f);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(cue), cue, "Bilinmeyen ses.");
             }

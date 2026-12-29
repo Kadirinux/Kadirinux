@@ -17,7 +17,6 @@
   <ItemGroup>
     <Compile Include="../../View/**/*.cs" LinkBase="View" />
     <Compile Include="../../../Feedback/View/**/*.cs" LinkBase="FeedbackView" />
-    <Compile Include="../../../Bazaar/View/**/*.cs" LinkBase="BazaarView" />
     <Compile Include="../../../../Core/**/*.cs" Exclude="../../../../Core/UI/ProductIcon.cs;../../../../Core/UI/PriceChart.cs" LinkBase="AppCore" />
     <Compile Include="Stubs.cs" />
     <Compile Include="../../../../App/AppShell.cs" LinkBase="App" />
@@ -29,7 +28,6 @@
     <Compile Include="../../../Welcome/**/*.cs" LinkBase="Screens" />
     <ProjectReference Include="../CoreLib/CoreLib.csproj" />
     <ProjectReference Include="../../../Feedback/Preview~/CoreLib/CoreLib.csproj" />
-    <ProjectReference Include="../../../Bazaar/Preview~/CoreLib/CoreLib.csproj" />
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" IncludeAssets="compile" />
   </ItemGroup>
   <!-- TextField.keyboardType 2021.3'te yok; o satırlar çıkarılmış kopyalar derlenir. -->

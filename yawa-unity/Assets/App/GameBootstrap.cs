@@ -2,10 +2,10 @@ using System;
 using System.IO;
 using UnityEngine;
 using UnityEngine.UIElements;
-using Yawa.Bazaar;
-using Yawa.Bazaar.Core;
 using Yawa.Core.Settings;
+using Yawa.Core.UI;
 using Yawa.Feedback;
+using Yawa.Session;
 
 namespace Yawa.App
 {
@@ -14,15 +14,15 @@ namespace Yawa.App
     {
         private const string PanelSettingsResource = "YawaPanelSettings";
         private const string RootTreeResource = "YawaRoot";
-        private const string SaveFileName = "yawa-carsi.txt";
+        private const string SaveFileName = "yawa-kayit.json";
         private const int TargetFrameRate = 60;
+        private const string DefaultPlayerName = "Tüccar";
 
-        private static readonly DateTime FirstDay = new DateTime(1970, 1, 1);
-
-        // Oyun arayüzden uzun yaşar: arayüz yeniden kurulsa da oyuncunun günü kaybolmaz.
-        private BazaarGame? game;
-        private BazaarView? view;
-        private SoundPlayer? sounds;
+        // Oturum arayüzden uzun yaşar: arayüz yeniden kurulsa da oyuncunun parası kaybolmaz.
+        private EconomyGameSession? session;
+        private GameSaveStore? saveStore;
+        private AppShell? shell;
+        private string startScreenId = ScreenIds.Shop;
         private int loadedVersion = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -51,58 +51,86 @@ namespace Yawa.App
         {
             Application.targetFrameRate = TargetFrameRate;
             GamePreferences.SystemPrefersReducedMotion = SystemMotion.IsReduced();
-            var save = new SaveFile(Path.Combine(Application.persistentDataPath, SaveFileName));
-            var haptics = new HapticPlayer();
-            sounds = new SoundPlayer();
-            game = new BazaarGame(save.Read(), GamePreferences.IsMotionReduced, (DateTime.Now.Date - FirstDay).Days);
-            game.SoundRequested += sounds.Play;
-            game.HapticRequested += haptics.Play;
-            game.SaveRequested += save.Write;
+            saveStore = new GameSaveStore(Path.Combine(Application.persistentDataPath, SaveFileName));
+            session = saveStore.LoadSession(out Exception? problem);
+            if (problem != null)
+            {
+                Debug.LogException(problem);
+            }
+
+            if (session == null)
+            {
+                session = EconomyGameSession.CreateNew(DefaultPlayerName, (ulong)DateTime.UtcNow.Ticks);
+                startScreenId = ScreenIds.Welcome;
+            }
+
             GetComponent<PanelRenderer>().RegisterUIReloadCallback(BuildInterface);
         }
 
         private void Update()
         {
-            if (game == null || view == null)
+            if (session == null || shell == null)
             {
                 return;
             }
 
             // Android geri tuşu Escape olarak gelir.
-            if (Input.GetKeyDown(KeyCode.Escape) && !game.Back())
+            if (Input.GetKeyDown(KeyCode.Escape) && !shell.HandleBack())
             {
                 Application.Quit();
             }
 
-            sounds?.PrepareNext();
-            view.UpdateFrame(Time.unscaledDeltaTime);
+            shell.UpdateFrame(Input.touchCount > 0 || Input.GetMouseButton(0));
+
+            // Karşılama ekranında pazar bekler; yeni oyuncu ilk günü kaçırmaz.
+            if (shell.IsPlaying)
+            {
+                session.Tick(TimeSpan.FromSeconds(Time.unscaledDeltaTime));
+            }
         }
 
+        // Android uygulamayı haber vermeden kapatabilir; arka plana geçiş son güvenli andır.
         private void OnApplicationPause(bool isPaused)
         {
             if (isPaused)
             {
-                view?.Release();
+                Save();
             }
         }
 
-        private void OnDestroy()
-        {
-            GetComponent<PanelRenderer>().UnregisterUIReloadCallback(BuildInterface);
-            sounds?.Dispose();
-        }
+        private void OnApplicationQuit() => Save();
+
+        private void OnDestroy() => GetComponent<PanelRenderer>().UnregisterUIReloadCallback(BuildInterface);
 
         private void BuildInterface(PanelRenderer panelRenderer, VisualElement root, int version)
         {
-            // Aynı sürüm için tekrar çağrılırsa ikinci bir sahne eklenmez.
-            if (version == loadedVersion || game == null)
+            // Aynı sürüm için tekrar çağrılırsa ikinci bir kabuk eklenmez.
+            if (version == loadedVersion || session == null)
             {
                 return;
             }
 
             loadedVersion = version;
-            view = new BazaarView(game);
-            root.Add(view);
+            shell = new AppShell(session, startScreenId);
+            root.Add(shell);
+        }
+
+        private void Save()
+        {
+            if (session == null || saveStore == null)
+            {
+                return;
+            }
+
+            try
+            {
+                saveStore.Write(session.CreateSave());
+            }
+            catch (IOException exception)
+            {
+                // Depolama doluysa oyun çökmesin; bir sonraki geçişte yeniden denenir.
+                Debug.LogException(exception);
+            }
         }
     }
 }

@@ -1,8 +1,8 @@
 # Yawa Dünyası (Unity)
 
-Müşterinin yüzünü oku, düğmeyi basılı tut, sınırına gelmeden bırak. Yedi günlük bir çarşı pazarlığı oyunu.
+Ucuza al, iyi fiyata sat, kendi markanı kur. Yawa Dünyası'nın Android için Unity sürümü.
 
-> **Durum:** Uygulama artık [`Assets/Features/Bazaar`](Assets/Features/Bazaar/README.md) içindeki pazarlık oyununu açar. Eski al-sat ekranları kodda duruyor ama açılmıyor. Oyun henüz Unity'de açılıp denenmedi. Bkz. [Neler doğrulandı](#neler-doğrulandı).
+> **Durum:** Botlarla tek oyunculu sürüm. Ekranlar gerçek ekonomi kurallarına bağlı, henüz Unity'de açılıp denenmedi. Bkz. [Neler doğrulandı](#neler-doğrulandı).
 
 ## Kurulum
 
@@ -46,7 +46,6 @@ Unity gerekmez, .NET 8 yeter:
 dotnet test yawa-unity/Tools/UnitTests
 dotnet test yawa-unity/Assets/Features/Economy/Tests~/Yawa.Economy.Tests.csproj
 dotnet test yawa-unity/Assets/Features/Feedback/Preview~/Tests
-dotnet test yawa-unity/Assets/Features/Bazaar/Preview~/Tests
 ```
 
 Aynı testler Unity'de **Window > General > Test Runner > EditMode** altındadır.
@@ -58,7 +57,6 @@ Aynı testler Unity'de **Window > General > Test Runner > EditMode** altındadı
 | `Assets/Shared` | Motordan bağımsız sözleşmeler, yazı ve para biçimi, renk paleti, ürün çizimleri |
 | `Assets/Core` | Tema, ortak arayüz parçaları, oyun olayları |
 | `Assets/Features/*` | Her ekran kendi klasöründe ve kendi assembly'sinde |
-| `Assets/Features/Bazaar` | Pazarlık oyunu: kurallar, çizimler, sahneler ve tarayıcı önizlemesi |
 | `Assets/Features/Economy` | Ekonomi kuralları ve botlar, motordan bağımsız |
 | `Assets/Features/Feedback` | Aksiyon animasyonları, kodla üretilen sesler, titreşim |
 | `Assets/Session` | Ekonomiyi ekranlara bağlar, oyun saatini işletir, ilerlemeyi kaydeder |

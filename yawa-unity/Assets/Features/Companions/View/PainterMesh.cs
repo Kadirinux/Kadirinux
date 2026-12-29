@@ -5,7 +5,7 @@ using Yawa.Companions.Core;
 namespace Yawa.Companions
 {
     /// <summary>Core'un ürettiği köşe renkli üçgenleri UI Toolkit ağına kopyalar.</summary>
-    public static class PainterMesh
+    internal static class PainterMesh
     {
         /// <param name="origin">Çizim uzayındaki (0,0) noktasının öğe içindeki yeri.</param>
         public static void Write(MeshGenerationContext context, Painter painter, Vector2 origin, float scale)
