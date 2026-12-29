@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yawa oynanabilir önizleme</title>
+<meta name="claude:search" content="Yawa Dünyası ticaret oyununun tarayıcıda oynanan önizlemesi. Elma ve ekmek al, tezgâha koy, sat; ürünler depoya uçar, paralar keseye akar, sesler çalar. Üstteki düğmeler büyük zarar, vergi, yeni takipçi, marka kurma ve sezon sonu animasyonlarını beklemeden gösterir. Açık renkli çarşı görünümünde, telefon ekranı boyunda bir oyun.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <h1>Olayı hemen dene</h1>
+  <div id="demos"></div>
+  <p>Kurallar, efektler, sesler ve karakterler oyunun kendi kodundan gelir. Düğmeler ve yazılar tarayıcının karşılığıdır; Unity'de henüz denenmedi. Buradaki düğmeler örnek haber gösterir, paranı değiştirmez.</p>
+</aside>
+<main id="game">
+  <div id="top" hidden>
+    <span class="chip purse" id="purse"><i class="coin"></i><b id="balance"></b></span>
+    <span class="gap"></span>
+    <span class="chip" id="followers"></span><span class="chip" id="day"></span>
+  </div>
+  <div id="screen"></div>
+  <nav id="tabs" hidden></nav>
+  <div id="sheet"><div class="shade" data-close></div><div class="panel"><i class="handle"></i><div id="sheetBody"></div></div></div>
+  <div id="hero" hidden></div>
+  <div id="toast" role="status"></div>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="bubble" hidden><div id="line"></div><div id="who"></div></div>
+  <div id="fx" aria-hidden="true"></div>
+  <div id="welcome"><div class="pair" id="pair"></div><h2>Yawa Dünyası</h2><p>Ucuza al, iyi fiyata sat, kendi markanı kur.</p><button class="lip green" id="start" disabled><span>Hazırlanıyor… <b id="pct">0</b>%</span></button><small>Kurallar, efektler, sesler ve karakterler oyunun kendi kodu. Ekranlar tarayıcı için yeniden kuruldu, Unity'de henüz denenmedi.</small></div>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
