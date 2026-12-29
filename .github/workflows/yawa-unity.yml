@@ -29,10 +29,42 @@ jobs:
       - run: dotnet test yawa-unity/Assets/Features/Companions/Preview~/Tests
       - run: dotnet test yawa-unity/Assets/Features/Feedback/Preview~/Tests
       - run: dotnet build yawa-unity/Assets/Features/Companions/Preview~/UnityCheck
+      - run: dotnet test yawa-unity/Assets/Features/Online/Tests~/Yawa.Online.Tests.csproj --filter TestCategory!=EndToEnd
+
+  server-tests:
+    name: Sunucu testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      # 25 Aralık 2026'daki sürüm; etiket yerine özetle sabitlenir.
+      POSTGREST_IMAGE: postgrest/postgrest@sha256:69ce4e101755c94fd8381ba9a1fc69793a1853fb53dc3482a0771da98205dcaa
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - run: yawa-unity/supabase/tests/run.sh
+      - name: PostgREST'i al
+        run: |
+          container="$(docker create "$POSTGREST_IMAGE")"
+          docker cp "$container:/bin/postgrest" "$RUNNER_TEMP/postgrest"
+      - name: Uçtan uca
+        run: POSTGREST="$RUNNER_TEMP/postgrest" yawa-unity/supabase/tests/run_e2e.sh
 
   android-apk:
     name: Android APK
-    needs: unit-tests
+    needs: [unit-tests, server-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -50,6 +82,20 @@ jobs:
         with:
           path: yawa-unity/Library
           key: yawa-library-${{ hashFiles('yawa-unity/Packages/manifest.json', 'yawa-unity/ProjectSettings/ProjectVersion.txt') }}
+
+      # Sırlar yoksa dosya yazılmaz, oyun botlarla tek oyunculu derlenir.
+      - name: Pazar adresini yaz
+        if: env.HAS_UNITY_LICENSE == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.YAWA_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.YAWA_SUPABASE_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_KEY" ]; then
+            case "$SUPABASE_KEY" in sb_secret_*) echo "::error::YAWA_SUPABASE_KEY gizli anahtar. Publishable anahtarı ekle."; exit 1;; esac
+            mkdir -p yawa-unity/Assets/Features/Online/Resources
+            jq -n '{url: env.SUPABASE_URL, publishableKey: env.SUPABASE_KEY}' \
+              > yawa-unity/Assets/Features/Online/Resources/yawa-online.json
+          fi
 
       # Lisans bilgisi bu adıma verildiği için sürüm etikete değil commit'e sabitlenir (v6.0.1).
       - uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54
