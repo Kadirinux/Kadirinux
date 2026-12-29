@@ -1,0 +1,164 @@
+#nullable enable
+using System.Collections.Generic;
+
+namespace Yawa.Economy
+{
+    // Bu dosyadaki sınıflar yalnızca veri taşır; kayıt dosyasına veya veritabanına yazılabilsin
+    // diye alanları açıktır. Oyun kodu bunları okur, değişiklik yalnızca EconomyEngine üzerinden yapılır.
+
+    public enum ProductCategory
+    {
+        Basic,
+        Brand,
+        Collectible,
+    }
+
+    public enum NewsKind
+    {
+        /// <summary>Kıtlık: fiyat artar, toptancı kotası azalır.</summary>
+        Scarcity,
+
+        /// <summary>Bolluk: fiyat düşer.</summary>
+        Glut,
+
+        /// <summary>İlgi artışı: fiyat ve müşteri artar.</summary>
+        DemandBoom,
+
+        /// <summary>İlgi kaybı: fiyat ve müşteri azalır.</summary>
+        DemandDrop,
+
+        /// <summary>Piyasayı etkilemeyen haber.</summary>
+        Neutral,
+    }
+
+    /// <summary>Paranın sistemde doğduğu ve yok olduğu yerler.</summary>
+    public enum MoneyFlow
+    {
+        StartingGrant,
+        CustomerSale,
+        OrderReward,
+        WholesalePurchase,
+        ListingFee,
+        BrandFee,
+        Production,
+        Tax,
+        CollectiblePurchase,
+        SeasonReset,
+    }
+
+    public sealed class ProductState
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public ProductCategory Category { get; set; }
+        public decimal BasePrice { get; set; }
+        public decimal CurrentPrice { get; set; }
+
+        /// <summary>Temel üründe tüccar başına, marka ürününde toplam günlük müşteri.</summary>
+        public decimal DailyCustomers { get; set; }
+
+        /// <summary>Toptan alımın veya marka üretiminin tüccar başına günlük sınırı.</summary>
+        public int DailyQuota { get; set; }
+
+        /// <summary>Marka ürününün kurucusu; diğer ürünlerde null.</summary>
+        public string? CreatorId { get; set; }
+
+        public string IconKey { get; set; } = "";
+        public decimal RecentSupply { get; set; }
+        public decimal RecentDemand { get; set; }
+
+        /// <summary>Saatlik fiyatlar, eskiden yeniye.</summary>
+        public List<decimal> PriceHistory { get; set; } = new List<decimal>();
+    }
+
+    public sealed class InventoryItem
+    {
+        public int Quantity { get; set; }
+
+        /// <summary>Ortalama alış maliyeti; kâr ve zarar bununla hesaplanır.</summary>
+        public decimal AverageCost { get; set; }
+    }
+
+    public sealed class DailyOrder
+    {
+        public string Id { get; set; } = "";
+        public string ProductId { get; set; } = "";
+        public int Quantity { get; set; }
+        public decimal Reward { get; set; }
+        public bool IsCompleted { get; set; }
+    }
+
+    public sealed class Trader
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public decimal Balance { get; set; }
+        public Dictionary<string, InventoryItem> Inventory { get; set; } = new Dictionary<string, InventoryItem>();
+
+        /// <summary>Bugün toptancıdan alınan veya üretilen adetler.</summary>
+        public Dictionary<string, int> QuotaUsedToday { get; set; } = new Dictionary<string, int>();
+
+        /// <summary>Bu sezon alınan koleksiyon ürünleri. Eski sezonunkiler sıralamaya katılmaz.</summary>
+        public Dictionary<string, int> CollectiblesBoughtThisSeason { get; set; } = new Dictionary<string, int>();
+
+        public List<DailyOrder> Orders { get; set; } = new List<DailyOrder>();
+    }
+
+    public sealed class Listing
+    {
+        public string Id { get; set; } = "";
+        public string SellerId { get; set; } = "";
+        public string ProductId { get; set; } = "";
+        public int Quantity { get; set; }
+        public decimal UnitPrice { get; set; }
+        public decimal UnitCost { get; set; }
+        public decimal UnitFee { get; set; }
+        public int CreatedAtHour { get; set; }
+    }
+
+    public sealed class NewsItem
+    {
+        public string Headline { get; set; } = "";
+        public string? ProductId { get; set; }
+        public NewsKind Kind { get; set; }
+
+        /// <summary>Etkinin büyüklüğü, 0.25 = %25. Yönü <see cref="Kind"/> belirler.</summary>
+        public decimal Impact { get; set; }
+
+        public int StartHour { get; set; }
+    }
+
+    public sealed class SeasonStanding
+    {
+        public int Rank { get; set; }
+        public string TraderId { get; set; } = "";
+        public string TraderName { get; set; } = "";
+        public decimal Score { get; set; }
+    }
+
+    public sealed class SeasonResult
+    {
+        public int SeasonNumber { get; set; }
+        public List<SeasonStanding> Standings { get; set; } = new List<SeasonStanding>();
+    }
+
+    /// <summary>Oyunun kaydedilen bütün ekonomi durumu.</summary>
+    public sealed class EconomyState
+    {
+        public int SeasonNumber { get; set; } = 1;
+
+        /// <summary>Sezonun başından beri geçen oyun saati.</summary>
+        public int Hour { get; set; }
+
+        public ulong RandomState { get; set; }
+        public long NextId { get; set; } = 1;
+        public List<ProductState> Products { get; set; } = new List<ProductState>();
+        public List<Trader> Traders { get; set; } = new List<Trader>();
+        public List<Listing> Listings { get; set; } = new List<Listing>();
+        public List<NewsItem> News { get; set; } = new List<NewsItem>();
+        public List<SeasonResult> PastSeasons { get; set; } = new List<SeasonResult>();
+
+        /// <summary>Giren para artı, çıkan para eksi. Toplamı her zaman bakiyelerin toplamına eşittir.</summary>
+        public Dictionary<MoneyFlow, decimal> MoneyFlows { get; set; } = new Dictionary<MoneyFlow, decimal>();
+    }
+}
