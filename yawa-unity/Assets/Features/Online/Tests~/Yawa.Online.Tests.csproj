@@ -1,0 +1,22 @@
+<!-- Çevrimiçi istemciyi Unity olmadan derler ve test eder. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="Core/Yawa.Online.csproj" />
+    <Compile Include="*.cs" />
+    <Compile Include="../../Economy/Runtime/**/*.cs" LinkBase="Economy" />
+    <Compile Include="../../SideGame/Core/**/*.cs" LinkBase="SideGame" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>

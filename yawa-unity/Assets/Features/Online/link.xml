@@ -1,0 +1,4 @@
+<!-- Sunucu yanıtları yansıma ile okunur; IL2CPP bu alanları kullanılmıyor sanıp silmesin. -->
+<linker>
+  <assembly fullname="Yawa.Online" preserve="all" />
+</linker>
