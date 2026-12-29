@@ -8,6 +8,8 @@
         "Yawa.Economy",
         "Yawa.Companions",
         "Yawa.Companions.Core",
+        "Yawa.Bazaar",
+        "Yawa.Bazaar.Core",
         "Yawa.Feedback",
         "Yawa.Feedback.Core",
         "Yawa.Features.Welcome",

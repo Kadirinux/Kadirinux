@@ -20,6 +20,10 @@
 | Titreşim için `performHapticFeedback` | [Android hazır efektleri öneriyor](https://developer.android.com/develop/ui/views/haptics/haptics-principles). İzin istemez, telefonun kendi ayarına uyar. |
 | Kese her ekranda üst çubukta | Para uçuşlarının sabit bir hedefi olur; oyuncu alışverişte bakiyesini görür. |
 | Kârlı satış takipçi getirir | "Takip edilme" anı oyunda yoktu. Yalnızca görüntüdür, ekonomiyi etkilemez. |
+| Al-sat yerine yüz okumalı pazarlık | Kadir ilk oyunu sıkıcı buldu. Her satış artık kısa bir risk kararı: fazla istersen müşteri kızar, az istersen kira yetişmez. |
+| Arayüz UI Toolkit bileşeni değil, tek sahne | Panel ve kart dizisi oyun gibi görünmüyordu. Bütün ekran `Painter` ile çizilir; aynı C# kodu Unity'de ve tarayıcıda çalışır. |
+| Kayıp açıklanır, albüm ve defter kalır | Oyuncu neden kaybettiğini ve neyi değiştireceğini görmeli, eli boş dönmemeli. |
+| Sakin gün ve Yarış ayrı kapılar | Aynı kişi bir gün yarışmak, başka gün sakin oynamak ister. Yarışın skoru şimdilik yalnızca telefonda durur. |
 | ⚠️ Yalnızca dikey ekran | Taslak telefon düzenindeydi, açıkça söylenmedi. |
 | ⚠️ Paket adı `com.kadirinux.yawa` | Play'e ilk yüklemeden sonra değiştirilemez. |
 | ⚠️ Depo ve klasör | `Kadirinux/Kadirinux` içinde `yawa-unity/`. Depo herkese açık. |
