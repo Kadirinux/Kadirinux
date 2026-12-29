@@ -1,0 +1,7 @@
+{
+    "name": "Yawa.Bazaar.Core",
+    "rootNamespace": "Yawa.Bazaar.Core",
+    "references": ["Yawa.Shared", "Yawa.Companions.Core", "Yawa.Feedback.Core"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
