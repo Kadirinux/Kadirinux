@@ -40,7 +40,30 @@ public static partial class Game
     [JSExport]
     public static void Start(double seed, bool reducedMotion, bool isTutorialSkipped)
     {
-        session = EconomyGameSession.CreateNew("Tüccar", (ulong)seed);
+        Open(EconomyGameSession.CreateNew("Tüccar", (ulong)seed), reducedMotion, isTutorialSkipped);
+    }
+
+    /// <summary>Bozuk kayıt hata fırlatır. Hızlı derlemede hata çalışma ortamını da durdurduğu için sayfa yakalayıp yeniden açılır.</summary>
+    /// <returns>Kaydın sürümü tanınmıyorsa false; o zaman yeni oyun açılır.</returns>
+    [JSExport]
+    public static bool Resume(string saveText, bool reducedMotion)
+    {
+        GameSave? save = JsonSerializer.Deserialize(saveText, SaveFormat.Default.GameSave);
+        if (save == null || save.Version != GameSave.CurrentVersion)
+        {
+            return false;
+        }
+
+        Open(EconomyGameSession.Load(save), reducedMotion, true);
+        return true;
+    }
+
+    [JSExport]
+    public static string Save() => JsonSerializer.Serialize(session.CreateSave(), SaveFormat.Default.GameSave);
+
+    private static void Open(EconomyGameSession opened, bool reducedMotion, bool isTutorialSkipped)
+    {
+        session = opened;
         companions = new CompanionStage { ReducedMotion = reducedMotion };
         tutorial = new TutorialRunner(companions, new MemoryProgress());
         session.NoticeRaised += OnNotice;
@@ -325,6 +348,7 @@ public static partial class Game
                 json.WriteString("id", item.ProductId);
                 json.WriteNumber("quantity", item.Quantity);
                 json.WriteNumber("cost", item.AverageCost);
+                json.WriteNumber("suggested", PriceAdvice.Suggest(now.FindProduct(item.ProductId)?.CurrentPrice ?? 0m, item.AverageCost));
             });
             WriteList(json, "orders", now.Orders, order =>
             {

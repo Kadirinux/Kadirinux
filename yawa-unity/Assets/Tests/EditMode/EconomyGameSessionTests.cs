@@ -85,12 +85,13 @@ namespace Yawa.Tests.EditMode
         [Test]
         public async Task ListingQuote_MatchesWhatTheEngineCharges()
         {
+            decimal cost = session.Current.Inventory.Single(item => item.ProductId == "elma").AverageCost;
             ListingQuote quote = session.GetListingQuote("elma", 5, 9m);
 
             await session.CreateListingAsync("elma", 5, 9m);
 
             Assert.That(session.Current.Balance, Is.EqualTo(100m - quote.Fee));
-            Assert.That(quote.Profit, Is.EqualTo(-5m - quote.Fee));
+            Assert.That(quote.Profit, Is.EqualTo(((9m - cost) * 5) - quote.Fee));
             Assert.That(quote.Outlook, Is.EqualTo(SaleOutlook.Quick));
             Assert.That(session.GetListingQuote("ekmek", 1, 5m).Outlook, Is.EqualTo(SaleOutlook.Unlikely));
         }

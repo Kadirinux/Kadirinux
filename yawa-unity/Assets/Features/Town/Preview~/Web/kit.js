@@ -18,6 +18,11 @@ const buffers = {};
 try { isMuted = localStorage.getItem('yawa-ses') === 'kapali'; } catch { /* Gizli pencerede ayar tutulmaz. */ }
 export const muted = () => isMuted;
 export function setMuted(value) { isMuted = value; try { localStorage.setItem('yawa-ses', value ? 'kapali' : 'acik'); } catch { /* önemsiz */ } }
+
+const SAVE_KEY = 'yawa-carsi-kayit';
+export const readSave = () => { try { return localStorage.getItem(SAVE_KEY); } catch { return null; } };
+/** Boş metin kaydı siler. */
+export function writeSave(text) { try { if (text) localStorage.setItem(SAVE_KEY, text); else localStorage.removeItem(SAVE_KEY); } catch { /* Gizli pencerede ilerleme tutulmaz. */ } }
 /** render(ad) oyunun ses kodundan örnekleri verir; ses ilk çalındığında üretilir. */
 export function setSoundSource(render) { load = render; }
 export function wakeSound() { try { audio ??= new AudioContext(); if (audio.state === 'suspended') audio.resume(); } catch { audio = null; } }

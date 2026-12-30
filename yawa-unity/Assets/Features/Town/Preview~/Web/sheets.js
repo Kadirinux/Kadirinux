@@ -2,7 +2,7 @@
 import { amount, asInput, coins, esc, money, muted, parsePrice } from './kit.js';
 import { button, face, row } from './screens.js';
 
-const CHART = { width: 320, height: 64, hours: 48 }, OFFER_FLOOR = .5, OFFER_START = .85, SUGGESTED_MARKUP = 1.05, MIN_GAIN = 1.12, MAX_MARKUP = 1.18, MAX_COMMENT = 140;
+const CHART = { width: 320, height: 64, hours: 48 }, OFFER_FLOOR = .5, OFFER_START = .85, MAX_COMMENT = 140;
 const ASK = ['Son fiyatın ne olur?', 'Pahalı geldi, biraz iner misin?'], REPLY = ['Teklif ver, bakarız.', 'Bu fiyat son.'];
 const OUTLOOK = ['Bu fiyata çabuk gider.', 'Satılması zaman alabilir.', 'Müşteriler bu fiyatı pahalı bulur.'];
 const id = value => `data-id="${esc(value)}"`;
@@ -17,7 +17,6 @@ export function reason(p) {
   return 'Arz ile talep dengede. Fiyat sakin.';
 }
 /** Piyasanın biraz üstü; alıştan zarar ettirecekse müşterinin hâlâ alacağı yere kadar yükselir. */
-const suggest = (price, cost) => Math.min(price * MAX_MARKUP, Math.max(price * SUGGESTED_MARKUP, cost * MIN_GAIN));
 function chart(history) {
   const points = history.slice(-CHART.hours); if (points.length < 3) return '';
   const low = Math.min(...points), high = Math.max(...points), span = high - low || 1, line = points.map((v, i) => `${(i / (points.length - 1) * CHART.width).toFixed(1)},${(CHART.height - 6 - (v - low) / span * (CHART.height - 12)).toFixed(1)}`).join(' ');
@@ -42,7 +41,7 @@ export const SHEETS = {
   sell: {
     isForm: true,
     draw(state, now, find, pic) {
-      const p = find(state.id), item = now.inventory.find(i => i.id === state.id); state.quantity ??= Math.min(item.quantity, 3); state.price ??= asInput(suggest(p.price, item.cost));
+      const p = find(state.id), item = now.inventory.find(i => i.id === state.id); state.quantity ??= Math.min(item.quantity, 3); state.price ??= asInput(item.suggested);
       return `<div class="head">${pic(p.id)}<div><h2>${esc(p.name)} sat</h2><p>Piyasa ${money(p.price)}, alışın ${amount(item.cost)}</p></div></div>
         <label>Kaç tane?</label>${stepper(state.quantity, item.quantity)}
         <label for="price">Tane fiyatı</label><div class="price"><button data-nudge="-.05" aria-label="Fiyatı düşür">−%5</button><input id="price" inputmode="decimal" maxlength="12" autocomplete="off" value="${state.price}"><button data-nudge=".05" aria-label="Fiyatı artır">+%5</button></div>
@@ -87,6 +86,6 @@ export const SHEETS = {
       <label for="brand">Marka adı</label><input id="brand" maxlength="20" autocomplete="off"><label for="good">Ürün adı</label><input id="good" maxlength="20" autocomplete="off">
       <label for="base">Taban fiyat (${amount(now.brandMin)} ile ${amount(now.brandMax)} arası)</label><input id="base" inputmode="decimal" maxlength="12" autocomplete="off"><p class="quote"></p>${button('Mührü bas', 'stamp', 'main big')}`,
   },
-  settings: { draw: () => `<h2>Ayarlar</h2><div class="row"><p><b>Ses</b><small>Çarşının sesleri</small></p>${button(muted() ? 'Kapalı' : 'Açık', 'mute', 'plain')}</div><div class="row"><p><b>Baştan başla</b><small>Bu deneme ilerlemeni saklamaz</small></p>${button('Yeni oyun', 'restart', 'plain')}</div>` },
+  settings: { draw: () => `<h2>Ayarlar</h2><div class="row"><p><b>Ses</b><small>Çarşının sesleri</small></p>${button(muted() ? 'Kapalı' : 'Açık', 'mute', 'plain')}</div><div class="row"><p><b>Baştan başla</b><small>Şimdiki ilerlemen silinir</small></p>${button('Yeni oyun', 'restart', 'plain')}</div>` },
 };
 export const nudge = (text, share) => { const value = parsePrice(text); return Number.isFinite(value) && value > 0 ? asInput(value * (1 + Number(share))) : text; };

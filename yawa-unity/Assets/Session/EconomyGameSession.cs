@@ -55,7 +55,20 @@ namespace Yawa.Session
                 world.AdvanceHour();
             }
 
+            PriceStartingGoods(world);
             return new EconomyGameSession(world, 0);
+        }
+
+        /// <summary>
+        /// Başlangıç malı toptancıdan bugün alınmış sayılır. Piyasa fiyatından yazılırsa kâr bırakan her fiyat
+        /// rakiplerinkini aşar ve yeni oyuncu ilk satışını göremez.
+        /// </summary>
+        private static void PriceStartingGoods(SinglePlayerWorld world)
+        {
+            foreach (KeyValuePair<string, InventoryItem> goods in world.Player.Inventory)
+            {
+                goods.Value.AverageCost = world.Engine.GetWholesalePrice(world.Engine.FindProduct(goods.Key)!);
+            }
         }
 
         public static EconomyGameSession Load(GameSave save)

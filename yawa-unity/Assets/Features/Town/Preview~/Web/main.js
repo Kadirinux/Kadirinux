@@ -1,14 +1,14 @@
 // Oyunun kabuğu: C# oturumu, çarşı sahnesi ve ekranları birbirine bağlar.
-import { $, amount, bump, buzz, calm, centerOf, coins, esc, fly, money, muted, setMuted, setSoundSource, sound, wakeSound } from './kit.js';
+import { $, amount, bump, buzz, calm, centerOf, coins, esc, fly, money, muted, readSave, setMuted, setSoundSource, sound, wakeSound, writeSave } from './kit.js';
 import { openGame } from './runtime.js';
 import { TABS, seasonPanel, shopPanel, storagePanel } from './screens.js';
 import { SHEETS, nudge } from './sheets.js';
 import { openLink } from './link.js';
 
-const PANELS = { shop: shopPanel, storage: storagePanel, season: seasonPanel }, TOAST_MS = 2600, MAX_WAITING = 3, COUNT_MS = 450, TOP_SPACE = 104, MARKET_TOP = 124, MARKET_TOP_SHORT = 156, SHORT_STAGE = 640;
+const PANELS = { shop: shopPanel, storage: storagePanel, season: seasonPanel }, TOAST_MS = 2600, MAX_WAITING = 3, COUNT_MS = 450, TOP_SPACE = 104, MARKET_TOP = 124, MARKET_TOP_SHORT = 156, SHORT_STAGE = 640, SAVE_EVERY_MS = 5000;
 const NOTICE_SOUND = { SoldWithProfit: 'Coins', SoldWithLoss: 'SmallLoss', RoyaltyReceived: 'Coins', TaxPaid: 'Pencil', AidReceived: 'Goods', NewsPublished: 'Paper', SeasonEnded: 'Fanfare', FollowerGained: 'Follow', OfferReceived: 'DoorBell', OfferAccepted: 'Seal', OfferRejected: 'Reject', OfferClosed: 'Paper', CommentReceived: 'Paper', BargainListed: 'DoorBell' };
 const ACTION_SOUND = { buy: 'Goods', restock: 'Goods', restock1: 'Fanfare', list: 'Stamp', cancel: 'Paper', order: 'Coins', follow: 'Follow', send: 'Pencil', accept: 'Coins', reject: 'Paper', withdraw: 'Paper' };
-let game, town, now, tab = 'shop', sheet = null, isLinkOpen = false, shownMoney = 0, moneyFrom = 0, moneyStart = 0, lastTalk = null, lastFrame = 0, isHeld = false, isStale = false;
+let game, town, now, tab = 'shop', sheet = null, isLinkOpen = false, shownMoney = 0, moneyFrom = 0, moneyStart = 0, lastTalk = null, lastFrame = 0, isHeld = false, isStale = false, canSave = true, savedAt = 0;
 const waiting = []; let toastEnd = 0;
 
 const find = id => now.products.find(p => p.id === id);
@@ -83,7 +83,7 @@ const DO = {
   cancel: (id, node) => act('cancel', id, 0, '', node), order: (id, node) => act('order', id, 0, '', node), follow: (id, node) => act('follow', id, 0, '', node), accept: (id, node) => act('accept', id, 0, '', node), reject: (id, node) => act('reject', id, 0, '', node), withdraw: (id, node) => act('withdraw', id, 0, '', node),
   say: (id, node) => { const input = $('words'), text = node.dataset.text ?? input.value, others = now.comments.filter(c => c.listing === sheet.id && !c.mine), result = game.Comment(sheet.id, text, find(now.listings.find(l => l.id === sheet.id)?.product) && now.listings.find(l => l.id === sheet.id).mine ? others.at(-1)?.id ?? '' : ''); if (result[0] === '-') { sound('Reject'); toast(result.slice(1), true); } else { sound('Pencil'); if (!node.dataset.text) input.value = ''; } },
   stamp: () => { const result = game.CreateBrand($('brand').value, $('good').value, $('base').value); if (result[0] === '-') { sound('Reject'); $('sheet').querySelector('.quote').innerHTML = `<b class="bad">${esc(result.slice(1))}</b>`; } else { sound('Fanfare'); toast(result.slice(1)); closeSheet(); } },
-  mute: () => { setMuted(!muted()); drawSheet(true); }, restart: () => location.reload(),
+  mute: () => { setMuted(!muted()); drawSheet(true); }, restart: () => { canSave = false; writeSave(''); location.reload(); },
 };
 
 function startLink() { if (isLinkOpen) return; closeSheet(); isLinkOpen = true; $('toast').className = ''; town.sleep(true); openLink({ game, pic, info: () => { now = JSON.parse(game.Snapshot()); return { left: now.linkLeft }; }, onClose() { isLinkOpen = false; town.sleep(false); drawAll(); } }); }
@@ -113,21 +113,29 @@ function drawTalk() {
   setGlow(line.targets.split(' ').map(name => name && [...document.querySelectorAll(`[data-t="${name}"]`)].find(item => item.offsetParent)).find(Boolean));
 }
 function flushChanges() { if (game.Update(0, true, true)) { drawAll(); lastTalk = null; } let raw; while ((raw = game.TakeNotice())) onNotice(JSON.parse(raw)); }
+// Öğretici bitmeden kaydedilmez; yarıda bırakan oyuncu dersi baştan görür.
+function save() { if (canSave && now && !game.IsTutorialRunning()) writeSave(game.Save()); }
+addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 function frame(time) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (time - lastFrame) / 1000); lastFrame = time; if (document.hidden) return;
   const isForm = sheet && SHEETS[sheet.kind].isForm && !SHEETS[sheet.kind].isLive, isLesson = game.IsTutorialRunning();
   // Parmak basılıyken ekran yeniden kurulursa dokunuş kaybolur; çizim parmak kalkınca yapılır.
   if (game.Update(dt, isLinkOpen || !!isForm, isLinkOpen || (!!sheet && !isLesson))) isStale = true; if (isStale && !isHeld) { drawAll(); isStale = false; lastTalk = null; } let raw; while ((raw = game.TakeNotice())) onNotice(JSON.parse(raw));
   if (moneyStart && shownMoney !== now.balance) { const t = calm ? 1 : Math.min(1, (time - moneyStart) / COUNT_MS); shownMoney = t >= 1 ? now.balance : moneyFrom + (now.balance - moneyFrom) * (1 - (1 - t) ** 3); $('money').textContent = amount(t >= 1 ? shownMoney : Math.round(shownMoney)); }
+  if (time - savedAt > SAVE_EVERY_MS) { savedAt = time; save(); }
   drawTalk(); stepToast(time);
 }
+
+/** Bozuk kayıt oyunu kilitlemesin: silinir ve sayfa temiz açılır. */
+function resume(saved) { try { return game.Resume(saved, calm); } catch (error) { console.warn('Kayıt açılamadı', error); canSave = false; writeSave(''); location.reload(); throw error; } }
 
 async function boot() {
   const bar = value => { $('bar').style.width = `${value * 100}%`; }, params = new URLSearchParams(location.search);
   $('tabs').innerHTML = TABS.map(([id, name, path]) => `<button data-tab="${id}" data-t="tutorial-tab-${id}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg>${name}<u></u></button>`).join('');
   const [loaded, townModule] = await Promise.all([openGame(bar), import('./town.js')]); game = loaded; await document.fonts.ready;
   const names = game.SoundNames().split(' '); setSoundSource(name => { const bytes = game.Sound(names.indexOf(name)); return new Float32Array(bytes.slice().buffer); });
-  game.Start(Number(params.get('seed')) || Math.floor(Math.random() * 1e9) + 1, calm, params.has('atla')); bar(.9);
+  // Adreste tohum varsa sınama yapılıyordur; oyuncunun kaydı açılmaz.
+  canSave = !params.has('seed'); const saved = canSave ? readSave() : null; if (!saved || !resume(saved)) game.Start(Number(params.get('seed')) || Math.floor(Math.random() * 1e9) + 1, calm, params.has('atla')); bar(.9);
   town = townModule.openTown($('stage'), { layout: JSON.parse(game.Layout()), model: name => game.Model(name), onTap: id => { sound('Tap'); if (id === 'link') startLink(); else if (id.startsWith('cast:')) game.Poke(); else if (PANELS[id]) show(id); else if (tab === 'market') openSheet('product', id); } });
   town.onMove = placeSigns; for (const name of ['tombik', 'fiyaka', 'telas', 'hesna']) town.thumb('cast:' + name); drawAll(); moneyStart = 1; look(); $('boot').remove(); lastFrame = performance.now(); requestAnimationFrame(frame); if (window.yawaShot) window.yawa = { skip(hours) { for (let i = 0; i < hours; i++) game.Update(10, false, true); drawAll(); }, game, town, show, openSheet, closeSheet, startLink, get now() { return now; } };
 }

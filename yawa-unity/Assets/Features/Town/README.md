@@ -12,4 +12,4 @@ Yeni model: `Goods.cs`, `Buildings.cs`, `Landmarks.cs` ya da `Cast.cs` içine ç
 
 Önizleme: `Preview~/Web/build.sh <hedef klasör>`, telefonda hızlı açılması için başına `AOT=1` yaz. `?atla` öğreticiyi geçer, `?seed=7` aynı pazarı açar.
 
-Durum: `TownView` Unity 2021.3 referanslarıyla derleniyor, Unity'de çalıştırılıp görülmedi. Henüz `GameBootstrap`'a bağlı değil; ekranlar yeni görünüme geçince bağlanacak. Işık ve gölge ayarı cihazda bakılarak yapılmalı. Önizleme ilerlemeyi saklamaz.
+Durum: `TownView` Unity 2021.3 referanslarıyla derleniyor, Unity'de çalıştırılıp görülmedi. Henüz `GameBootstrap`'a bağlı değil; ekranlar yeni görünüme geçince bağlanacak. Işık ve gölge ayarı cihazda bakılarak yapılmalı. Önizleme ilerlemeyi yalnızca o tarayıcıda saklar.

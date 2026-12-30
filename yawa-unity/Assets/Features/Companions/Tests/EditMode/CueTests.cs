@@ -69,7 +69,7 @@ namespace Yawa.Companions.Tests
             Assert.That(seen, Does.Contain(CompanionEvent.SeasonEnded).And.Contain(CompanionEvent.NewsUp).And.Contain(CompanionEvent.NewsDown));
         }
 
-        /// <summary>Öğreticideki ilk ilan (piyasanın %5 üstü) kâr etmeli ve çoğu oyuncuda bekleme süresi dolmadan satılmalı.</summary>
+        /// <summary>Öğreticideki ilk ilan (önerilen fiyattan) kâr etmeli ve çoğu oyuncuda bekleme süresi dolmadan satılmalı.</summary>
         [Test]
         public async Task TutorialSale_IsProfitable_AndUsuallyQuick()
         {
@@ -79,7 +79,8 @@ namespace Yawa.Companions.Tests
             {
                 EconomyGameSession session = EconomyGameSession.CreateNew("Tüccar", seed);
                 List<SessionNotice> notices = Listen(session);
-                decimal price = session.Current.FindProduct(Apple).CurrentPrice * 1.05m;
+                decimal cost = session.Current.Inventory.First(item => item.ProductId == Apple).AverageCost;
+                decimal price = PriceAdvice.Suggest(session.Current.FindProduct(Apple).CurrentPrice, cost);
                 Assert.That(session.GetListingQuote(Apple, 1, price).Profit, Is.GreaterThan(0m));
                 await session.CreateListingAsync(Apple, 1, price);
                 for (int hour = 0; hour < TutorialWaitHours; hour++) session.Tick(EconomyGameSession.RealTimePerHour);
