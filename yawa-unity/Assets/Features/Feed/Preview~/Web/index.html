@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yawa: Paylaş, Sat</title>
+<meta name="claude:search" content="Yawa ticaret oyununun sosyal medya görünümlü, oynanabilir sürümü. İlanlar gönderi olarak akar, fiyatlar arz ve talebe göre değişir, tüccarlarla yorum, takip ve mesajla pazarlık yapılır.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+</head>
+<body>
+<main id="game">
+  <header id="top"><b class="logo">yawa</b><button id="purse" data-do="wallet" aria-label="Kasan"><i class="coin"></i><b id="money"></b></button><button id="bell" data-do="activity" aria-label="Bildirimler"></button></header>
+  <div id="view"></div>
+  <button id="fresh" data-do="fresh" hidden></button>
+  <footer id="tabs"></footer>
+  <div id="pages"></div>
+  <section id="story" hidden aria-label="Fiyat hikâyesi"></section>
+  <section id="link" hidden aria-label="Bağla Sat"></section>
+  <div id="talk" hidden><button class="bubble"><img alt=""><span><b></b><em></em></span></button><button id="skip">Öğreticiyi geç</button></div>
+  <p id="toast" role="status"></p>
+  <div id="air" aria-hidden="true"></div>
+  <section id="join" hidden></section>
+</main>
+<div id="boot"><b class="logo">yawa</b><i><u id="bar"></u></i></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

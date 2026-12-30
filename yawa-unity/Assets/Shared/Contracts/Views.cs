@@ -88,7 +88,7 @@ namespace Yawa.Shared.Contracts
 
     public sealed class ListingView
     {
-        public ListingView(string id, string productId, string sellerName, int quantity, decimal unitPrice, bool isMine)
+        public ListingView(string id, string productId, string sellerName, int quantity, decimal unitPrice, bool isMine, int hoursOld = 0)
         {
             Id = id;
             ProductId = productId;
@@ -96,6 +96,7 @@ namespace Yawa.Shared.Contracts
             Quantity = quantity;
             UnitPrice = unitPrice;
             IsMine = isMine;
+            HoursOld = hoursOld;
         }
 
         public string Id { get; }
@@ -103,6 +104,9 @@ namespace Yawa.Shared.Contracts
         public string ProductId { get; }
 
         public string SellerName { get; }
+
+        /// <summary>İlan açılalı geçen oyun saati.</summary>
+        public int HoursOld { get; }
 
         public int Quantity { get; }
 

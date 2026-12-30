@@ -1,0 +1,10 @@
+{
+    "name": "Yawa.Feed.Core",
+    "rootNamespace": "Yawa.Feed.Core",
+    "references": [
+        "Yawa.Shared",
+        "Yawa.Town.Core"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

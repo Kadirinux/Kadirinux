@@ -74,7 +74,8 @@ namespace Yawa.Session
             GetTraderName(engine, listing.SellerId),
             listing.Quantity,
             listing.UnitPrice,
-            listing.SellerId == SinglePlayerWorld.PLAYER_ID);
+            listing.SellerId == SinglePlayerWorld.PLAYER_ID,
+            engine.State.Hour - listing.CreatedAtHour);
 
         private static TraderView CreateTrader(EconomyEngine engine, SeasonStanding standing) => new TraderView(
             standing.TraderId,

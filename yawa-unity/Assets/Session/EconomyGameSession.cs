@@ -122,7 +122,7 @@ namespace Yawa.Session
                 return Task.FromResult(ActionResult.Failure(DescribePriceRange(productId)));
             }
 
-            return Complete(result, () => $"{quantity} {GetProductName(productId)} tezgâhta.");
+            return Complete(result, () => $"{quantity} {GetProductName(productId)} satışta.");
         }
 
         public Task<ActionResult> CancelListingAsync(string listingId) => Complete(

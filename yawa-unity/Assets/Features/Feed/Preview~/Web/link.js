@@ -1,4 +1,4 @@
-// Bağla Sat: çay masasında oynanan yan oyun. Kurallar C# tarafında; burada yalnızca tahta ve parmak var.
+// Bağla Sat: mesajlardan açılan yan oyun. Kurallar C# tarafında; burada yalnızca tahta ve parmak var.
 import { $, amount, buzz, calm, centerOf, fly, sound } from './kit.js';
 
 const SIZE = 6, MIN_CHAIN = 3, CHEST_CHAIN = 6, CHEST = 5, HINT_MS = 7000, POP_MS = 190, GOODS = ['elma', 'ekmek', 'telefon', 'altin', 'bilgisayar', 'sandik'], NAMES = ['elma', 'ekmek', 'telefon', 'altın', 'bilgisayar'];
@@ -14,7 +14,7 @@ export function openLink({ game, pic, info, onClose }) {
     // Yarım kalan el sürer; tohum el bitmeden değişmez.
     if (!raw || JSON.parse(raw).over) game.LinkStart();
     state = read(); chain = []; isBusy = false; const { left } = info();
-    root.innerHTML = `<header><button class="back" data-link="close" aria-label="Çarşıya dön"><svg viewBox="0 0 24 24"><path d="M15 3 6 12l9 9 2-2-7-7 7-7z"/></svg></button><div><h2>Bağla Sat</h2><small>${left > 0 ? `Bugün en çok ${amount(left)} Yawa harçlık` : 'Bugünkü harçlık doldu, keyfine oyna'}</small></div><p class="moves"><b></b><small>hamle</small></p></header>
+    root.innerHTML = `<header><button class="back" data-link="close" aria-label="Geri dön"><svg viewBox="0 0 24 24"><path d="M15 3 6 12l9 9 2-2-7-7 7-7z"/></svg></button><div><h2>Bağla Sat</h2><small>${left > 0 ? `Bugün en çok ${amount(left)} Yawa harçlık` : 'Bugünkü harçlık doldu, keyfine oyna'}</small></div><p class="moves"><b></b><small>hamle</small></p></header>
       <div class="slips"></div><div class="board"><svg viewBox="0 0 6 6"><polyline points=""/></svg><div class="cells"></div></div><p class="tip">Yan yana en az 3 aynı malı parmağınla bağla. 6 mal bağlarsan sandık çıkar.</p>`;
     draw(null); root.hidden = false; wait();
   }
@@ -53,7 +53,7 @@ export function openLink({ game, pic, info, onClose }) {
   }
   function finish() {
     clearTimeout(hintTimer); const result = game.LinkFinish(), isWon = state.won; sound(isWon ? 'Fanfare' : 'Coins'); buzz('good');
-    setTimeout(() => { if (root.hidden) return; const end = document.createElement('div'); end.className = 'end'; end.innerHTML = `<div>${pic(isWon ? 'sandik' : GOODS[state.orders[0].kind])}<h2>${isWon ? 'Bütün siparişler tamam!' : 'Hamlen bitti'}</h2><p></p><button class="btn main big" data-link="again">Bir el daha</button><button class="btn plain big" data-link="close">Çarşıya dön</button></div>`; end.querySelector('p').textContent = result.slice(1); root.append(end); }, 650);
+    setTimeout(() => { if (root.hidden) return; const end = document.createElement('div'); end.className = 'end'; end.innerHTML = `<div>${pic(isWon ? 'sandik' : GOODS[state.orders[0].kind])}<h2>${isWon ? 'Bütün siparişler tamam!' : 'Hamlen bitti'}</h2><p></p><button class="btn main big" data-link="again">Bir el daha</button><button class="btn plain big" data-link="close">Geri dön</button></div>`; end.querySelector('p').textContent = result.slice(1); root.append(end); }, 650);
   }
 
   const board = event => event.target.closest?.('.cells'); let isDown = false;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -9,6 +10,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Yawa.Companions.Core;
+using Yawa.Feed.Core;
 using Yawa.Feedback.Core;
 using Yawa.Session;
 using Yawa.Shared.Contracts;
@@ -20,6 +22,8 @@ using Yawa.Town.Core;
 public static partial class Game
 {
     private const int FLOATS_PER_VERTEX = 9;
+    private const string PLAYER_FACE = "me:";
+    private const string TRADER_FACE = "face:";
     private const float COLOR_MAX = 255f;
     private const int QUIET_HOURS_BEFORE_TIP = 6;
 
@@ -28,6 +32,8 @@ public static partial class Game
     private static CompanionStage companions = new();
     private static TutorialRunner tutorial = new(companions, new MemoryProgress());
     private static EconomyGameSession session = EconomyGameSession.CreateNew("Tüccar", 7UL);
+    private static Inbox inbox = new();
+    private static int playerFace;
     private static LinkGame? link;
     private static bool hasChanged;
     private static bool wasShowcaseOpen;
@@ -37,10 +43,25 @@ public static partial class Game
     {
     }
 
+    /// <returns>Ad geçersizse nedeni; açıldıysa boş metin.</returns>
     [JSExport]
-    public static void Start(double seed, bool reducedMotion, bool isTutorialSkipped)
+    public static string Start(double seed, string name, int face, bool reducedMotion, bool isTutorialSkipped)
     {
-        Open(EconomyGameSession.CreateNew("Tüccar", (ulong)seed), reducedMotion, isTutorialSkipped);
+        // Sohbetler ve yüzler ada göre bulunur; oyuncu bir tüccarın adını alırsa karışırlar.
+        if (Portraits.TraderNames.Any(trader => PostWriter.ToHandle(trader) == PostWriter.ToHandle(name)))
+        {
+            return "Bu ad alınmış, başka bir ad dene.";
+        }
+
+        try
+        {
+            Open(EconomyGameSession.CreateNew(name, (ulong)seed), null, face, reducedMotion, isTutorialSkipped);
+            return string.Empty;
+        }
+        catch (ArgumentException)
+        {
+            return "Adın 2 ile 20 harf arasında olsun.";
+        }
     }
 
     /// <summary>Bozuk kayıt hata fırlatır. Hızlı derlemede hata çalışma ortamını da durdurduğu için sayfa yakalayıp yeniden açılır.</summary>
@@ -48,32 +69,33 @@ public static partial class Game
     [JSExport]
     public static bool Resume(string saveText, bool reducedMotion)
     {
-        GameSave? save = JsonSerializer.Deserialize(saveText, SaveFormat.Default.GameSave);
-        if (save == null || save.Version != GameSave.CurrentVersion)
+        FeedSave? save = JsonSerializer.Deserialize(saveText, SaveFormat.Default.FeedSave);
+        if (save == null || save.Game.Version != GameSave.CurrentVersion)
         {
             return false;
         }
 
-        Open(EconomyGameSession.Load(save), reducedMotion, true);
+        Open(EconomyGameSession.Load(save.Game), save.Inbox, save.Face, reducedMotion, true);
         return true;
     }
 
     [JSExport]
-    public static string Save() => JsonSerializer.Serialize(session.CreateSave(), SaveFormat.Default.GameSave);
+    public static string Save() => JsonSerializer.Serialize(
+        new FeedSave { Game = session.CreateSave(), Inbox = inbox.State, Face = playerFace },
+        SaveFormat.Default.FeedSave);
 
-    private static void Open(EconomyGameSession opened, bool reducedMotion, bool isTutorialSkipped)
+    private static void Open(EconomyGameSession opened, InboxState? messages, int face, bool reducedMotion, bool isTutorialSkipped)
     {
         session = opened;
+        inbox = new Inbox(messages);
+        playerFace = Math.Clamp(face, 0, Portraits.PlayerFaceCount - 1);
         companions = new CompanionStage { ReducedMotion = reducedMotion };
-        tutorial = new TutorialRunner(companions, new MemoryProgress());
+        tutorial = new TutorialRunner(companions, new MemoryProgress(), FeedLessons.FirstMinutes);
         session.NoticeRaised += OnNotice;
         session.SocialRaised += OnSocialNotice;
         session.Changed += OnChanged;
-        if (isTutorialSkipped)
-        {
-            companions.Raise(CompanionEvent.Welcome);
-        }
-        else
+        inbox.Update(session.Current);
+        if (!isTutorialSkipped)
         {
             tutorial.Start();
         }
@@ -136,6 +158,15 @@ public static partial class Game
 
         switch (action)
         {
+            case "accept":
+                inbox.Resolve(id, DealState.Accepted);
+                break;
+            case "reject":
+                inbox.Resolve(id, DealState.Rejected);
+                break;
+            case "withdraw":
+                inbox.Resolve(id, DealState.Withdrawn);
+                break;
             case "restock":
             case "buy":
                 companions.Raise(CompanionEvent.Purchased, CompanionCues.ForProduct(session.Current, productId));
@@ -154,12 +185,42 @@ public static partial class Game
                 break;
         }
 
+        inbox.Update(session.Current);
+        hasChanged = true;
         return "+" + task.Result.Message;
     }
 
     [JSExport]
     public static string Comment(string listingId, string text, string replyToId) =>
         Describe(session.CommentAsync(listingId, text, replyToId.Length == 0 ? null : replyToId).Result);
+
+    /// <summary>Satıcıya mesajdan soru sorar. Soru ekonomide yorumdur; yanıtı yine mesaja düşer.</summary>
+    [JSExport]
+    public static string Ask(string listingId, string text)
+    {
+        ListingView? listing = session.Current.Listings.FirstOrDefault(item => item.Id == listingId);
+        ActionResult result = session.CommentAsync(listingId, text, null).Result;
+        CommentView? question = session.Current.Comments.LastOrDefault(comment => comment.IsMine && comment.ListingId == listingId);
+        if (!result.IsSuccess || listing == null || question == null)
+        {
+            return Reject(result.Message);
+        }
+
+        inbox.AddQuestion(listing.SellerName, question.Id, question.Text);
+        return "+";
+    }
+
+    [JSExport]
+    public static void MarkRead(string person) => inbox.MarkRead(person);
+
+    [JSExport]
+    public static void MarkActivitiesRead() => inbox.MarkActivitiesRead();
+
+    [JSExport]
+    public static string ToHandle(string name) => PostWriter.ToHandle(name);
+
+    [JSExport]
+    public static int PlayerFaceCount() => Portraits.PlayerFaceCount;
 
     [JSExport]
     public static string CreateBrand(string brandName, string productName, string priceText)
@@ -278,30 +339,13 @@ public static partial class Game
 
     // ---------------------------------------------------------------- modeller ve sesler
 
-    [JSExport]
-    public static string Layout() => Write(json =>
-    {
-        WriteList(json, "places", TownLayout.Places, place =>
-        {
-            json.WriteString("id", place.Id);
-            json.WriteNumber("x", place.X);
-            json.WriteNumber("z", place.Z);
-            json.WriteNumber("turn", place.Turn);
-            json.WriteNumber("sign", place.SignHeight);
-            json.WriteBoolean("landmark", place.IsLandmark);
-        });
-        WriteSlots(json, "stall", TownLayout.StallSlots);
-        WriteSlots(json, "depot", TownLayout.DepotSlots);
-        WriteSlots(json, "podium", TownLayout.PodiumSlots);
-        json.WriteNumber("block", TownLayout.BLOCK);
-        json.WriteNumber("middle", TownLayout.MIDDLE);
-    });
-
     /// <summary>Köşe başına dokuz sayı: yer, yüzey yönü, renk.</summary>
     [JSExport]
     public static byte[] Model(string name)
     {
-        MeshSketch sketch = TownModels.Draw(name);
+        MeshSketch sketch = name.StartsWith(PLAYER_FACE, StringComparison.Ordinal) ? Portraits.DrawPlayer(int.Parse(name[PLAYER_FACE.Length..], CultureInfo.InvariantCulture))
+            : name.StartsWith(TRADER_FACE, StringComparison.Ordinal) ? Portraits.DrawTrader(name[TRADER_FACE.Length..])
+            : TownModels.Draw(name);
         var data = new float[sketch.Positions.Count * FLOATS_PER_VERTEX];
         for (int i = 0, k = 0; i < sketch.Positions.Count; i++)
         {
@@ -336,6 +380,7 @@ public static partial class Game
         return Write(json =>
         {
             json.WriteString("player", now.PlayerName);
+            json.WriteNumber("face", playerFace);
             json.WriteNumber("balance", now.Balance);
             json.WriteNumber("assets", now.TotalAssets);
             json.WriteNumber("storageValue", now.InventoryValue);
@@ -414,6 +459,10 @@ public static partial class Game
             json.WriteNumber("quantity", listing.Quantity);
             json.WriteNumber("price", listing.UnitPrice);
             json.WriteBoolean("mine", listing.IsMine);
+            json.WriteNumber("age", listing.HoursOld);
+            ProductView? product = now.FindProduct(listing.ProductId);
+            json.WriteNumber("likes", product == null ? 0 : PostWriter.CountLikes(listing, product));
+            json.WriteString("words", product == null ? string.Empty : PostWriter.Describe(listing, product));
         });
         WriteList(json, "offers", now.Offers, offer =>
         {
@@ -428,7 +477,7 @@ public static partial class Game
             json.WriteBoolean("mine", offer.IsMine);
             json.WriteNumber("hours", offer.HoursLeft);
         });
-        WriteList(json, "comments", now.Comments, comment =>
+        WriteList(json, "comments", now.Comments.Where(comment => !inbox.IsPrivate(comment)), comment =>
         {
             json.WriteString("id", comment.Id);
             json.WriteString("listing", comment.ListingId);
@@ -445,7 +494,30 @@ public static partial class Game
             json.WriteBoolean("me", trader.IsMe);
             json.WriteBoolean("followed", trader.IsFollowed);
             json.WriteBoolean("follower", trader.IsFollower);
+            json.WriteBoolean("typing", inbox.IsTyping(trader.Name));
         });
+        WriteList(json, "messages", inbox.State.Messages, message =>
+        {
+            json.WriteString("person", message.Person);
+            json.WriteBoolean("mine", message.IsMine);
+            json.WriteString("text", message.Text);
+            json.WriteString("offer", message.OfferId);
+            json.WriteString("product", message.ProductId);
+            json.WriteNumber("quantity", message.Quantity);
+            json.WriteNumber("price", message.UnitPrice);
+            json.WriteString("state", message.State.ToString());
+            json.WriteBoolean("unread", !message.IsMine && !message.IsRead);
+        });
+        WriteList(json, "activities", inbox.State.Activities, entry =>
+        {
+            json.WriteString("kind", entry.Kind);
+            json.WriteString("text", entry.Text);
+            json.WriteString("person", entry.Person);
+            json.WriteString("product", entry.ProductId);
+            json.WriteBoolean("unread", !entry.IsRead);
+        });
+        json.WriteNumber("unreadMessages", inbox.UnreadMessages);
+        json.WriteNumber("unreadActivities", inbox.UnreadActivities);
     }
 
     // ---------------------------------------------------------------- iç işler
@@ -453,6 +525,7 @@ public static partial class Game
     private static void OnChanged()
     {
         hasChanged = true;
+        inbox.Update(session.Current);
         SeasonView season = session.Current.Season;
         if (season.IsShowcaseOpen && !wasShowcaseOpen)
         {
@@ -475,15 +548,23 @@ public static partial class Game
             tutorial.Notify(TutorialTrigger.ItemSold);
         }
 
+        inbox.AddActivity(notice.Kind.ToString(), notice.Message, notice.PersonName, notice.ProductId);
         Enqueue(notice.Kind.ToString(), notice.Message, notice.ProductId, notice.PersonName, notice.Amount);
     }
 
     private static void OnSocialNotice(SocialNotice notice)
     {
         quietHours = 0;
+        inbox.Note(notice);
+        hasChanged = true;
         if (notice.Kind == SocialNoticeKind.OfferReceived)
         {
             companions.Raise(CompanionEvent.OfferReceived, CompanionCues.ForOffer(notice, session.Current));
+        }
+        else if (notice.Kind is SocialNoticeKind.CommentReceived or SocialNoticeKind.BargainListed)
+        {
+            // Teklifler sohbette görünür; bildirimler sayfası onları tekrarlamaz.
+            inbox.AddActivity(notice.Kind.ToString(), notice.Message, notice.PersonName, notice.ProductId);
         }
 
         Enqueue(notice.Kind.ToString(), notice.Message, notice.ProductId, notice.PersonName, notice.Amount);
@@ -532,14 +613,7 @@ public static partial class Game
         json.WriteEndArray();
     }
 
-    private static void WriteSlots(Utf8JsonWriter json, string name, IEnumerable<Vector3> slots) => WriteList(json, name, slots, slot =>
-    {
-        json.WriteNumber("x", slot.X);
-        json.WriteNumber("y", slot.Y);
-        json.WriteNumber("z", slot.Z);
-    });
-
-    /// <summary>Önizleme ilerlemeyi saklamaz; her açılış baştan başlar.</summary>
+    /// <summary>Yarıda bırakılan öğretici baştan başlar.</summary>
     private sealed class MemoryProgress : ITutorialProgress
     {
         public int NextStep { get; set; }

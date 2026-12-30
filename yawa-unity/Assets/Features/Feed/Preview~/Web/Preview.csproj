@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
-  <!-- Yaşayan çarşı görünümünü tarayıcıda çalıştırır. Kurallar, modeller, sözler ve sesler oyunun kendi .cs dosyalarıdır. -->
+  <!-- Sosyal medya görünümlü oyunu tarayıcıda çalıştırır. Kurallar, modeller, sözler ve sesler oyunun kendi .cs dosyalarıdır. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -15,7 +15,8 @@
   <ItemGroup>
     <ProjectReference Include="../../../Feedback/Preview~/CoreLib/CoreLib.csproj" />
     <Compile Include="../../../Economy/Runtime/**/*.cs" LinkBase="Economy" />
-    <Compile Include="../../Core/**/*.cs" LinkBase="Town" />
+    <Compile Include="../../Core/**/*.cs" LinkBase="Feed" />
+    <Compile Include="../../../Town/Core/**/*.cs" LinkBase="Town" />
     <Compile Include="../../../SideGame/Core/**/*.cs" LinkBase="SideGame" />
     <!-- Kayıt dosyası telefona özgüdür; önizleme ilerlemeyi tarayıcıda saklar (SaveFormat.cs). -->
     <Compile Include="../../../../Session/**/*.cs" Exclude="../../../../Session/GameSaveStore.cs" LinkBase="Session" />

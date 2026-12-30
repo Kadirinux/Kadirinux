@@ -16,6 +16,7 @@
 | Oyun kapalıyken pazar durur | Oyuncu yokken haber ve vergi kaçırmasın. |
 | Kayıt için Unity'nin Newtonsoft Json paketi | `JsonUtility` `decimal` ve sözlük kaydedemez. |
 | Gökyüzü mavisi yerine kobalt | Cyan istenmiyor. |
+| Arayüz sosyal medya düzeninde | Kadir çarşı görünümünü beğenmedi, sosyal medyayı andırmasını istedi. Oyunun al-sat, takip, yorum ve teklif kuralları bu dile doğrudan oturuyor. |
 | Sesler dosya değil, kodla üretilir | Lisans sorunu olmaz, pakete yer eklemez. Bestelenmiş müzik yok. |
 | Titreşim için `performHapticFeedback` | [Android hazır efektleri öneriyor](https://developer.android.com/develop/ui/views/haptics/haptics-principles). İzin istemez, telefonun kendi ayarına uyar. |
 | Kese her ekranda üst çubukta | Para uçuşlarının sabit bir hedefi olur; oyuncu alışverişte bakiyesini görür. |
