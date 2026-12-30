@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yalnızca Compose dışındaki yüzeyler (widget, simge, açılış penceresi) içindir; değerler Tokens.kt ile aynıdır. -->
+<resources>
+    <color name="launcher_background">#FF58CC02</color>
+    <color name="canvas">#FFFAF9F5</color>
+    <color name="widget_text">#FF262626</color>
+    <color name="widget_green">#FF58CC02</color>
+    <color name="widget_green_lip">#FF46A302</color>
+    <color name="widget_gold">#FFFFC800</color>
+    <color name="widget_gold_lip">#FFE5A400</color>
+    <color name="widget_red">#FFFF4B4B</color>
+    <color name="widget_red_lip">#FFEA2B2B</color>
+</resources>

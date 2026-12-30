@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_note"
+        android:shortcutId="new_note"
+        android:shortcutShortLabel="@string/new_note">
+        <intent
+            android:action="com.kadirinux.notdefteri.NEW_NOTE"
+            android:targetClass="com.kadirinux.notdefteri.MainActivity"
+            android:targetPackage="com.kadirinux.notdefteri" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_mic"
+        android:shortcutId="record"
+        android:shortcutShortLabel="@string/voice_note">
+        <intent
+            android:action="com.kadirinux.notdefteri.RECORD"
+            android:targetClass="com.kadirinux.notdefteri.MainActivity"
+            android:targetPackage="com.kadirinux.notdefteri" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_checklist"
+        android:shortcutId="checklist"
+        android:shortcutShortLabel="@string/checklist">
+        <intent
+            android:action="com.kadirinux.notdefteri.NEW_CHECKLIST"
+            android:targetClass="com.kadirinux.notdefteri.MainActivity"
+            android:targetPackage="com.kadirinux.notdefteri" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_command"
+        android:shortcutId="command"
+        android:shortcutShortLabel="@string/voice_command">
+        <intent
+            android:action="com.kadirinux.notdefteri.COMMAND"
+            android:targetClass="com.kadirinux.notdefteri.MainActivity"
+            android:targetPackage="com.kadirinux.notdefteri" />
+    </shortcut>
+</shortcuts>
