@@ -36,6 +36,7 @@ foreach (EconomyEvent item in world.Engine.DrainEvents()) { /* animasyon ve diya
 | Teklif | Tablosu var, ekranı yok | İlan fiyatının en az yarısı; 24 saatte düşer; para kabul anında çekilir | Pazarlık tüccarlar arasında olsun, bakiye kilitlenmesin |
 | Yorum | Tablosu var, ekranı yok | 140 harf, ziyaretçi başına ilanda 3; botlar gerçekten kabul edecekleri son fiyatı söyler | Sormak işe yarasın |
 | Takip | Etkisi yok | Takipçi tezgâha iki kat sık teklif verir; takip edilenin ucuz ilanı haber verilir | Takipçi kazanmanın karşılığı olsun |
+| Hayaller | Yok | Yedi kasabalı mal ister, aynı anda ikisi açık. Verilen mal geri alınmaz; biten hayal o ürünün toptan kotasını %50 artırır ve sezon sonunda silinmez | Ticaretin paradan başka amacı olsun |
 | Yan oyun | Yok | Günlük ödül varlığın %3'ü, 3 ile 60 Yawa arası | Ticaretin önüne geçmesin |
 | Destek | Yok | Varlığı 25 Yawa'nın altına inene mal | Oyuncu iflas edip takılmasın |
 

@@ -23,6 +23,7 @@ namespace Yawa.Companions.Core
                 case SessionNoticeKind.RoyaltyReceived: return CompanionEvent.RoyaltyReceived;
                 case SessionNoticeKind.TaxPaid: return CompanionEvent.Tax;
                 case SessionNoticeKind.AidReceived: return CompanionEvent.AidReceived;
+                case SessionNoticeKind.DreamCompleted: return CompanionEvent.OrderCompleted;
                 case SessionNoticeKind.SeasonEnded: return CompanionEvent.SeasonEnded;
                 case SessionNoticeKind.NewsPublished: return FromNews(notice, snapshot);
                 case SessionNoticeKind.FollowerGained:

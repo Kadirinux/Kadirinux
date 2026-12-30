@@ -19,7 +19,7 @@ namespace Yawa.Session
             EconomyError.NotSoldByWholesaler => "Toptancı bu ürünü satmıyor.",
             EconomyError.OwnListing => "Kendi ilanını satın alamazsın.",
             EconomyError.NotOwner => "Bu sana ait değil.",
-            EconomyError.TooManyListings => "Tezgâhın dolu. Önce bir ilanı geri çek.",
+            EconomyError.TooManyListings => "Çok ilanın var. Önce birini geri çek.",
             EconomyError.BrandLimitReached => "Daha fazla marka kuramazsın.",
             EconomyError.CollectiblesClosed => "Vitrin sezonun son günlerinde açılır.",
             EconomyError.OrderAlreadyCompleted => "Bu siparişi zaten teslim ettin.",
@@ -30,6 +30,8 @@ namespace Yawa.Session
             EconomyError.InvalidComment => "Yorum boş, çok uzun ya da geçersiz.",
             EconomyError.CommentNotFound => "Bu yorum silinmiş.",
             EconomyError.TooManyComments => "Bu ilana yeterince yazdın.",
+            EconomyError.DreamNotOpen => "Sıra henüz bu hayalde değil.",
+            EconomyError.DreamDoesNotNeed => "Buna artık gerek kalmadı.",
             _ => "Bu işlem şu an yapılamıyor.",
         };
     }

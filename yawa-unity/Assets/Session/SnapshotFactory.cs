@@ -33,7 +33,22 @@ namespace Yawa.Session
                 Enumerable.Reverse(engine.State.News).Select(CreateNews).ToList(),
                 CreateOffers(engine),
                 engine.State.Comments.Select(comment => CreateComment(engine, comment)).ToList(),
-                new SideGameView(engine.GetSideGameSeed(player), engine.GetSideGameRemaining(player), engine.GetSideGameDailyLimit(player)));
+                new SideGameView(engine.GetSideGameSeed(player), engine.GetSideGameRemaining(player), engine.GetSideGameDailyLimit(player)),
+                config.Dreams.Select(dream => CreateDream(engine, player, dream)).ToList());
+        }
+
+        private static DreamView CreateDream(EconomyEngine engine, Trader player, DreamDefinition dream)
+        {
+            ProductState? boosted = dream.BoostedProductId == null ? null : engine.FindProduct(dream.BoostedProductId);
+            return new DreamView(
+                dream.Id,
+                dream.PersonName,
+                dream.PlaceName,
+                dream.BoostedProductId ?? string.Empty,
+                boosted == null ? 0 : engine.GetDreamQuotaBonus(boosted),
+                dream.Needs.Select(need => new DreamNeedView(need.ProductId, need.Quantity, engine.GetDreamGiven(player, dream.Id, need.ProductId))).ToList(),
+                engine.IsDreamOpen(player, dream.Id),
+                engine.IsDreamCompleted(player, dream.Id));
         }
 
         private static ProductView CreateProduct(EconomyEngine engine, Trader player, ProductState product) => new ProductView(

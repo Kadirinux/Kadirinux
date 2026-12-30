@@ -34,7 +34,7 @@ namespace Yawa.Session
                 EconomyEventType.OfferAccepted => new SocialNotice(
                     SocialNoticeKind.OfferAccepted, $"{person} teklifini kabul etti! {goods} depona girdi.", productId, person, item.Amount),
                 EconomyEventType.OfferRejected => new SocialNotice(
-                    SocialNoticeKind.OfferRejected, $"{person} teklifini az buldu. Son fiyatını yorumdan sorabilirsin.", productId, person, item.Amount),
+                    SocialNoticeKind.OfferRejected, $"{person} teklifini az buldu. Son fiyatını sorabilirsin.", productId, person, item.Amount),
                 EconomyEventType.OfferClosed => new SocialNotice(
                     SocialNoticeKind.OfferClosed, $"{goods} teklifin düştü.", productId, person, item.Amount),
                 EconomyEventType.CommentReceived => DescribeComment(engine, item, productId, person),

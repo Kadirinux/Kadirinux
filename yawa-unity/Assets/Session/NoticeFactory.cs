@@ -43,6 +43,11 @@ namespace Yawa.Session
                     string headline = world.Engine.State.News.LastOrDefault()?.Headline ?? "Pazarda yeni bir haber var.";
                     yield return new SessionNotice(SessionNoticeKind.NewsPublished, headline, item.ProductId ?? string.Empty);
                 }
+                else if (item.Type == EconomyEventType.DreamCompleted && isMine)
+                {
+                    DreamDefinition dream = world.Engine.Config.Dreams.First(candidate => candidate.Id == item.SubjectId);
+                    yield return new SessionNotice(SessionNoticeKind.DreamCompleted, $"{dream.PlaceName} açıldı! {dream.PersonName} sana minnettar.", personName: dream.PersonName);
+                }
                 else if (item.Type == EconomyEventType.SeasonEnded)
                 {
                     yield return DescribeSeasonEnd(world);

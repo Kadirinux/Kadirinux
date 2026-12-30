@@ -22,6 +22,7 @@
 | Kese her ekranda üst çubukta | Para uçuşlarının sabit bir hedefi olur; oyuncu alışverişte bakiyesini görür. |
 | Kârlı satış takipçi getirir | "Takip edilme" anı oyunda yoktu. Takipçi, tezgâha iki kat sık teklif verir. |
 | Teklifte para kilitlenmez | Alıcı beklerken ticarete devam edebilsin. Kabul anında parası yoksa teklif düşer. |
+| Amaç kasabayı canlandırmak | Kadir "sadece yawa kazanmak anlamsız" dedi. Kasabalılar para değil mal ister; oyuncu her malda "satsam mı, versem mi" diye seçer. |
 | Bağla Sat ödülü hamlelerden hesaplanır | Çevrimiçi oyunda sunucu aynı eli yeniden oynatır, telefonun söylediği puana güvenmez. |
 | ⚠️ Yalnızca dikey ekran | Taslak telefon düzenindeydi, açıkça söylenmedi. |
 | ⚠️ Paket adı `com.kadirinux.yawa` | Play'e ilk yüklemeden sonra değiştirilemez. |

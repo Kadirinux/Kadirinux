@@ -54,6 +54,32 @@ namespace Yawa.Tests.EditMode
         }
 
         [Test]
+        public async Task Contribute_CompletesTheDream_AndSaysSo()
+        {
+            await session.RestockAsync("ekmek", 5);
+            await session.ContributeAsync("firin", "ekmek", 10);
+            Assert.That(FindDream("firin").Progress, Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(notices.Any(notice => notice.Kind == SessionNoticeKind.DreamCompleted), Is.False);
+
+            ActionResult result = await session.ContributeAsync("firin", "elma", 2);
+
+            Assert.That(result.IsSuccess, Is.True, result.Message);
+            Assert.That(FindDream("firin").IsCompleted, Is.True);
+            Assert.That(session.Current.GetQuantity("elma"), Is.EqualTo(3));
+            Assert.That(notices.Count(notice => notice.Kind == SessionNoticeKind.DreamCompleted), Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Contribute_ToAClosedDream_KeepsTheGoods()
+        {
+            ActionResult result = await session.ContributeAsync("meydan", "ekmek", 1);
+
+            Assert.That(result.IsSuccess, Is.False);
+            Assert.That(result.Message, Is.Not.Empty);
+            Assert.That(session.Current.GetQuantity("ekmek"), Is.EqualTo(5));
+        }
+
+        [Test]
         public async Task FailedAction_ExplainsAndChangesNothing()
         {
             ActionResult result = await session.RestockAsync("araba", 1);
@@ -274,5 +300,7 @@ namespace Yawa.Tests.EditMode
         private void AdvanceHours(int hours) => Advance(session, hours);
 
         private ProductView Find(string productId) => session.Current.FindProduct(productId)!;
+
+        private DreamView FindDream(string id) => session.Current.Dreams.Single(dream => dream.Id == id);
     }
 }

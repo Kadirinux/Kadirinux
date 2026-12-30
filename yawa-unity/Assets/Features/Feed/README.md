@@ -1,24 +1,25 @@
 # Akış
 
-Kadir'in 30 Aralık 2026'da istediği görünüm: oyun bir sosyal medya uygulaması gibi. Kurallar değişmedi, yalnızca dili değişti.
+Kadir'in 30 Aralık 2026'da istediği görünüm: sosyal medya gibi tanıdık, ama kopyası değil. Al-satın amacı sessiz bir kasabayı canlandırmaktır: kasabalılar para değil mal ister, hayali gerçekleşenin gri yapısı renklenir.
 
-| Oyundaki | Uygulamadaki |
+| Oyundaki | Ekrandaki |
 | --- | --- |
-| İlan | Fotoğraflı gönderi; beğeni, fiyatı uygun bulan müşteri sayısıdır |
-| Ürünün fiyatı, arzı, talebi | Hikâyeler ve Gündem |
-| Haber | Çarşı Haber hesabının gönderisi |
-| Günlük sipariş | Müşterinin "arıyorum" gönderisi |
-| Teklif ve son fiyat sorusu | Mesajlar |
-| Depo, koleksiyon, sıralama | Profil |
-| Marka | Mavi tik |
-| Bağla Sat | Mesajlarda Tombik'in daveti |
+| Hayal | Kasaba sekmesinde yapı, meydanın üstünde hedef şeridi |
+| İlan | Meydanda fotoğraflı kart; satıcı konuşma balonuyla seslenir, nazar boncuğu fiyatı uygun bulan müşteri sayısıdır |
+| Ürünün fiyatı, arzı, talebi | İpe asılı etiketler ve Pazar |
+| Haber | Gazete şeridi |
+| Günlük sipariş | İğnelenmiş not |
+| Teklif ve son fiyat sorusu | Sohbette fiş |
+| Depo, koleksiyon, sıralama | Sol üstteki yüze dokununca açılan profil |
+| Marka | Altın mühür |
+| Bağla Sat | Sohbette Tombik'in daveti |
 
 | Klasör | İçinde |
 | --- | --- |
-| `Core/` | Yüzler (`Portraits`), gönderi yazısı ve beğeni (`PostWriter`), sohbetler ve bildirimler (`Inbox`). Motordan bağımsız C#. |
+| `Core/` | Yüzler (`Portraits`), gönderi yazısı ve beğeni (`PostWriter`), sohbetler ve bildirimler (`Inbox`), kasabalıların öyküleri (`TownStory`). Motordan bağımsız C#. |
 | `Preview~/Web/` | Tarayıcıda oynanan sürüm. Kurallar, modeller, sözler ve sesler oyunun kendi C# kodudur; renkler yalnızca `style.css` başında. |
 
-Akış oyuncu bakarken kendiliğinden değişmez: yeni ilanlar "yeni gönderi" düğmesinde birikir, satılanlar damgalanır.
+Akış oyuncu bakarken kendiliğinden değişmez: yeni ilanlar "yeni ilan" düğmesinde birikir, satılanlar damgalanır.
 
 Önizleme: `Preview~/Web/build.sh <hedef klasör>`, telefonda hızlı açılması için başına `AOT=1` yaz. `?atla` öğreticiyi geçer, `?seed=7` aynı pazarı açar ve kaydetmez.
 

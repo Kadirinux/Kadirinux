@@ -31,6 +31,25 @@ namespace Yawa.Economy
         public bool IsCollectible { get; }
     }
 
+    /// <summary>Bir kasabalının hayali: istediği mallar ve gerçekleşince hangi ürünün toptan hakkını artırdığı.</summary>
+    public sealed class DreamDefinition
+    {
+        public DreamDefinition(string id, string personName, string placeName, string? boostedProductId, params (string ProductId, int Quantity)[] needs)
+        {
+            Id = id;
+            PersonName = personName;
+            PlaceName = placeName;
+            BoostedProductId = boostedProductId;
+            Needs = needs;
+        }
+
+        public string Id { get; }
+        public string PersonName { get; }
+        public string PlaceName { get; }
+        public string? BoostedProductId { get; }
+        public IReadOnlyList<(string ProductId, int Quantity)> Needs { get; }
+    }
+
     /// <summary>
     /// Bütün denge sayıları. Değerler simülasyonla seçildi; değiştirince SeasonBalanceTests çalıştırılmalı.
     /// </summary>
@@ -99,6 +118,10 @@ namespace Yawa.Economy
         public decimal MaxSideGameDaily { get; set; } = 60m;
         public int SideGamePlaysPerDay { get; set; } = 3;
 
+        // Kasabanın hayalleri: iki tanesi aynı anda açık olur ki oyuncu hangisine vereceğini seçsin
+        public int OpenDreamCount { get; set; } = 2;
+        public decimal DreamQuotaBonus { get; set; } = 0.5m;
+
         // Marka
         public decimal BrandRequiredBalance { get; set; } = 5000m;
         public decimal BrandFee { get; set; } = 2000m;
@@ -118,6 +141,9 @@ namespace Yawa.Economy
 
         public IReadOnlyList<ProductDefinition> Products { get; set; } = CreateDefaultProducts();
 
+        /// <summary>Açılma sırasıyla.</summary>
+        public IReadOnlyList<DreamDefinition> Dreams { get; set; } = CreateDefaultDreams();
+
         public int SeasonHours => SeasonDays * HoursPerDay;
 
         public void Validate()
@@ -131,6 +157,7 @@ namespace Yawa.Economy
             Require(MinBrandPrice > 0m && MinBrandPrice <= MaxBrandPrice, "Marka fiyat aralığı ters.");
             Require(MinOfferRatio > 0m && MinOfferRatio < 1m && OfferLifetimeHours > 0, "Teklif sınırları geçersiz.");
             Require(SideGamePlaysPerDay > 0 && MinSideGameDaily <= MaxSideGameDaily, "Yan oyun sınırları geçersiz.");
+            Require(OpenDreamCount > 0 && DreamQuotaBonus >= 0m, "Hayal sınırları geçersiz.");
             Require(NewsIntervalHours > 0 && NewsDurationHours > 0, "Haber süreleri sıfırdan büyük olmalı.");
         }
 
@@ -141,6 +168,18 @@ namespace Yawa.Economy
                 throw new ArgumentException(message);
             }
         }
+
+        // İlk hayal ilk dakikalarda biter ki oyuncu amacı erken görsün; sonuncusu birkaç sezonluk iştir.
+        private static IReadOnlyList<DreamDefinition> CreateDefaultDreams() => new[]
+        {
+            new DreamDefinition("firin", "Nermin Teyze", "Fırın", ProductIds.BREAD, (ProductIds.BREAD, 10), (ProductIds.APPLE, 2)),
+            new DreamDefinition("manav", "Halil Usta", "Manav", ProductIds.APPLE, (ProductIds.APPLE, 15), (ProductIds.BREAD, 20)),
+            new DreamDefinition("santral", "Eczacı Ece", "Santral", ProductIds.PHONE, (ProductIds.PHONE, 2), (ProductIds.APPLE, 12)),
+            new DreamDefinition("okul", "Öğretmen Selin", "Okul", ProductIds.COMPUTER, (ProductIds.COMPUTER, 2), (ProductIds.PHONE, 3)),
+            new DreamDefinition("belediye", "Muhtar Rıza", "Belediye", ProductIds.GOLD, (ProductIds.GOLD, 2), (ProductIds.COMPUTER, 3)),
+            new DreamDefinition("garaj", "Kaptan Cemal", "Garaj", ProductIds.CAR, (ProductIds.CAR, 2), (ProductIds.GOLD, 2)),
+            new DreamDefinition("meydan", "Tombik", "Meydan", null, (ProductIds.BREAD, 80), (ProductIds.APPLE, 40), (ProductIds.PHONE, 6), (ProductIds.COMPUTER, 4), (ProductIds.GOLD, 2), (ProductIds.CAR, 2)),
+        };
 
         private static IReadOnlyList<ProductDefinition> CreateDefaultProducts() => new[]
         {

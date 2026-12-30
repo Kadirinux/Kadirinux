@@ -10,6 +10,9 @@ namespace Yawa.Shared.Contracts
         NewsPublished,
         SeasonEnded,
         FollowerGained,
+
+        /// <summary>Bir kasabalının hayali gerçekleşti.</summary>
+        DreamCompleted,
     }
 
     public sealed class SessionNotice

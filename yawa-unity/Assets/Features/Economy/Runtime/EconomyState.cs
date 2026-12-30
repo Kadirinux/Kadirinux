@@ -89,6 +89,16 @@ namespace Yawa.Economy
         public bool IsCompleted { get; set; }
     }
 
+    public sealed class DreamProgress
+    {
+        public string DreamId { get; set; } = "";
+
+        /// <summary>Ürün kimliğine göre verilen adet.</summary>
+        public Dictionary<string, int> Given { get; set; } = new Dictionary<string, int>();
+
+        public bool IsCompleted { get; set; }
+    }
+
     public sealed class Trader
     {
         public string Id { get; set; } = "";
@@ -103,6 +113,9 @@ namespace Yawa.Economy
         public Dictionary<string, int> CollectiblesBoughtThisSeason { get; set; } = new Dictionary<string, int>();
 
         public List<DailyOrder> Orders { get; set; } = new List<DailyOrder>();
+
+        /// <summary>Kasabalıların hayallerine verilenler. Sezon bitince silinmez; oyunun kalıcı amacı budur.</summary>
+        public List<DreamProgress> Dreams { get; set; } = new List<DreamProgress>();
 
         /// <summary>Bugün yan oyundan kazanılan para; günlük sınır bununla uygulanır.</summary>
         public decimal SideGameEarnedToday { get; set; }

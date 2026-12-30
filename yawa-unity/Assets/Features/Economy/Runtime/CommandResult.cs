@@ -30,6 +30,8 @@ namespace Yawa.Economy
         InvalidComment,
         CommentNotFound,
         TooManyComments,
+        DreamNotOpen,
+        DreamDoesNotNeed,
     }
 
     public readonly struct CommandResult

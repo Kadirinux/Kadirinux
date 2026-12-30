@@ -2,14 +2,14 @@
 import { $, amount, bump, buzz, calm, centerOf, esc, fly, muted, readSave, setMuted, setSoundSource, sound, wakeSound, writeSave } from './kit.js';
 import { openGame } from './runtime.js';
 import { openStudio } from './photo.js';
-import { CUSTOMERS, NEWS, TABS, arrangeFeed, chats, explore, icon, makeView, post, profile, stories } from './views.js';
-import { PAGES, STORY_TONES, nudge, story } from './pages.js';
+import { CUSTOMERS, NEWS, TABS, arrangeFeed, button, chats, explore, goal, icon, makeView, nazar, post, priceTags, profile, town } from './views.js';
+import { PAGES, nudge } from './pages.js';
 import { openLink } from './link.js';
 
-const TOAST_MS = 2400, MAX_WAITING = 3, COUNT_MS = 450, SAVE_EVERY_MS = 5000, STORY_MS = 7000, DOUBLE_TAP_MS = 320, PULL = 70;
-const NOTICE_SOUND = { SoldWithProfit: 'Coins', SoldWithLoss: 'SmallLoss', RoyaltyReceived: 'Coins', TaxPaid: 'Pencil', AidReceived: 'Goods', NewsPublished: 'Paper', SeasonEnded: 'Fanfare', FollowerGained: 'Follow', OfferReceived: 'DoorBell', OfferAccepted: 'Seal', OfferRejected: 'Reject', OfferClosed: 'Paper', CommentReceived: 'Paper', BargainListed: 'DoorBell' };
-const ACTION_SOUND = { buy: 'Goods', restock: 'Goods', gem: 'Fanfare', share: 'Stamp', cancel: 'Paper', order: 'Coins', follow: 'Follow', offer: 'Pencil', accept: 'Coins', reject: 'Paper', withdraw: 'Paper', say: 'Pencil', ask: 'Pencil', like: 'Follow' };
-let game, studio, now, view, tab = 'home', part = 'posts', feed = [], pages = [], tale = null, isLinkOpen = false, isPlaying = false, shownMoney = 0, moneyFrom = 0, moneyStart = 0, lastTalk = null, lastFrame = 0, isHeld = false, isStale = false, canSave = true, savedAt = 0, toastEnd = 0, lastTap = { id: '', at: 0 };
+const TOAST_MS = 2400, MAX_WAITING = 3, COUNT_MS = 450, SAVE_EVERY_MS = 5000, PAPER_BITS = 46, TALK_ZONE_PX = 110, DOUBLE_TAP_MS = 320, PULL = 70;
+const NOTICE_SOUND = { SoldWithProfit: 'Coins', SoldWithLoss: 'SmallLoss', RoyaltyReceived: 'Coins', TaxPaid: 'Pencil', AidReceived: 'Goods', NewsPublished: 'Paper', SeasonEnded: 'Fanfare', DreamCompleted: 'Fanfare', FollowerGained: 'Follow', OfferReceived: 'DoorBell', OfferAccepted: 'Seal', OfferRejected: 'Reject', OfferClosed: 'Paper', CommentReceived: 'Paper', BargainListed: 'DoorBell' };
+const ACTION_SOUND = { buy: 'Goods', restock: 'Goods', gem: 'Fanfare', share: 'Stamp', cancel: 'Paper', order: 'Coins', follow: 'Follow', offer: 'Pencil', accept: 'Coins', reject: 'Paper', withdraw: 'Paper', say: 'Pencil', ask: 'Pencil', like: 'Follow', give: 'Goods' };
+let game, studio, now, view, tab = 'home', part = 'posts', feed = [], pages = [], party = null, isLinkOpen = false, isPlaying = false, shownMoney = 0, moneyFrom = 0, moneyStart = 0, lastTalk = null, lastFrame = 0, isHeld = false, isStale = false, canSave = true, savedAt = 0, toastEnd = 0, lastTap = { id: '', at: 0 };
 const waiting = [], liked = new Set(), scrolls = {};
 const find = id => now.products.find(p => p.id === id), pic = id => `<img class="pic" alt="" src="${studio.thumb('good:' + id)}">`, page = () => pages.at(-1);
 
@@ -18,23 +18,23 @@ const find = id => now.products.find(p => p.id === id), pic = id => `<img class=
 function drawAll() {
   now = JSON.parse(game.Snapshot()); view = makeView({ now, studio, liked });
   if (moneyStart === 0) shownMoney = now.balance; if (now.balance !== shownMoney) { moneyFrom = shownMoney; moneyStart = performance.now(); }
-  $('money').textContent = amount(shownMoney); $('bell').innerHTML = `${icon('heart')}${now.unreadActivities ? `<u>${Math.min(99, now.unreadActivities)}</u>` : ''}`; const asks = now.unreadMessages;
+  $('money').textContent = amount(shownMoney); $('bell').innerHTML = `${icon('bell')}${now.unreadActivities ? `<u>${Math.min(99, now.unreadActivities)}</u>` : ''}`; const asks = now.unreadMessages, portrait = view.face(now.player); if ($('self').portrait !== portrait) { $('self').portrait = portrait; $('self').innerHTML = portrait; }
   for (const b of $('tabs').children) { b.toggleAttribute('aria-current', b.dataset.tab === tab); b.querySelector('u').textContent = b.dataset.tab === 'chat' && asks ? asks : ''; }
   drawTab(); for (const state of pages) drawPage(state, false); lastTalk = null;
 }
 function drawTab() {
   const root = $('view'); if (tab === 'home') { drawFeed(); return; } $('fresh').hidden = true;
-  root.className = tab; root.innerHTML = tab === 'search' ? explore(view) : tab === 'chat' ? chats(view) : profile(view, now.player, part) + '<button class="corner" data-do="settings" aria-label="Ayarlar">' + icon('gear') + '</button>'; studio.fill(root);
+  root.className = tab; root.innerHTML = tab === 'search' ? explore(view) : tab === 'chat' ? chats(view) : tab === 'town' ? town(view) : profile(view, now.player, part) + '<button class="corner" data-do="settings" aria-label="Ayarlar">' + icon('gear') + '</button>'; studio.fill(root);
 }
 /** Akış yerinde güncellenir: satılan gönderi damgalanır, yenisi düğmeyle gelir. */
 function drawFeed(isNew) {
   const root = $('view'), tail = root.querySelector('.feed');
-  if (isNew || !tail || root.className !== 'home') { feed = arrangeFeed(now); root.className = 'home'; root.innerHTML = `<nav class="stories" data-t="tutorial-news">${stories(view)}</nav><div class="feed">${feed.map(key => `<article class="post ${key[0]}" data-key="${esc(key)}">${post(view, key)}</article>`).join('')}</div><p class="end-note">Hepsini gördün. Yeni gönderi için aşağı çek.</p>`; for (const node of root.querySelectorAll('article')) node.html = post(view, node.dataset.key); studio.fill(root); }
+  if (isNew || !tail || root.className !== 'home') { feed = arrangeFeed(now); root.className = 'home'; root.innerHTML = `<nav class="line" data-t="tutorial-news">${priceTags(view)}</nav><div class="aim">${goal(view)}</div><div class="feed">${feed.map(key => `<article class="post ${key[0]}" data-key="${esc(key)}">${post(view, key)}</article>`).join('')}</div><p class="end-note">Meydanı gezdin. Yeni ilanlar için aşağı çek.</p>`; for (const node of root.querySelectorAll('article')) node.html = post(view, node.dataset.key); studio.fill(root); }
   else {
-    const row = root.querySelector('.stories'), left = row.scrollLeft; row.innerHTML = stories(view); row.scrollLeft = left;
+    const row = root.querySelector('.line'), left = row.scrollLeft; row.innerHTML = priceTags(view); row.scrollLeft = left; root.querySelector('.aim').innerHTML = goal(view);
     for (const node of tail.children) { const html = post(view, node.dataset.key); if (html === node.html) continue; if (!html) { if (node.dataset.key[0] === 'l') node.classList.add('sold'); continue; } node.html = html; const shot = node.querySelector('.shot img'); node.innerHTML = html; const next = node.querySelector('.shot img'); if (shot && next && shot.dataset.photo === next.dataset.photo) next.replaceWith(shot); studio.fill(node); }
   }
-  const fresh = now.listings.filter(l => !feed.includes('l:' + l.id)).length; $('fresh').hidden = !fresh || tab !== 'home'; $('fresh').innerHTML = `${icon('up')}${fresh} yeni gönderi`;
+  const fresh = now.listings.filter(l => !feed.includes('l:' + l.id)).length; $('fresh').hidden = !fresh || tab !== 'home'; $('fresh').innerHTML = `${icon('up')}${fresh} yeni ilan`;
 }
 function refreshFeed() { drawFeed(true); $('view').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); }
 function show(next) {
@@ -57,12 +57,15 @@ function drawPage(state, isForced) {
 }
 function back(isInstant) { const state = pages.pop(); if (!state) return; lastTalk = null; if (isInstant || calm) state.node.remove(); else { state.node.classList.add('leaving'); setTimeout(() => state.node.remove(), 190); } }
 
-// ------------------------------------------------------------ hikâyeler
+// ------------------------------------------------------------ kutlama
 
-function openStory(id) { const list = now.products.filter(p => p.kind !== 'Collection').map(p => p.id); tale = { list, index: Math.max(0, list.indexOf(id)), at: performance.now() }; $('story').hidden = false; drawStory(); }
-function drawStory() { $('story').innerHTML = story(view, tale.list, tale.index); $('story').style.background = STORY_TONES[tale.list[tale.index]] ?? '#5b4691'; tale.at = performance.now(); $('story').style.setProperty('--ms', `${STORY_MS}ms`); }
-function stepStory(by) { if (!tale) return; tale.index += by; if (tale.index < 0) tale.index = 0; if (tale.index >= tale.list.length) return closeStory(); drawStory(); }
-function closeStory() { tale = null; $('story').hidden = true; $('story').innerHTML = ''; }
+/** Hayal gerçekleşince gri yer renklenir; oyunun asıl ödülü bu andır. */
+function openParty(d) {
+  party = d; const p = find(d.boost), bits = Array.from({ length: calm ? 0 : PAPER_BITS }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--d:${(k * 53) % 90 / 100}s;--t:${k * 71 % 360}deg" class="c${k % 5}"></i>`).join('');
+  $('party').innerHTML = `<div class="bits">${bits}</div><h1>${esc(d.place)} açıldı!</h1><div class="reveal"><img alt="" src="${studio.place(d.model, false)}"><img alt="${esc(d.place)}" src="${studio.place(d.model, true)}"></div><div class="speaker">${view.face(d.person, 'mid')}<div class="balloon"><b>${esc(d.person)}</b><p>${esc(d.thanks)}</p></div></div>${p ? `<p class="gift">${esc(p.name)} toptancısı artık günde ${d.bonus} tane fazla verir.</p>` : ''}${button('Kasabaya bak', 'party', 'main wide')}`;
+  $('party').hidden = false; buzz('heavy');
+}
+function closeParty() { party = null; $('party').hidden = true; $('party').innerHTML = ''; show('town'); $('view').scrollTop = 0; }
 
 // ------------------------------------------------------------ bildirim ve etkiler
 
@@ -73,16 +76,16 @@ const isOnScreen = text => page()?.kind === 'activity' || (page()?.kind === 'cha
 function stepToast(time) { if (time < toastEnd || isLinkOpen) return; const next = waiting.shift(), node = $('toast'); if (!next) { node.className = ''; return; } node.textContent = next[0]; node.className = ''; void node.offsetWidth; node.className = next[1] ? 'show wrong' : 'show'; toastEnd = time + TOAST_MS; }
 function payIn(from) { for (let i = 0; i < 6; i++) fly('<i class="coin"></i>', from, centerOf($('purse')), { delay: i * 60, size: 26, onEnd: () => { sound('CoinTick', 1 + i * .06); bump($('purse')); } }); }
 function onNotice(n) {
-  sound(NOTICE_SOUND[n.kind] ?? 'Paper'); if (!isOnScreen(n.text)) toast(n.text); if (n.kind === 'FollowerGained') bump($('bell'));
+  sound(NOTICE_SOUND[n.kind] ?? 'Paper'); if (n.kind === 'DreamCompleted') { openParty(now.dreams.filter(d => d.done && d.person === n.person).at(-1)); return; } if (!isOnScreen(n.text)) toast(n.text); if (n.kind === 'FollowerGained') bump($('bell'));
   if (n.kind === 'SoldWithProfit') { buzz('good'); payIn({ x: $('game').clientWidth / 2, y: $('game').clientHeight * .6 }); } if (n.kind === 'SeasonEnded') buzz('heavy'); if (n.kind === 'OfferReceived') bump($('tabs').children[3]);
 }
-function heart(at) { if (calm) return; const node = document.createElement('div'); node.className = 'heart'; node.style.left = `${at.x}px`; node.style.top = `${at.y}px`; node.innerHTML = icon('heart'); $('air').append(node); setTimeout(() => node.remove(), 750); }
+function heart(at) { if (calm) return; const node = document.createElement('div'); node.className = 'heart'; node.style.left = `${at.x}px`; node.style.top = `${at.y}px`; node.innerHTML = nazar; $('air').append(node); setTimeout(() => node.remove(), 750); }
 
 function act(action, id, quantity, price, source) {
   const at = centerOf(source), owned = action === 'buy' ? now.listings.find(l => l.id === id)?.product : id, result = game.Act({ gem: 'restock', share: 'list' }[action] ?? action, id, quantity, price);
   if (result[0] === '-') { sound('Reject'); buzz('bad'); source.classList.remove('shake'); void source.offsetWidth; source.classList.add('shake'); toast(result.slice(1), true); return false; }
-  sound(ACTION_SOUND[action]); buzz('good'); if (!['follow', 'accept', 'reject', 'withdraw', 'offer'].includes(action)) toast(result.slice(1));
-  if (['buy', 'restock', 'gem'].includes(action)) for (let i = 0; i < Math.min(4, quantity); i++) fly(pic(owned), at, centerOf($('tabs').children[4]), { delay: i * 90, size: 52, onEnd: () => bump($('tabs').children[4]) });
+  sound(ACTION_SOUND[action]); buzz('good'); if (!['follow', 'accept', 'reject', 'withdraw', 'offer', 'give'].includes(action)) toast(result.slice(1));
+  if (['buy', 'restock', 'gem'].includes(action)) for (let i = 0; i < Math.min(4, quantity); i++) fly(pic(owned), at, centerOf($('self')), { delay: i * 90, size: 52, onEnd: () => bump($('self')) });
   if (['accept', 'order'].includes(action)) payIn(at); return true;
 }
 
@@ -94,6 +97,11 @@ function share(node) {
   const mine = JSON.parse(game.Snapshot()).listings.find(l => l.mine && !before.has(l.id)); if (caption && mine) { const said = game.Comment(mine.id, caption, ''); if (said[0] === '-') toast(said.slice(1), true); }
   while (pages.length) back(true); tab = 'home'; $('view').className = ''; drawAll(); $('view').scrollTop = 0; const card = $('view').querySelector(`[data-key="l:${mine?.id}"]`); if (card) { card.classList.add('fresh'); $('view').scrollTop = Math.max(0, card.offsetTop - 170); }
 }
+/** Verilen mal kasabalının eline uçar. */
+function give(node) {
+  const { id, product, count } = node.dataset, from = centerOf(node), hand = page()?.node.querySelector('.speaker .face'), to = hand ? centerOf(hand) : from; if (!act('give', `${id}:${product}`, Number(count), '', node)) return;
+  for (let i = 0; i < Math.min(5, Number(count)); i++) fly(pic(product), from, to, { delay: i * 80, size: 48, onEnd: () => sound('CoinTick', 1 + i * .08) });
+}
 function say(node) {
   const state = page(), input = $('words'), text = node.dataset.text ?? input.value, l = now.listings.find(item => item.id === state.id), others = now.comments.filter(c => c.listing === state.id && !c.mine), result = game.Comment(state.id, text, l?.mine ? others.at(-1)?.id ?? '' : '');
   if (result[0] === '-') { sound('Reject'); toast(result.slice(1), true); return; } sound('Pencil'); input.value = ''; input.blur(); drawAll();
@@ -101,8 +109,8 @@ function say(node) {
 function like(id, isOn, at) { if (isOn && liked.has(id)) { heart(at); return; } if (liked.has(id)) liked.delete(id); else { liked.add(id); sound('Follow'); buzz('light'); heart(at); } drawAll(); }
 
 const DO = {
-  tab: (id, node) => node.dataset.tab === 'plus' ? open('compose') : show({ market: 'search' }[node.dataset.tab] ?? node.dataset.tab), back: () => back(), none() {}, fresh: refreshFeed, wallet: () => show('me'), part: id => { part = id; drawTab(); }, story: openStory, unstory: closeStory, link: startLink,
-  product: id => { closeStory(); open('product', id); }, post: id => open('post', id), person: id => id === now.player ? show('me') : open('person', id), ranks: () => open('ranks'), settings: () => open('settings'), brand: () => open('brand'), talk: id => open('talk', id), compose: id => open('compose', id),
+  tab: (id, node) => node.dataset.tab === 'plus' ? open('compose') : show({ market: 'search' }[node.dataset.tab] ?? node.dataset.tab), back: () => back(), none() {}, fresh: refreshFeed, wallet: () => show('me'), part: id => { part = id; drawTab(); }, link: startLink, give: (id, node) => give(node), party: closeParty, dream: id => open('dream', id),
+  product: id => open('product', id), post: id => open('post', id), person: id => id === now.player ? show('me') : open('person', id), ranks: () => open('ranks'), settings: () => open('settings'), brand: () => open('brand'), talk: id => open('talk', id), compose: id => open('compose', id),
   activity: () => { open('activity'); game.MarkActivitiesRead(); isStale = true; }, chat: id => open('chat', id), deal: id => open('chat', now.listings.find(l => l.id === id)?.seller, { listing: id, isBidding: !now.offers.some(o => o.mine && o.listing === id) }),
   pick: id => { page().listing = id; page().quantity = 1; drawPage(page(), true); }, bid: () => { page().isBidding = true; drawPage(page(), true); }, unbid: () => { page().isBidding = false; drawPage(page(), true); }, choose: id => { Object.assign(page(), { id, price: undefined, quantity: undefined }); drawPage(page(), true); },
   ask: () => { const state = page(), result = game.Ask(state.listing, 'Son fiyatın ne olur?'); if (result[0] === '-') { sound('Reject'); toast(result.slice(1), true); } else { sound('Pencil'); drawAll(); } },
@@ -119,13 +127,12 @@ $('game').addEventListener('click', event => {
   if (step && state) { const max = Number(step.parentNode.dataset.max), value = step.dataset.step === 'max' ? max : (state.quantity ?? 1) + Number(step.dataset.step); state.quantity = Math.max(1, Math.min(max, value)); sound('Tap', 1 + state.quantity * .01); if (state.kind === 'chat') { step.parentNode.querySelector('output').textContent = state.quantity; drawPage(state, false); } else drawPage(state, true); return; }
   if (push && state) { state.price = nudge(state.price, push.dataset.nudge); $('price').value = state.price; sound('Tap'); drawPage(state, false); return; }
   const node = event.target.closest('[data-do],[data-tab]');
-  if (!node && tale && !event.target.closest('#talk')) { const box = $('story').getBoundingClientRect(); sound('Tap'); stepStory(event.clientX - box.left < box.width * .3 ? -1 : 1); return; }
   const shot = !node && event.target.closest('[data-like]'); if (shot) { const time = performance.now(), id = shot.dataset.like; if (lastTap.id === id && time - lastTap.at < DOUBLE_TAP_MS) { const b = $('game').getBoundingClientRect(); like(id, true, { x: event.clientX - b.left, y: event.clientY - b.top }); lastTap.id = ''; } else lastTap = { id, at: time }; return; }
   if (!node || node.disabled) return; const name = node.dataset.do ?? 'tab'; if (!ACTION_SOUND[name]) sound(name === 'tab' ? 'TabTap' : 'Tap'); DO[name](node.dataset.id, node); flushChanges();
 });
 $('pages').addEventListener('input', event => { const state = page(); if (!state) return; const { id, value } = event.target; if (id === 'price') state.price = value; if (id === 'bid') state.percent = Number(value); if (id === 'caption') state.caption = value; if (id === 'price' || id === 'bid') drawPage(state, false); });
 $('pages').addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.id === 'words') page().node.querySelector('.write [data-do=say]').click(); });
-addEventListener('keydown', event => { if (event.key === 'Escape') { if (tale) closeStory(); else back(); } });
+addEventListener('keydown', event => { if (event.key === 'Escape') { if (party) closeParty(); else back(); } });
 $('talk').addEventListener('click', event => { event.stopPropagation(); if (event.target.id === 'skip') game.SkipTutorial(); else game.TapTalk(); });
 addEventListener('pointerdown', () => { isHeld = true; wakeSound(); }); for (const name of ['pointerup', 'pointercancel', 'blur']) addEventListener(name, () => { isHeld = false; });
 // En üstteyken aşağı çekmek akışı yeniler.
@@ -133,13 +140,17 @@ let pullFrom = null; $('view').addEventListener('touchstart', event => { pullFro
 
 // ------------------------------------------------------------ öğretici ve döngü
 
-function setGlow(target) { for (const old of document.querySelectorAll('.glow')) if (old !== target) old.classList.remove('glow'); target?.classList.add('glow'); }
+function setGlow(target) {
+  for (const old of document.querySelectorAll('.glow')) if (old !== target) old.classList.remove('glow'); target?.classList.add('glow');
+  // Balon üstte durur; dokunulacak yer de üstteyse onu kapatmasın diye alta iner.
+  $('talk').classList.toggle('low', Boolean(target) && target.getBoundingClientRect().top - $('game').getBoundingClientRect().top < TALK_ZONE_PX);
+}
 /** Öğretici, telefon bildirimi gibi üstten gelir. Eşlikçilerin öğretici dışındaki sözleri gösterilmez. */
 function drawTalk() {
-  const raw = isLinkOpen ? '' : game.Talk(); if (raw === lastTalk) return; lastTalk = raw; const line = raw ? JSON.parse(raw) : null, node = $('talk'); node.hidden = !line?.lesson; if (node.hidden) { setGlow(null); return; }
+  const raw = isLinkOpen || party ? '' : game.Talk(); if (raw === lastTalk) return; lastTalk = raw; const line = raw ? JSON.parse(raw) : null, node = $('talk'); node.hidden = !line?.lesson; if (node.hidden) { setGlow(null); return; }
   const image = node.querySelector('img'), src = studio.face('cast:' + line.who); if (image.src !== src) image.src = src; node.querySelector('b').textContent = line.name; node.querySelector('em').innerHTML = `${esc(line.shown)}<s>${esc(line.text.slice(line.shown.length))}</s>`; node.classList.toggle('next', line.next);
   // En içteki görünen hedef ışıklanır; oyuncu sayfayı kapatırsa bir dıştakine döner.
-  const top = page()?.node; setGlow(line.targets.split(' ').map(name => name && [...document.querySelectorAll(`[data-t="${name}"]`)].find(item => item.offsetParent && (!top || top.contains(item)))).find(Boolean));
+  const top = page()?.node; setGlow(line.targets.split(' ').map(name => name && [...document.querySelectorAll(`[data-t="${name}"]`)].find(item => item.offsetParent && (!top || top.contains(item)))).find(Boolean) ?? (line.targets ? top?.querySelector('header [data-do=back]') : null));
 }
 function flushChanges() { if (game.Update(0, true, true)) drawAll(); let raw; while ((raw = game.TakeNotice())) onNotice(JSON.parse(raw)); }
 // Öğretici bitmeden kaydedilmez; yarıda bırakan oyuncu dersi baştan görür.
@@ -148,17 +159,17 @@ addEventListener('pagehide', save); document.addEventListener('visibilitychange'
 function frame(time) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (time - lastFrame) / 1000); lastFrame = time; if (document.hidden || !isPlaying) return;
   // Fiyat yazarken pazar durur; sohbette ve yorumda sürer, çünkü yanıt beklenir.
-  const state = page(), isPaused = isLinkOpen || state?.kind === 'compose' || state?.kind === 'brand' || (state?.kind === 'chat' && state.isBidding);
-  if (game.Update(dt, isPaused, isLinkOpen)) isStale = true; if (isStale && !isHeld) { isStale = false; drawAll(); } let raw; while ((raw = game.TakeNotice())) onNotice(JSON.parse(raw));
+  const state = page(), isPaused = isLinkOpen || party || state?.kind === 'compose' || state?.kind === 'brand' || (state?.kind === 'chat' && state.isBidding);
+  if (game.Update(dt, Boolean(isPaused), isLinkOpen)) isStale = true; if (isStale && !isHeld) { isStale = false; drawAll(); } let raw; while ((raw = game.TakeNotice())) onNotice(JSON.parse(raw));
   if (moneyStart && shownMoney !== now.balance) { const t = calm ? 1 : Math.min(1, (time - moneyStart) / COUNT_MS); shownMoney = t >= 1 ? now.balance : moneyFrom + (now.balance - moneyFrom) * (1 - (1 - t) ** 3); $('money').textContent = amount(t >= 1 ? shownMoney : Math.round(shownMoney)); }
-  if (tale && !calm && time - tale.at > STORY_MS) stepStory(1); if (time - savedAt > SAVE_EVERY_MS) { savedAt = time; save(); } drawTalk(); stepToast(time);
+  if (time - savedAt > SAVE_EVERY_MS) { savedAt = time; save(); } drawTalk(); stepToast(time);
 }
 
 // ------------------------------------------------------------ açılış
 
 /** Bozuk kayıt oyunu kilitlemesin: silinir ve sayfa temiz açılır. */
 function resume(saved) { try { return game.Resume(saved, calm); } catch (error) { console.warn('Kayıt açılamadı', error); canSave = false; writeSave(''); location.reload(); throw error; } }
-function begin() { $('join').hidden = true; isPlaying = true; drawAll(); $('tabs').lastElementChild.querySelector('svg').outerHTML = view.face(now.player); moneyStart = 1; lastFrame = performance.now(); }
+function begin() { $('join').hidden = true; isPlaying = true; drawAll(); moneyStart = 1; lastFrame = performance.now(); }
 function drawJoin(params) {
   let face = 0; const faces = Array.from({ length: game.PlayerFaceCount() }, (_, k) => studio.face('me:' + k)), node = $('join'); node.hidden = false;
   node.innerHTML = `<b class="logo">yawa</b><img class="face giant" alt="" src="${faces[0]}"><div class="faces">${faces.map((src, k) => `<button aria-label="${k + 1}. yüz"${k ? '' : ' aria-current="true"'}><img class="face mid" alt="" src="${src}"></button>`).join('')}</div><form><input id="nick" maxlength="20" autocomplete="off" placeholder="Adın ne olsun?" aria-label="Adın"><p class="handle">&nbsp;</p><button class="btn main wide">Hesabı aç</button></form>`;
@@ -169,10 +180,10 @@ function drawJoin(params) {
 const seedOf = params => Number(params.get('seed')) || Math.floor(Math.random() * 1e9) + 1;
 async function boot() {
   const bar = value => { $('bar').style.width = `${value * 100}%`; }, params = new URLSearchParams(location.search);
-  $('tabs').innerHTML = TABS.map(([id, name, lesson]) => `<button data-tab="${id}" data-t="tutorial-tab-${lesson}" aria-label="${name}">${icon(id === 'me' ? 'grid' : id)}<span>${name}</span><u></u></button>`).join('');
+  $('tabs').innerHTML = TABS.map(([id, name, lesson, sign]) => `<button data-tab="${id}" data-t="tutorial-tab-${lesson}" aria-label="${name}">${icon(sign)}<span>${name}</span><u></u></button>`).join('');
   game = await openGame(bar); await document.fonts.ready; studio = openStudio(name => game.Model(name)); const names = game.SoundNames().split(' '); setSoundSource(name => new Float32Array(game.Sound(names.indexOf(name)).slice().buffer)); bar(1);
   // Adreste tohum varsa sınama yapılıyordur; oyuncunun kaydı açılmaz.
   canSave = !params.has('seed'); const saved = canSave ? readSave() : null; if (saved && resume(saved)) begin(); else drawJoin(params);
-  $('boot').remove(); requestAnimationFrame(frame); if (window.yawaShot) window.yawa = { skip(hours) { for (let i = 0; i < hours; i++) game.Update(10, false, true); drawAll(); }, game, show, open, back, openStory, closeStory, startLink, refreshFeed, get now() { return now; }, get page() { return page(); } };
+  $('boot').remove(); requestAnimationFrame(frame); if (window.yawaShot) window.yawa = { studio, skip(hours) { for (let i = 0; i < hours; i++) game.Update(10, false, true); drawAll(); }, game, show, open, back, openParty, closeParty, startLink, refreshFeed, get now() { return now; }, get page() { return page(); } };
 }
 boot().catch(error => { console.error(error); $('boot').innerHTML = '<p>Oyun açılamadı. İnternetini kontrol edip sayfayı yenile.</p>'; });

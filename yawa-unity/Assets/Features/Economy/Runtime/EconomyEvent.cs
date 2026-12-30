@@ -35,6 +35,9 @@ namespace Yawa.Economy
         /// <summary>TraderId'nin ilanına yorum ya da yorumuna yanıt geldi.</summary>
         CommentReceived,
         SideGameRewarded,
+
+        /// <summary>TraderId bir kasabalının hayalini tamamladı; SubjectId hayalin kimliğidir.</summary>
+        DreamCompleted,
     }
 
     /// <summary>Arayüzün animasyon ve diyalog için dinlediği olay.</summary>

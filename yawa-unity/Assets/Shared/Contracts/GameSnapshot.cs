@@ -20,7 +20,8 @@ namespace Yawa.Shared.Contracts
             IReadOnlyList<NewsView> news,
             IReadOnlyList<OfferView> offers,
             IReadOnlyList<CommentView> comments,
-            SideGameView sideGame)
+            SideGameView sideGame,
+            IReadOnlyList<DreamView>? dreams = null)
         {
             PlayerName = playerName;
             Balance = balance;
@@ -36,9 +37,13 @@ namespace Yawa.Shared.Contracts
             Offers = offers;
             Comments = comments;
             SideGame = sideGame;
+            Dreams = dreams ?? System.Array.Empty<DreamView>();
         }
 
         public string PlayerName { get; }
+
+        /// <summary>Kasabalıların hayalleri, açılma sırasıyla.</summary>
+        public IReadOnlyList<DreamView> Dreams { get; }
 
         public decimal Balance { get; }
 

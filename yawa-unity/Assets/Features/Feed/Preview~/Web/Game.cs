@@ -149,6 +149,7 @@ public static partial class Game
             "accept" => session.AnswerOfferAsync(id, true),
             "reject" => session.AnswerOfferAsync(id, false),
             "withdraw" => session.WithdrawOfferAsync(id),
+            "give" => session.ContributeAsync(id.Split(':')[0], id.Split(':')[^1], quantity),
             _ => throw new ArgumentException($"Bilinmeyen işlem: {action}", nameof(action)),
         };
         if (!task.Result.IsSuccess)
@@ -179,6 +180,9 @@ public static partial class Game
                 break;
             case "order":
                 companions.Raise(CompanionEvent.OrderCompleted);
+                break;
+            case "give":
+                tutorial.Notify(TutorialTrigger.GoodsGiven);
                 break;
             case "follow" when !wasFollowed:
                 companions.Raise(CompanionEvent.FollowedSomeone);
@@ -403,6 +407,7 @@ public static partial class Game
                 json.WriteNumber("reward", order.Reward);
                 json.WriteBoolean("done", order.IsCompleted);
             });
+            WriteDreams(json, now);
             WriteList(json, "news", now.News, news =>
             {
                 json.WriteString("text", news.Headline);
@@ -411,6 +416,30 @@ public static partial class Game
             });
         });
     }
+
+    private static void WriteDreams(Utf8JsonWriter json, GameSnapshot now) => WriteList(json, "dreams", now.Dreams, dream =>
+    {
+        TownStory story = TownStory.Get(dream.Id);
+        json.WriteString("id", dream.Id);
+        json.WriteString("person", dream.PersonName);
+        json.WriteString("place", dream.PlaceName);
+        json.WriteString("model", story.PlaceId);
+        json.WriteString("wish", story.Wish);
+        json.WriteString("thanks", story.Thanks);
+        json.WriteString("boost", dream.BoostedProductId);
+        json.WriteNumber("bonus", dream.QuotaBonus);
+        json.WriteNumber("progress", dream.Progress);
+        json.WriteBoolean("open", dream.IsOpen);
+        json.WriteBoolean("done", dream.IsCompleted);
+        WriteNeeds(json, dream);
+    });
+
+    private static void WriteNeeds(Utf8JsonWriter json, DreamView dream) => WriteList(json, "needs", dream.Needs, need =>
+    {
+        json.WriteString("product", need.ProductId);
+        json.WriteNumber("needed", need.Needed);
+        json.WriteNumber("given", need.Given);
+    });
 
     private static void WriteSeason(Utf8JsonWriter json, GameSnapshot now)
     {

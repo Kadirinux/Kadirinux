@@ -74,6 +74,7 @@ namespace Yawa.Economy
                 quota = Math.Max(1, (int)(quota * Config.ScarcityQuotaRatio));
             }
 
+            quota += GetDreamQuotaBonus(trader, product);
             trader.QuotaUsedToday.TryGetValue(product.Id, out int usedQuantity);
             return Math.Max(0, quota - usedQuantity);
         }

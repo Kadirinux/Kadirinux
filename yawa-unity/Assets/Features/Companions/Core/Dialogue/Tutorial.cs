@@ -5,7 +5,7 @@ using Yawa.Shared.Contracts;
 namespace Yawa.Companions.Core
 {
     /// <summary>Bir öğretici adımını bitiren oyuncu davranışı.</summary>
-    public enum TutorialTrigger { Tap, SellSheetOpened, ListingCreated, MarketOpened, ItemPurchased, ItemSold }
+    public enum TutorialTrigger { Tap, SellSheetOpened, ListingCreated, MarketOpened, ItemPurchased, ItemSold, GoodsGiven }
 
     public sealed class TutorialStep
     {

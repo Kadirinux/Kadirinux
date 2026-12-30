@@ -34,6 +34,9 @@ namespace Yawa.Feedback.Core
                 case SessionNoticeKind.SeasonEnded:
                     scene.Title = "Yeni sezon!";
                     return FeedbackCue.SeasonEnded;
+                case SessionNoticeKind.DreamCompleted:
+                    scene.Title = "Hayal gerçek oldu!";
+                    return FeedbackCue.SeasonEnded;
                 case SessionNoticeKind.FollowerGained:
                     scene.Title = notice.PersonName;
                     return FeedbackCue.FollowerGained;

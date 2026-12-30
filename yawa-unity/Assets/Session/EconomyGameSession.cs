@@ -205,6 +205,10 @@ namespace Yawa.Session
         public Task<ActionResult> CommentAsync(string listingId, string text, string? replyToId = null) =>
             Complete(Engine.AddComment(SinglePlayerWorld.PLAYER_ID, listingId, text, replyToId), () => "Yorumun yazıldı.");
 
+        public Task<ActionResult> ContributeAsync(string dreamId, string productId, int quantity) => Complete(
+            Engine.ContributeToDream(SinglePlayerWorld.PLAYER_ID, dreamId, productId, quantity),
+            () => $"{quantity} {GetProductName(productId)} verdin.");
+
         public Task<ActionResult> FinishSideGameAsync(IReadOnlyList<IReadOnlyList<int>> moves)
         {
             LinkGame? game = LinkGame.Replay(Engine.GetSideGameSeed(world.Player), moves);
