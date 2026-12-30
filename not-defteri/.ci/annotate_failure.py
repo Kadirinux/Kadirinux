@@ -44,5 +44,18 @@ def main(log_path: str) -> None:
     annotate("Lint", lint)
 
 
+def annotate_device(instrument_path: str, crash_path: str) -> None:
+    with open(instrument_path, encoding="utf-8", errors="replace") as log:
+        output = [line.rstrip() for line in log]
+    # Yığın izinin yalnızca ileti ve uygulamaya ait satırları işe yarar.
+    useful = [line for line in output if re.search(r"INSTRUMENTATION_STATUS: (stack|test)=|notdefteri|Exception|Error|^Caused|FAILURES", line)]
+    annotate("Emulator", list(dict.fromkeys(useful)))
+    with open(crash_path, encoding="utf-8", errors="replace") as log:
+        annotate("Cokme", [line.rstrip()[31:] for line in log][:80])
+
+
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if sys.argv[1] == "--device":
+        annotate_device(sys.argv[2], sys.argv[3])
+    else:
+        main(sys.argv[1])

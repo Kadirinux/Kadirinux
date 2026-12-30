@@ -10,3 +10,7 @@ local.properties
 *.keystore
 build.log
 permissions.txt
+
+/screenshots/
+/instrument.log
+/crash.log
