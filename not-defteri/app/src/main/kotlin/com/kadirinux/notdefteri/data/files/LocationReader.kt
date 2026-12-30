@@ -2,6 +2,7 @@ package com.kadirinux.notdefteri.data.files
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.location.Location
 import android.location.LocationManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
@@ -26,7 +27,7 @@ class LocationReader @Inject constructor(@param:ApplicationContext private val c
         for (name in provider.reversed()) {
             val location = try {
                 withTimeoutOrNull(TIMEOUT_MS) {
-                    suspendCancellableCoroutine { continuation ->
+                    suspendCancellableCoroutine<Location?> { continuation ->
                         val signal = android.os.CancellationSignal()
                         continuation.invokeOnCancellation { signal.cancel() }
                         LocationManagerCompat.getCurrentLocation(
