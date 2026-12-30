@@ -462,6 +462,7 @@ public static partial class Game
         json.WriteString("id", product.Id);
         json.WriteString("name", product.Name);
         json.WriteString("kind", product.Kind.ToString());
+        json.WriteNumber("tier", (int)ItemTiers.Get(product.Id, product.Kind));
         json.WriteNumber("price", product.CurrentPrice);
         json.WriteNumber("change", product.ChangeRatio);
         json.WriteNumber("supply", product.MarketSupply);

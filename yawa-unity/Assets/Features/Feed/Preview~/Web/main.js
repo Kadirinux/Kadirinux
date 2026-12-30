@@ -2,7 +2,7 @@
 import { $, amount, bump, buzz, calm, centerOf, esc, fly, muted, readSave, setMuted, setSoundSource, sound, wakeSound, writeSave } from './kit.js';
 import { openGame } from './runtime.js';
 import { openStudio } from './photo.js';
-import { CUSTOMERS, NEWS, TABS, arrangeFeed, button, chats, explore, goal, icon, makeView, nazar, post, priceTags, profile, town } from './views.js';
+import { CUSTOMERS, NEWS, TABS, arrangeFeed, button, chats, explore, goal, icon, giftText, makeView, nazar, post, priceTags, profile, tabArt, town } from './views.js';
 import { PAGES, nudge } from './pages.js';
 import { openLink } from './link.js';
 
@@ -24,7 +24,7 @@ function drawAll() {
 }
 function drawTab() {
   const root = $('view'); if (tab === 'home') { drawFeed(); return; } $('fresh').hidden = true;
-  root.className = tab; root.innerHTML = tab === 'search' ? explore(view) : tab === 'chat' ? chats(view) : tab === 'town' ? town(view) : profile(view, now.player, part) + '<button class="corner" data-do="settings" aria-label="Ayarlar">' + icon('gear') + '</button>'; studio.fill(root);
+  root.className = tab; root.innerHTML = tab === 'search' ? explore(view) : tab === 'chat' ? chats(view) : tab === 'town' ? town(view) : profile(view, now.player, part) + `<button class="btn wide" data-do="settings" style="margin-top:22px">Ayarlar</button>`; studio.fill(root);
 }
 /** Akış yerinde güncellenir: satılan gönderi damgalanır, yenisi düğmeyle gelir. */
 function drawFeed(isNew) {
@@ -61,8 +61,8 @@ function back(isInstant) { const state = pages.pop(); if (!state) return; lastTa
 
 /** Hayal gerçekleşince gri yer renklenir; oyunun asıl ödülü bu andır. */
 function openParty(d) {
-  party = d; const p = find(d.boost), bits = Array.from({ length: calm ? 0 : PAPER_BITS }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--d:${(k * 53) % 90 / 100}s;--t:${k * 71 % 360}deg" class="c${k % 5}"></i>`).join('');
-  $('party').innerHTML = `<div class="bits">${bits}</div><h1>${esc(d.place)} açıldı!</h1><div class="reveal"><img alt="" src="${studio.place(d.model, false)}"><img alt="${esc(d.place)}" src="${studio.place(d.model, true)}"></div><div class="speaker">${view.face(d.person, 'mid')}<div class="balloon"><b>${esc(d.person)}</b><p>${esc(d.thanks)}</p></div></div>${p ? `<p class="gift">${esc(p.name)} toptancısı artık günde ${d.bonus} tane fazla verir.</p>` : ''}${button('Kasabaya bak', 'party', 'main wide')}`;
+  party = d; const bits = Array.from({ length: calm ? 0 : PAPER_BITS }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--d:${(k * 53) % 90 / 100}s;--t:${k * 71 % 360}deg" class="c${k % 5}"></i>`).join('');
+  $('party').innerHTML = `<i class="rays"></i><h1>${esc(d.place)} açıldı!</h1><div class="reveal"><img alt="" src="${studio.place(d.model, false)}"><img alt="${esc(d.place)}" src="${studio.place(d.model, true)}"></div><div class="speaker">${view.face(d.person, 'mid')}<div class="balloon"><b>${esc(d.person)}</b><p>${esc(d.thanks)}</p></div></div><p class="gift">${giftText(view, d)}</p>${button('Kasabaya bak', 'party', 'main wide')}<div class="bits">${bits}</div>`;
   $('party').hidden = false; buzz('heavy');
 }
 function closeParty() { party = null; $('party').hidden = true; $('party').innerHTML = ''; show('town'); $('view').scrollTop = 0; }
@@ -141,6 +141,8 @@ let pullFrom = null; $('view').addEventListener('touchstart', event => { pullFro
 // ------------------------------------------------------------ öğretici ve döngü
 
 function setGlow(target) {
+  // Dokunulacak yer listenin altında kalmışsa ortaya gelir; oyuncu aramak zorunda kalmaz.
+  if (target && !target.classList.contains('glow')) { const box = target.getBoundingClientRect(), frame = $('game').getBoundingClientRect(); if (box.top < frame.top || box.bottom > frame.bottom - $('tabs').offsetHeight && !target.closest('#tabs,.page')) target.scrollIntoView({ block: 'center' }); }
   for (const old of document.querySelectorAll('.glow')) if (old !== target) old.classList.remove('glow'); target?.classList.add('glow');
   // Balon üstte durur; dokunulacak yer de üstteyse onu kapatmasın diye alta iner.
   $('talk').classList.toggle('low', Boolean(target) && target.getBoundingClientRect().top - $('game').getBoundingClientRect().top < TALK_ZONE_PX);
@@ -180,7 +182,7 @@ function drawJoin(params) {
 const seedOf = params => Number(params.get('seed')) || Math.floor(Math.random() * 1e9) + 1;
 async function boot() {
   const bar = value => { $('bar').style.width = `${value * 100}%`; }, params = new URLSearchParams(location.search);
-  $('tabs').innerHTML = TABS.map(([id, name, lesson, sign]) => `<button data-tab="${id}" data-t="tutorial-tab-${lesson}" aria-label="${name}">${icon(sign)}<span>${name}</span><u></u></button>`).join('');
+  $('tabs').innerHTML = TABS.map(([id, name, lesson, sign]) => `<button data-tab="${id}" data-t="tutorial-tab-${lesson}" aria-label="${name}">${tabArt(sign)}<span>${name}</span><u></u></button>`).join('');
   game = await openGame(bar); await document.fonts.ready; studio = openStudio(name => game.Model(name)); const names = game.SoundNames().split(' '); setSoundSource(name => new Float32Array(game.Sound(names.indexOf(name)).slice().buffer)); bar(1);
   // Adreste tohum varsa sınama yapılıyordur; oyuncunun kaydı açılmaz.
   canSave = !params.has('seed'); const saved = canSave ? readSave() : null; if (saved && resume(saved)) begin(); else drawJoin(params);
