@@ -40,6 +40,19 @@ namespace Yawa.Shared.Text
                 : $"{remaining.Hours} saat";
         }
 
+        /// <summary>Oyun gününün gerçek gün sanılmaması için birimi hep yazar.</summary>
+        public static string GameCountdown(TimeSpan remaining)
+        {
+            if (remaining <= TimeSpan.Zero)
+            {
+                return "Sezon bitti";
+            }
+
+            return remaining.TotalDays >= 1d
+                ? $"{(int)remaining.TotalDays} oyun günü"
+                : $"{Math.Max(1, (int)remaining.TotalHours)} oyun saati";
+        }
+
         /// <summary>
         /// Oyuncunun yazdığı fiyatı okur. Virgül ondalık ayırıcıdır; nokta yalnızca doğru
         /// yerdeyse binlik sayılır, çünkü "12.5" sessizce 125 olursa oyuncu para kaybeder.

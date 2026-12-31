@@ -66,8 +66,9 @@ export function openStudio(model) {
     const shade = pen.createRadialGradient(PHOTO / 2, PHOTO / 2, PHOTO * .35, PHOTO / 2, PHOTO / 2, PHOTO * .75); shade.addColorStop(0, 'rgba(30,15,5,0)'); shade.addColorStop(1, 'rgba(30,15,5,.28)'); pen.fillStyle = shade; pen.fillRect(0, 0, PHOTO, PHOTO); return canvas.toDataURL('image/jpeg', .86);
   }
   function drawFace(name) {
-    const scene = new THREE.Scene(), isCast = name.startsWith('cast:'), camera = new THREE.PerspectiveCamera(isCast ? 19 : 17, 1, .1, 30); light(scene, '#fff3dd', 2.7, '#eef5ff', 3); scene.add(solid(name, 0, 0, 0, .22));
-    camera.position.set(0, isCast ? 1.4 : 1.32, 4.6); camera.lookAt(0, isCast ? 1.22 : 1.2, 0); canvas.width = canvas.height = FACE; pen.fillStyle = FACE_TONES[hashOf(name) % FACE_TONES.length]; pen.fillRect(0, 0, FACE, FACE); pen.drawImage(shoot(scene, camera, FACE), 0, 0); dispose(scene); return canvas.toDataURL('image/jpeg', .9);
+    const scene = new THREE.Scene(), isCast = name.startsWith('cast:'), isFolk = name.startsWith('folk:'), // Şapkalar kadraja sığsın.
+      camera = new THREE.PerspectiveCamera(isCast ? 19 : isFolk ? 19.5 : 17, 1, .1, 30); light(scene, '#fff3dd', 2.7, '#eef5ff', 3); scene.add(solid(name, 0, 0, 0, .22));
+    camera.position.set(0, isCast ? 1.4 : 1.32, 4.6); camera.lookAt(0, isCast ? 1.22 : isFolk ? 1.27 : 1.2, 0); canvas.width = canvas.height = FACE; pen.fillStyle = FACE_TONES[hashOf(name) % FACE_TONES.length]; pen.fillRect(0, 0, FACE, FACE); pen.drawImage(shoot(scene, camera, FACE), 0, 0); dispose(scene); return canvas.toDataURL('image/jpeg', .9);
   }
   function drawThumb(name) {
     const scene = new THREE.Scene(), m = solid(name), camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 60); light(scene, '#fff0d4', 3, '#eef5ff', 3); scene.add(m);

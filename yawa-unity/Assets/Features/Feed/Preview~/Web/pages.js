@@ -37,7 +37,7 @@ export const PAGES = {
   activity: { title: () => 'Bildirimler', body: (state, v) => activities(v) },
   chat: {
     isForm: true, isBottom: true,
-    title: (state, v) => `<button class="who-title" data-do="person"${attr('id', state.id)}>${v.face(state.id)}<span>${esc(state.id)}<small>çevrimiçi</small></span></button>`,
+    title: (state, v) => `<button class="who-title" data-do="person"${attr('id', state.id)}>${v.face(state.id)}<span>${esc(state.id)}<small>${esc(v.now.traders.find(t => t.name === state.id)?.mood ?? '')}</small></span></button>`,
     body: (state, v) => thread(v, state.id),
     foot(state, v) {
       const list = v.now.listings.filter(l => l.seller === state.id && !l.mine), l = list.find(item => item.id === state.listing) ?? list[0]; if (!l) return `<p class="hint">${esc(state.id)} şu an bir şey satmıyor.</p>`; state.listing = l.id; const p = v.find(l.product), isAsked = v.now.offers.some(o => o.mine && o.listing === l.id);

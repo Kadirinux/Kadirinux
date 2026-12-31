@@ -16,23 +16,23 @@ const TAB_ART = {
 const tabArt = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ART[name].map(([color, path], k) => `<path d="${path}" fill="${color}" stroke="#3a2010" stroke-width="${name === 'plus' ? 0 : name === 'chat' && k === 2 ? 2.600 : 1.300}" stroke-linejoin="round" stroke-linecap="round"/>`).join('')}</svg>`;
 export { tabArt };
 /** Beğeninin yerini nazar boncuğu tutar: beğenen "maşallah" der. */
-export const nazar = '<svg class="nazar" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.500"/><circle cx="12" cy="12" r="6.600"/><circle cx="12" cy="12" r="4.200"/><circle cx="12" cy="12" r="1.900"/></svg>';
+export const nazar = '<span class="nazar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><circle cx="12" cy="12" r="6.900"/><circle cx="12" cy="12" r="4.400"/><circle cx="12" cy="12" r="2"/><path d="M7 1l1.300 3.700L12 6 8.300 7.300 7 11 5.700 7.300 2 6l3.700-1.300z"/></svg></span>';
 export const TABS = [['home', 'Meydan', 'shop', 'stall'], ['search', 'Pazar', 'market', 'tag'], ['plus', 'Sat', 'storage', 'plus'], ['chat', 'Sohbet', 'chat', 'chat'], ['town', 'Kasaba', 'season', 'home']];
 export const NEWS = 'Çarşı Haber', SEAL = '<i class="seal" title="Marka sahibi">★</i>';
-/** Sipariş veren müşteriler ve yüzleri (C# tarafındaki oyuncu yüzlerinin sırası). Adlar bilerek uzun: kısa adlar oyunculara kalır. */
-export const CUSTOMERS = new Map([['Nermin Teyze', 4], ['Halil Usta', 5], ['Öğretmen Selin', 1], ['Muhtar Rıza', 3], ['Eczacı Ece', 1], ['Kaptan Cemal', 5]]);
 const NEW_RATIO = .98, DEAR_RATIO = 1.08;
 export const attr = (name, value) => ` data-${name}="${esc(value)}"`;
 export const button = (label, action, tone = '', extra = '') => `<button class="btn ${tone}" data-do="${action}"${extra}>${label}</button>`;
-export const ago = hours => hours < 1 ? 'şimdi' : hours < 24 ? `${hours} sa` : `${Math.floor(hours / 24)} g`;
+/** Saatler oyun saatidir; "3 sa" gerçek süre sanılır, o yüzden kabaca söylenir. */
+export const ago = hours => hours < 1 ? 'yeni' : hours < 24 ? 'bugün' : hours < 48 ? 'dün' : `${Math.floor(hours / 24)} gün önce`;
 export const trend = p => { const percent = Math.round(p.change * 100); return percent ? `<span class="chg ${percent > 0 ? 'good' : 'bad'}">${icon(percent > 0 ? 'up' : 'down')}%${Math.abs(percent)}</span>` : '<span class="chg">sakin</span>'; };
 
 /** Ekranların ortak bağlamı: veri, resimler ve arama. */
-export function makeView({ now, studio, liked }) {
-  const find = id => now.products.find(p => p.id === id), me = now.traders.find(t => t.me);
+export function makeView({ now, studio, liked, counts, dayMinutes }) {
+  const find = id => now.products.find(p => p.id === id), me = now.traders.find(t => t.me), traders = new Set(now.traders.map(t => t.name)); // Tüccar olmayan herkes kasabalıdır.
+ 
   // Atölyesi olan ürün oyuncunun kendi markasıdır.
   const hasBrand = person => person === now.player && now.products.some(p => p.kind === 'Brand' && p.sourceLeft >= 0);
-  const face = (person, size = '') => `<img class="face ${size}" alt="" src="${studio.face(person === now.player ? 'me:' + now.face : person === NEWS ? 'cast:telas' : person === 'Tombik' ? 'cast:tombik' : CUSTOMERS.has(person) ? 'me:' + CUSTOMERS.get(person) : 'face:' + person)}">`;
+  const face = (person, size = '') => `<img class="face ${size}" alt="" src="${studio.face(person === now.player ? 'me:' + now.face : person === NEWS ? 'cast:telas' : person === 'Tombik' ? 'cast:tombik' : traders.has(person) ? 'face:' + person : 'folk:' + person)}">`;
   const named = person => `<b>${person === now.player ? esc(now.player) : esc(person)}</b>${person === NEWS || hasBrand(person) ? SEAL : ''}`;
   const photo = l => studio.img(studio.keyOf(l.product, l.mine ? 'me' : l.seller, l.quantity, l.id), esc(find(l.product)?.name ?? ''));
   const thumb = id => `<img class="pic" alt="" src="${studio.thumb('good:' + id)}">`;
@@ -41,7 +41,7 @@ export function makeView({ now, studio, liked }) {
   // Açık hayallerden bu malı bekleyen: gönderide ve pazarda işaretlenir.
   const wantedBy = id => now.dreams.find(d => d.open && d.needs.some(n => n.product === id && n.given < n.needed));
   const mood = l => { const p = find(l.product); if (!p) return ''; const gap = Math.round((l.price / p.price - 1) * 100); return l.price <= p.price * NEW_RATIO ? `<small class="good">Piyasadan %${-gap} ucuz</small>` : l.price >= p.price * DEAR_RATIO ? `<small class="bad">Piyasadan %${gap} pahalı</small>` : '<small>Piyasa fiyatında</small>'; };
-  return { now, find, me, face, named, photo, thumb, slot, wantedBy, mood, studio, liked };
+  return { now, find, me, face, named, photo, thumb, slot, wantedBy, mood, studio, liked, counts, dayMinutes };
 }
 
 // ------------------------------------------------------------ akış
@@ -72,7 +72,7 @@ export function goal(v) {
 export function post(v, key) {
   const kind = key[0], id = key.slice(2), { now } = v;
   if (kind === 'n') { const news = now.news.find(n => n.text === id); return !news ? '' : `<header>${v.face(NEWS)}<p>${v.named(NEWS)}<small>Son dakika</small></p></header><p class="headline">${news.trend ? `<i class="${news.trend > 0 ? 'good' : 'bad'}">${icon(news.trend > 0 ? 'up' : 'down')}</i>` : ''}${esc(news.text)}</p>${v.find(news.product) ? `<div class="acts">${button(`${esc(v.find(news.product).name)} fiyatına bak`, 'product', 'blue', attr('id', news.product))}</div>` : ''}`; }
-  if (kind === 'o') { const o = now.orders.find(item => item.id === id), p = o && v.find(o.product); if (!p) return ''; const who = [...CUSTOMERS.keys()][[...o.product].reduce((sum, c) => sum + c.charCodeAt(0), o.quantity) % CUSTOMERS.size], has = p.owned >= o.quantity;
+  if (kind === 'o') { const o = now.orders.find(item => item.id === id), p = o && v.find(o.product); if (!p) return ''; const who = o.customer, has = p.owned >= o.quantity;
     return `<header>${v.face(who)}<p><b>${who}</b><small>Bugün için arıyor</small></p></header><div class="wanted">${v.slot(p.id)}<p><b>${o.quantity} ${esc(p.name)} arıyorum</b><span>Hepsine ${money(o.reward)} veririm.</span><small>${o.done ? 'Teşekkürler, elime ulaştı!' : `Sende ${p.owned} tane var`}</small></p></div>${o.done ? '' : `<div class="acts">${has ? button(`Bende var, gönder ${coins(o.reward)}`, 'order', 'main wide', attr('id', o.id)) : button(`${esc(p.name)} bul`, 'product', 'blue', attr('id', p.id))}</div>`}`; }
   if (kind === 't') { const d = now.dreams.find(item => item.id === id); return !d ? '' : `<div class="shot wide"><img class="photo in" alt="${esc(d.place)}" src="${v.studio.place(d.model, true)}"></div><div class="speaker">${v.face(d.person, 'mid')}<div class="balloon"><b>${esc(d.person)}</b><p>${esc(d.thanks)}</p></div></div>`; }
   if (kind === 's') { const list = now.traders.filter(t => !t.me && !t.followed); return !list.length ? '' : `<h3>Tanıyor olabilirsin</h3><div class="strip">${list.map(t => `<div class="who"><button data-do="person"${attr('id', t.name)}>${v.face(t.name, 'big')}<b>${esc(t.name)}</b></button><small>${amount(t.assets)} varlık</small>${button('Takip et', 'follow', 'blue slim', attr('id', t.id))}</div>`).join('')}</div>`; }
@@ -82,7 +82,14 @@ export function post(v, key) {
     <div class="speaker"><button data-do="person"${attr('id', seller)} aria-label="${esc(seller)}">${v.face(seller, 'mid')}</button><div class="balloon"><header><button data-do="person"${attr('id', seller)}>${v.named(seller)} <small>${ago(l.age)}</small></button>${!l.mine && trader && !trader.followed ? `<button class="link" data-do="follow"${attr('id', trader.id)}>Takip et</button>` : ''}</header><p>${esc(own ? own.text : l.words)}</p>${v.mood(l)}</div></div>
     ${dream ? `<button class="needed" data-do="dream"${attr('id', dream.id)}>${icon('home')}${esc(dream.place)} için lazım${icon('next', 'go')}</button>` : ''}
     ${last ? `<button class="last" data-do="talk"${attr('id', l.id)}><b>${last.mine ? esc(now.player) : esc(last.author)}</b> ${esc(last.text)}</button>` : ''}
-    <div class="acts"><button class="act${isLiked ? ' on' : ''}" data-do="like"${attr('id', l.id)} aria-label="Maşallah de">${nazar}<b>${likes || ''}</b></button><button class="act" data-do="talk"${attr('id', l.id)} aria-label="Yorumlar">${icon('chat')}<b>${others.length || ''}</b></button><span class="grow"></span>${l.mine ? button('Kaldır', 'cancel', 'plain slim', attr('id', l.id)) : `${button('Pazarlık', 'deal', 'plain slim', attr('id', l.id))}${l.price > now.balance ? button('Paran az', 'none', '', ' disabled') : button('Al', 'buy', 'main', attr('id', l.id))}`}</div>`;
+    <div class="acts"><button class="act${isLiked ? ' on' : ''}" data-do="like"${attr('id', l.id)} aria-pressed="${isLiked}" aria-label="Maşallah de">${nazar}<b>${likes || ''}</b></button><button class="act" data-do="talk"${attr('id', l.id)} aria-label="Yorumlar">${icon('chat')}<b>${others.length || ''}</b></button><span class="grow"></span>${l.mine ? button('Kaldır', 'cancel', 'plain slim', attr('id', l.id)) : button('Pazarlık', 'deal', 'plain slim', attr('id', l.id))}</div>${l.mine ? '' : buyRow(v, l)}`;
+}
+
+/** İlandan kaç tane alınacağı ve toplamı. Tek mal varsa sayaç çizilmez. */
+function buyRow(v, l) {
+  const most = Math.min(l.quantity, Math.floor(v.now.balance / l.price)); if (!most) return `<div class="buy">${button('Paran yetmiyor', 'none', 'wide', ' disabled')}</div>`;
+  const count = Math.max(1, Math.min(most, v.counts.get(l.id) ?? 1)), total = Math.round(l.price * count * 100) / 100;
+  return `<div class="buy"${attr('listing', l.id)}>${most > 1 ? `<div class="stepper" data-max="${most}"><button data-step="-1" aria-label="Azalt">−</button><output>${count}</output><button data-step="1" aria-label="Artır">+</button></div>` : ''}${button(`${count > 1 ? `${count} tane al` : 'Al'} ${coins(total)}`, 'buy', 'main', `${attr('id', l.id)}${attr('count', count)}`)}</div>`;
 }
 
 // ------------------------------------------------------------ pazar
@@ -139,7 +146,7 @@ export function profile(v, person, part) {
   const parts = [['posts', 'stall', 'Tezgâh'], ['stock', 'box', 'Depo'], ['gems', 'gem', 'Koleksiyon']], isReady = now.balance >= now.brandNeed;
   const stock = now.inventory.length ? now.inventory.map(item => { const p = v.find(item.id), gain = p.price - item.cost; return `<div class="row">${v.slot(p.id)}<p><b>${item.quantity} ${esc(p.name)}</b><small>${item.cost ? `Alışın ${amount(item.cost)}, piyasa <span class="${gain >= 0 ? 'good' : 'bad'}">${amount(p.price)}</span>` : `Piyasa ${amount(p.price)}`}</small></p>${button('Sat', 'compose', 'sell slim', attr('id', p.id))}</div>`; }).join('') : `<div class="empty"><p>Depon boş.</p>${button('Pazardan mal al', 'tab', 'main', ' data-tab="market"')}</div>`;
   const gems = `<p class="hint">${now.showcase ? 'Vitrin açık. Aldığın parça sezonlar boyu sende kalır.' : 'Sezonun son günlerinde satışa çıkar. Aldığın parça sezonlar boyu kalır.'}</p><div class="gems">${now.products.filter(p => p.kind === 'Collection').map(p => `<div class="${p.owned ? 'owned' : ''}">${v.slot(p.id)}<b>${esc(p.name)}</b>${p.owned ? '<small class="good">Senin</small>' : p.sourceLeft >= 0 ? button(coins(p.sourcePrice), 'gem', 'main slim', attr('id', p.id) + (p.sourcePrice > now.balance ? ' disabled' : '')) : `<small>${money(p.price)}</small>`}</div>`).join('')}</div>`;
-  return `<div class="bio">${v.face(now.player, 'huge')}${stats}</div><p class="name">${v.named(now.player)}<small>${now.season}. sezon, ${now.day}. gün. Bitmesine ${now.countdown} var.</small></p>
+  return `<div class="bio">${v.face(now.player, 'huge')}${stats}</div><p class="name">${v.named(now.player)}<small>${now.season}. sezonun ${now.day}. oyun günü. Bitmesine ${now.countdown} var, bir oyun günü ${v.dayMinutes} dakika sürer.</small></p>
     <div class="wallet"><p><small>Kasan</small><b>${coins(now.balance)}</b></p><p><small>Toplam varlığın</small><b>${coins(now.assets)}</b></p></div>
     ${isReady ? `<div class="brand"><p><b>Markanı kurabilirsin</b><small>Altın mühür ve kendi ürünün, ${money(now.brandCost)}</small></p>${button('Kur', 'brand', 'blue')}</div>` : `<div class="brand"><p><b>Altın mühür için biriktir</b><small>${amount(now.balance)} / ${money(now.brandNeed)}, kendi markanı kurarsın</small><i class="bar"><u style="width:${Math.min(100, now.balance / now.brandNeed * 100)}%"></u></i></p></div>`}
     <nav class="parts">${parts.map(([id, name, label]) => `<button data-do="part"${attr('id', id)}${part === id ? ' aria-current="true"' : ''}>${icon(name)}${label}</button>`).join('')}</nav>${part === 'stock' ? stock : part === 'gems' ? gems : grid}`;

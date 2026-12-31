@@ -25,6 +25,19 @@ namespace Yawa.Feed.Core
             ["Ateş"] = new[] { "Bunun fiyatı uçar, benden söylemesi!", "İçime doğdu, bu iş tutacak.", "Cesareti olan alır!" },
         };
 
+        /// <summary>
+        /// Tüccarın o anki hâli. Bağlı olduğu iddia edilmez: rakipler bottur, gerçek oyuncu
+        /// gibi "çevrimiçi" yazmak oyuncuyu yanıltır.
+        /// </summary>
+        private static readonly Dictionary<string, string> Whereabouts = new Dictionary<string, string>
+        {
+            ["Kaya"] = "Tezgâhının başında, çayını içiyor",
+            ["Yıldız"] = "Vitrinini diziyor",
+            ["Demir"] = "Kamyondan kasa indiriyor",
+            ["Akarsu"] = "Müşteriye sesleniyor",
+            ["Ateş"] = "Yine bir şeylerin peşinde",
+        };
+
         private static readonly string[] BargainLines = { "Piyasanın altında, sorana değil alana!", "Fiyatı kırdım, buyurun.", "Bu etiket uzun kalmaz." };
         private static readonly string[] CommonLines = { "Yeni geldi, görmek isteyene.", "Akışta yerini aldı.", "Merak eden mesaj atsın." };
 
@@ -34,6 +47,16 @@ namespace Yawa.Feed.Core
                 ? BargainLines
                 : !listing.IsMine && Voices.TryGetValue(listing.SellerName, out string[]? voice) ? voice : CommonLines;
             return lines[Hash(listing.Id) % lines.Length];
+        }
+
+        public static string DescribeWhereabouts(string traderName) =>
+            Whereabouts.TryGetValue(traderName, out string? text) ? text : "Tezgâhının başında";
+
+        /// <summary>Siparişi verenin kim olduğu ekonomide yoktur; aynı sipariş her çizimde aynı kişiden gelir.</summary>
+        public static string ChooseCustomer(OrderView order)
+        {
+            string[] people = Portraits.TownspeopleNames.ToArray();
+            return people[(order.ProductId.Sum(letter => letter) + order.Quantity) % people.Length];
         }
 
         /// <summary>Beğeni süs değildir: geçen sürede ürüne bakan müşterilerden fiyatı uygun bulanların sayısı.</summary>

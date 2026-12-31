@@ -88,6 +88,25 @@ namespace Yawa.Town.Core
         public void Ball(int color, float radius, float x, float y, float z, int sides = 14) =>
             Ball(color, new Vector3(radius), x, y, z, sides: sides);
 
+        /// <summary>Kesintisiz halka; +z'ye bakar.</summary>
+        public void Ring(int color, float radius, float thickness, float x, float y, float z, float yaw = 0f, int sides = 28)
+        {
+            const int EDGES = 8;
+            Matrix4x4 matrix = Locate(x, y, z, yaw, 0f, 0f);
+            for (int i = 0; i < sides; i++)
+            {
+                for (int k = 0; k < EDGES; k++)
+                {
+                    (Vector3 a, Vector3 aNormal) = OnRing(i / (float)sides, k / (float)EDGES, radius, thickness);
+                    (Vector3 b, Vector3 bNormal) = OnRing((i + 1) / (float)sides, k / (float)EDGES, radius, thickness);
+                    (Vector3 c, Vector3 cNormal) = OnRing((i + 1) / (float)sides, (k + 1) / (float)EDGES, radius, thickness);
+                    (Vector3 d, Vector3 dNormal) = OnRing(i / (float)sides, (k + 1) / (float)EDGES, radius, thickness);
+                    AddTriangle(matrix, color, a, b, c, aNormal, bNormal, cNormal);
+                    AddTriangle(matrix, color, a, c, d, aNormal, cNormal, dNormal);
+                }
+            }
+        }
+
         /// <summary>Sıra sıra kiremitli kırma çatı.</summary>
         public void Roof(int color, int shade, float width, float depth, float height, float x, float y, float z)
         {
@@ -108,6 +127,13 @@ namespace Yawa.Town.Core
             {
                 Box(i % 2 == 0 ? stripe : color, width / STRIPES, 0.07f, depth, x - (width / 2f) + ((i + 0.5f) * width / STRIPES), y, z, 0f, SLOPE);
             }
+        }
+
+        private static (Vector3 Point, Vector3 Normal) OnRing(float share, float edge, float radius, float thickness)
+        {
+            var outward = new Vector3(MathF.Cos(share * FULL_TURN), MathF.Sin(share * FULL_TURN), 0f);
+            Vector3 normal = (outward * MathF.Cos(edge * FULL_TURN)) + (Vector3.UnitZ * MathF.Sin(edge * FULL_TURN));
+            return ((outward * radius) + (normal * thickness), normal);
         }
 
         private static Vector3 OnCircle(float share) => new Vector3(MathF.Sin(share * FULL_TURN), 0f, MathF.Cos(share * FULL_TURN));

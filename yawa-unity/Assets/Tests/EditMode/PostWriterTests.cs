@@ -36,12 +36,42 @@ namespace Yawa.Tests.EditMode
         [Test]
         public void EveryFace_IsDrawable()
         {
-            var faces = Portraits.TraderNames.Select(Portraits.DrawTrader).Concat(Enumerable.Range(0, Portraits.PlayerFaceCount).Select(Portraits.DrawPlayer));
+            var faces = Portraits.TraderNames.Select(Portraits.DrawTrader).Concat(Enumerable.Range(0, Portraits.PlayerFaceCount).Select(Portraits.DrawPlayer))
+                .Concat(Portraits.TownspeopleNames.Select(Portraits.DrawTownsperson));
             foreach (MeshSketch face in faces)
             {
                 Assert.That(face.Positions.Count, Is.GreaterThan(0));
                 Assert.That(face.Positions.Count % 3, Is.Zero);
                 Assert.That(face.Normals.All(normal => Math.Abs(normal.Length() - 1f) < 0.01f), Is.True);
+            }
+        }
+
+        /// <summary>İki kişi aynı yüzü taşırsa oyuncu kiminle konuştuğunu yüzünden anlayamaz.</summary>
+        [Test]
+        public void EveryFace_IsUnique()
+        {
+            string[] prints = Portraits.TraderNames.Select(Portraits.DrawTrader)
+                .Concat(Enumerable.Range(0, Portraits.PlayerFaceCount).Select(Portraits.DrawPlayer))
+                .Concat(Portraits.TownspeopleNames.Select(Portraits.DrawTownsperson))
+                .Select(face => string.Join(",", face.Colors) + string.Join(",", face.Positions))
+                .ToArray();
+
+            Assert.That(prints, Is.Unique);
+        }
+
+        [Test]
+        public void EveryoneWithADream_HasTheirOwnFace()
+        {
+            string[] people = new Yawa.Economy.EconomyConfig().Dreams.Select(dream => dream.PersonName).Where(name => name != "Tombik").Distinct().ToArray();
+            Assert.That(Portraits.TownspeopleNames, Is.EquivalentTo(people));
+        }
+
+        [Test]
+        public void Whereabouts_NeverClaimARealPersonIsOnline()
+        {
+            foreach (string name in Portraits.TraderNames.Append("Tanınmayan"))
+            {
+                Assert.That(PostWriter.DescribeWhereabouts(name), Is.Not.Empty.And.Not.Contain("çevrimiçi"), name);
             }
         }
 

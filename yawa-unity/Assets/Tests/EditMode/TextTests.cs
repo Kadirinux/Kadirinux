@@ -65,6 +65,9 @@ namespace Yawa.Tests.EditMode
             Assert.That(YawaFormat.Countdown(new TimeSpan(2, 5, 0, 0)), Is.EqualTo("2 gün 5 saat"));
             Assert.That(YawaFormat.Countdown(TimeSpan.FromHours(3)), Is.EqualTo("3 saat"));
             Assert.That(YawaFormat.Countdown(TimeSpan.Zero), Is.EqualTo("Sezon bitti"));
+            Assert.That(YawaFormat.GameCountdown(new TimeSpan(29, 18, 0, 0)), Is.EqualTo("29 oyun günü"));
+            Assert.That(YawaFormat.GameCountdown(TimeSpan.FromHours(5)), Is.EqualTo("5 oyun saati"));
+            Assert.That(YawaFormat.GameCountdown(TimeSpan.Zero), Is.EqualTo("Sezon bitti"));
         }
 
         private static decimal Parse(string value) =>

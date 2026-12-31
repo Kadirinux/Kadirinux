@@ -24,6 +24,8 @@ public static partial class Game
     private const int FLOATS_PER_VERTEX = 9;
     private const string PLAYER_FACE = "me:";
     private const string TRADER_FACE = "face:";
+    private const string TOWN_FACE = "folk:";
+    private static readonly string[] ReservedNames = { "Çarşı Haber", "Tombik" };
     private const float COLOR_MAX = 255f;
     private const int QUIET_HOURS_BEFORE_TIP = 6;
 
@@ -48,7 +50,7 @@ public static partial class Game
     public static string Start(double seed, string name, int face, bool reducedMotion, bool isTutorialSkipped)
     {
         // Sohbetler ve yüzler ada göre bulunur; oyuncu bir tüccarın adını alırsa karışırlar.
-        if (Portraits.TraderNames.Any(trader => PostWriter.ToHandle(trader) == PostWriter.ToHandle(name)))
+        if (Portraits.TraderNames.Concat(Portraits.TownspeopleNames).Concat(ReservedNames).Any(trader => PostWriter.ToHandle(trader) == PostWriter.ToHandle(name)))
         {
             return "Bu ad alınmış, başka bir ad dene.";
         }
@@ -223,6 +225,10 @@ public static partial class Game
     [JSExport]
     public static string ToHandle(string name) => PostWriter.ToHandle(name);
 
+    /// <summary>Bir oyun gününün gerçek süresi; ekranda "gün" kelimesini açıklamak için.</summary>
+    [JSExport]
+    public static int MinutesPerDay() => (int)Math.Round(EconomyGameSession.RealTimePerHour.TotalMinutes * 24d);
+
     [JSExport]
     public static int PlayerFaceCount() => Portraits.PlayerFaceCount;
 
@@ -348,6 +354,7 @@ public static partial class Game
     public static byte[] Model(string name)
     {
         MeshSketch sketch = name.StartsWith(PLAYER_FACE, StringComparison.Ordinal) ? Portraits.DrawPlayer(int.Parse(name[PLAYER_FACE.Length..], CultureInfo.InvariantCulture))
+            : name.StartsWith(TOWN_FACE, StringComparison.Ordinal) ? Portraits.DrawTownsperson(name[TOWN_FACE.Length..])
             : name.StartsWith(TRADER_FACE, StringComparison.Ordinal) ? Portraits.DrawTrader(name[TRADER_FACE.Length..])
             : TownModels.Draw(name);
         var data = new float[sketch.Positions.Count * FLOATS_PER_VERTEX];
@@ -404,6 +411,7 @@ public static partial class Game
                 json.WriteString("id", order.Id);
                 json.WriteString("product", order.ProductId);
                 json.WriteNumber("quantity", order.Quantity);
+                json.WriteString("customer", PostWriter.ChooseCustomer(order));
                 json.WriteNumber("reward", order.Reward);
                 json.WriteBoolean("done", order.IsCompleted);
             });
@@ -446,7 +454,7 @@ public static partial class Game
         json.WriteNumber("season", now.Season.Number);
         json.WriteNumber("day", now.Season.Day);
         json.WriteNumber("dayCount", now.Season.DayCount);
-        json.WriteString("countdown", YawaFormat.Countdown(now.Season.Remaining));
+        json.WriteString("countdown", YawaFormat.GameCountdown(now.Season.Remaining));
         json.WriteNumber("progress", now.Season.Progress);
         json.WriteBoolean("showcase", now.Season.IsShowcaseOpen);
         json.WriteNumber("brandNeed", now.BrandTerms.RequiredBalance);
@@ -520,6 +528,7 @@ public static partial class Game
         {
             json.WriteString("id", trader.Id);
             json.WriteString("name", trader.Name);
+            json.WriteString("mood", PostWriter.DescribeWhereabouts(trader.Name));
             json.WriteNumber("assets", trader.TotalAssets);
             json.WriteBoolean("me", trader.IsMe);
             json.WriteBoolean("followed", trader.IsFollowed);
