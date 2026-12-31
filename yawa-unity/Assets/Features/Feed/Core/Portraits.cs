@@ -67,6 +67,7 @@ namespace Yawa.Feed.Core
             ["Öğretmen Selin"] = new Look(0xF0C8A2, 0x9A4B2A, 0x3E6FB0, Hair.Bob, Extra.Freckles),
             ["Muhtar Rıza"] = new Look(0xD9A075, 0x3A2C22, 0x4A4F5C, Hair.Fedora, Extra.Mustache | Extra.Tie),
             ["Eczacı Ece"] = new Look(0xA86F4A, 0x201713, 0xF4F1EA, Hair.Ponytail, Extra.MedicalCoat),
+            ["Fırıncı Yusuf"] = new Look(0xEFC3A0, 0x4A2E1C, 0xE8A93A, Hair.Curly, Extra.Apron | Extra.Freckles),
             ["Kaptan Cemal"] = new Look(0xD79A6E, 0xEDEAE3, 0x24365C, Hair.CaptainHat, Extra.Beard),
         };
 

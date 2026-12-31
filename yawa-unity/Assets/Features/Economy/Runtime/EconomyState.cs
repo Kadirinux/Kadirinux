@@ -106,6 +106,17 @@ namespace Yawa.Economy
         public Dictionary<string, int> Given { get; set; } = new Dictionary<string, int>();
 
         public bool IsCompleted { get; set; }
+
+        /// <summary>Bittiği gün, ilk sezondan sayılır. Eski kayıtta 0'dır; o zaman devamı hemen açılır.</summary>
+        public int CompletedOnDay { get; set; }
+    }
+
+    /// <summary>Tek ilandan kazanılan en yüksek kâr.</summary>
+    public sealed class BestSale
+    {
+        public string ProductId { get; set; } = "";
+        public int Quantity { get; set; }
+        public decimal Profit { get; set; }
     }
 
     public sealed class Trader
@@ -132,6 +143,14 @@ namespace Yawa.Economy
         /// <summary>Bu sezon teslim edilen siparişlerin ödül toplamı.</summary>
         public decimal OrdersThisSeason { get; set; }
 
+        public int GoodsGivenThisSeason { get; set; }
+        public int OrderCountThisSeason { get; set; }
+        public List<string> DreamsThisSeason { get; set; } = new List<string>();
+        public BestSale? BestSaleThisSeason { get; set; }
+
+        /// <summary>Oyun kapalıyken satış hakkının bugün kullanılan payı, 0 ile 1 arası.</summary>
+        public decimal AwayShareUsedToday { get; set; }
+
         /// <summary>Bugün yan oyundan kazanılan para; günlük sınır bununla uygulanır.</summary>
         public decimal SideGameEarnedToday { get; set; }
 
@@ -149,6 +168,10 @@ namespace Yawa.Economy
         public decimal UnitCost { get; set; }
         public decimal UnitFee { get; set; }
         public int CreatedAtHour { get; set; }
+
+        /// <summary>Bu ilandan şimdiye kadar satılan adet ve kâr; sezonun en iyi satışı bununla bulunur.</summary>
+        public int SoldQuantity { get; set; }
+        public decimal EarnedProfit { get; set; }
     }
 
     /// <summary>Yanıt bekleyen teklif. Sonuçlanınca listeden çıkar.</summary>
@@ -228,6 +251,21 @@ namespace Yawa.Economy
     {
         public int SeasonNumber { get; set; }
         public List<SeasonStanding> Standings { get; set; } = new List<SeasonStanding>();
+
+        /// <summary>Eski kayıttaki sezonlarda boştur.</summary>
+        public List<SeasonRecap> Recaps { get; set; } = new List<SeasonRecap>();
+    }
+
+    /// <summary>Bir tüccarın sezonu ve sezon bitince elinden çıkanlar.</summary>
+    public sealed class SeasonRecap
+    {
+        public string TraderId { get; set; } = "";
+        public BestSale? BestSale { get; set; }
+        public int GoodsGiven { get; set; }
+        public int OrdersDelivered { get; set; }
+        public List<string> CompletedDreamIds { get; set; } = new List<string>();
+        public decimal ResetBalance { get; set; }
+        public int ResetGoods { get; set; }
     }
 
     /// <summary>Oyunun kaydedilen bütün ekonomi durumu.</summary>

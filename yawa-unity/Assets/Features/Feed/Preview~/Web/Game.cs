@@ -102,9 +102,65 @@ public static partial class Game
     }
 
     [JSExport]
-    public static string Save() => JsonSerializer.Serialize(
-        new FeedSave { Game = session.CreateSave(), Inbox = inbox.State, Face = playerFace },
+    public static string Save(double nowSeconds) => JsonSerializer.Serialize(
+        new FeedSave { Game = session.CreateSave(DateTimeOffset.FromUnixTimeSeconds((long)nowSeconds)), Inbox = inbox.State, Face = playerFace },
         SaveFormat.Default.FeedSave);
+
+    /// <summary>Oyuna dönünce çağrılır.</summary>
+    /// <param name="nowSeconds">Cihazın saati, Unix saniyesi.</param>
+    /// <returns>Dönüş özeti; yokluk kısaysa boş metin.</returns>
+    [JSExport]
+    public static string ComeBack(double nowSeconds)
+    {
+        AwayReport? report = session.ComeBack(DateTimeOffset.FromUnixTimeSeconds((long)nowSeconds));
+        if (report == null)
+        {
+            return string.Empty;
+        }
+
+        hasChanged = true;
+        (string person, string text) = AwayNotes.Write(session.Current);
+        return Write(json =>
+        {
+            json.WriteNumber("minutes", Math.Floor(report.Away.TotalMinutes));
+            json.WriteNumber("total", report.Total);
+            json.WriteString("person", person);
+            json.WriteString("note", text);
+            WriteList(json, "sales", report.Sales, sale =>
+            {
+                json.WriteString("product", sale.ProductId);
+                json.WriteString("name", sale.ProductName);
+                json.WriteNumber("quantity", sale.Quantity);
+                json.WriteNumber("amount", sale.Amount);
+                json.WriteNumber("profit", sale.Profit);
+            });
+        });
+    }
+
+    /// <returns>Biten son sezonun özeti; yoksa boş metin.</returns>
+    [JSExport]
+    public static string LastSeason()
+    {
+        SeasonRecapView? recap = session.GetLastSeason();
+        return recap == null ? string.Empty : Write(json =>
+        {
+            json.WriteNumber("number", recap.Number);
+            json.WriteNumber("rank", recap.Rank);
+            json.WriteNumber("traders", recap.TraderCount);
+            json.WriteNumber("points", recap.Points);
+            json.WriteString("bestProduct", recap.BestProductId);
+            json.WriteNumber("bestQuantity", recap.BestQuantity);
+            json.WriteNumber("bestProfit", recap.BestProfit);
+            json.WriteNumber("given", recap.GoodsGiven);
+            json.WriteNumber("orders", recap.OrdersDelivered);
+            json.WriteString("dreams", string.Join(' ', recap.CompletedDreamIds));
+            json.WriteNumber("lostMoney", recap.ResetBalance);
+            json.WriteNumber("lostGoods", recap.ResetGoods);
+            json.WriteNumber("places", recap.KeptPlaces);
+            json.WriteNumber("followers", recap.KeptFollowers);
+            json.WriteNumber("treasures", recap.KeptTreasures);
+        });
+    }
 
     private static void Open(EconomyGameSession opened, InboxState? messages, int face, bool reducedMotion, bool isTutorialSkipped)
     {
@@ -470,6 +526,10 @@ public static partial class Game
         json.WriteString("model", story.PlaceId);
         json.WriteString("wish", story.Wish);
         json.WriteString("thanks", story.Thanks);
+        json.WriteString("home", dream.PlaceDreamId);
+        json.WriteString("title", story.Title);
+        json.WriteString("prop", story.Prop);
+        json.WriteNumber("points", dream.Points);
         json.WriteString("boost", dream.BoostedProductId);
         json.WriteNumber("bonus", dream.QuotaBonus);
         json.WriteNumber("progress", dream.Progress);

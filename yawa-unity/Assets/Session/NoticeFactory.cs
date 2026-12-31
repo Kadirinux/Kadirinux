@@ -58,12 +58,24 @@ namespace Yawa.Session
                     DreamDefinition dream = world.Engine.Config.Dreams.First(candidate => candidate.Id == item.SubjectId);
                     yield return new SessionNotice(SessionNoticeKind.DreamCompleted, $"{dream.PlaceName} açıldı! {dream.PersonName} sana minnettar.", personName: dream.PersonName);
                 }
+                else if (item.Type == EconomyEventType.ChapterOpened && isMine)
+                {
+                    DreamDefinition chapter = FindChapter(world, item.SubjectId);
+                    yield return new SessionNotice(SessionNoticeKind.ChapterOpened, $"{chapter.PersonName} senden bir şey isteyecek, {chapter.PlaceName} önünde bekliyor.", personName: chapter.PersonName);
+                }
+                else if (item.Type == EconomyEventType.ChapterCompleted && isMine)
+                {
+                    DreamDefinition chapter = FindChapter(world, item.SubjectId);
+                    yield return new SessionNotice(SessionNoticeKind.ChapterCompleted, $"{chapter.PersonName} çok sevindi!", personName: chapter.PersonName);
+                }
                 else if (item.Type == EconomyEventType.SeasonEnded)
                 {
                     yield return DescribeSeasonEnd(world);
                 }
             }
         }
+
+        private static DreamDefinition FindChapter(SinglePlayerWorld world, string? id) => world.Engine.Config.Chapters.First(chapter => chapter.Id == id);
 
         public static SessionNotice CreateFollower(string traderName) => new SessionNotice(
             SessionNoticeKind.FollowerGained,

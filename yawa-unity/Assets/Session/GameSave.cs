@@ -19,5 +19,8 @@ namespace Yawa.Session
         public List<string> FollowerIds { get; set; } = new List<string>();
 
         public int SalesSinceFollower { get; set; }
+
+        /// <summary>Kaydın gerçek zamanı, Unix saniyesi. Eski kayıtta 0'dır; o zaman yokluk hesaplanmaz.</summary>
+        public long SavedAt { get; set; }
     }
 }

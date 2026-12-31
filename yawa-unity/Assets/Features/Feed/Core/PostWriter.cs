@@ -55,7 +55,8 @@ namespace Yawa.Feed.Core
         /// <summary>Siparişi verenin kim olduğu ekonomide yoktur; aynı sipariş her çizimde aynı kişiden gelir.</summary>
         public static string ChooseCustomer(OrderView order)
         {
-            string[] people = Portraits.TownspeopleNames.ToArray();
+            // Yusuf garaj açılana kadar kasabada değildir, sipariş veremez.
+            string[] people = Portraits.TownspeopleNames.Where(name => name != TownStory.ReturningSon).ToArray();
             return people[(order.ProductId.Sum(letter => letter) + order.Quantity) % people.Length];
         }
 

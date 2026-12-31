@@ -124,7 +124,7 @@ namespace Yawa.App
 
             try
             {
-                saveStore.Write(session.CreateSave());
+                saveStore.Write(session.CreateSave(DateTimeOffset.UtcNow));
             }
             catch (IOException exception)
             {

@@ -77,9 +77,11 @@ export function openStudio(model) {
   }
   /** Hayali gerçekleşmemiş yer renksiz durur; renk, oyuncunun kasabaya kattığıdır. */
   const building = (model, isAlive) => { const m = solid('place:' + model); if (!isAlive) m.material = dust; return m; };
-  function drawPlace(model, isAlive) {
+  /** Devam dileklerinden kalan mallar binanın önüne dizilir. */
+  const placeProps = props => props.map((id, k) => { const m = solid('good:' + id, 0, 0, 0, .35 - k * .3, 1), box = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); m.scale.setScalar((id === 'araba' ? 2.6 : .75) / Math.max(box.x, box.y, box.z)); m.position.set(id === 'araba' ? 3.4 : -2.6 + k * 1.2, id === 'araba' ? 0 : .02, 2.9); return m; });
+  function drawPlace(model, isAlive, props = []) {
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 4 / 3, .1, 80), m = building(model, isAlive), tones = isAlive ? TOWN.bright : TOWN.dull; scene.background = new THREE.Color(tones[2]); light(scene, isAlive ? '#fff0c8' : '#f2f0ea', isAlive ? 3.2 : 2.2, tones[2], 9);
-    scene.add(m, block(tones[0], 60, .1, 60, 0, -.07, 0)); const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()), far = Math.max(size.y * 2.1, size.x * 2) + 4.5; camera.position.set(far * .34, size.y * .5 + far * .3, far * .9); camera.lookAt(0, size.y * .44, 0);
+    scene.add(m, block(tones[0], 60, .1, 60, 0, -.07, 0), ...placeProps(props)); const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()), far = Math.max(size.y * 2.1, size.x * 2) + 4.5; camera.position.set(far * .34, size.y * .5 + far * .3, far * .9); camera.lookAt(0, size.y * .44, 0);
     canvas.width = 640; canvas.height = 480; pen.drawImage(shoot(scene, camera, 640, 480), 0, 0); dispose(scene); return canvas.toDataURL('image/jpeg', .88);
   }
   function addTree(scene, x, z, isAlive) { const crown = isAlive ? '#5f9f3c' : '#c4bda9', y = .9 + Math.abs(x * z) % .5; scene.add(block(isAlive ? '#7a5230' : '#aaa292', .28, 1.4, .28, x, .7, z)); for (const [r, up] of [[1.05, 1.5], [.75, 2.4]]) { const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), new THREE.MeshStandardMaterial({ color: crown, roughness: .9 })); ball.position.set(x, y + up - .5, z); ball.castShadow = true; scene.add(ball); } }
@@ -100,7 +102,7 @@ export function openStudio(model) {
   const watcher = new IntersectionObserver(entries => { for (const { isIntersecting, target } of entries) if (isIntersecting) { watcher.unobserve(target); target.src = develop(target.dataset.photo); target.classList.add('in'); } }, { rootMargin: '500px' });
   return {
     face: name => once(name, () => drawFace(name)), thumb: name => once('t' + name, () => drawThumb(name)), develop, keyOf,
-    place: (model, isAlive) => once(`p${model}${isAlive}`, () => drawPlace(model, isAlive)), town: dreams => once('kasaba' + dreams.map(d => Number(d.done)).join(''), () => drawTown(dreams)),
+    place: (model, isAlive, props = []) => once(`p${model}${isAlive}${props}`, () => drawPlace(model, isAlive, props)), town: dreams => once('kasaba' + dreams.map(d => Number(d.done)).join(''), () => drawTown(dreams)),
     img: (key, alt = '') => `<img class="photo" alt="${alt}" data-photo="${key}"${cache.has(key) ? ` src="${cache.get(key)}"` : ''}>`,
     fill(root) { for (const node of root.querySelectorAll('img[data-photo]:not([src])')) watcher.observe(node); },
   };

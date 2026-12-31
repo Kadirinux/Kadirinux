@@ -34,7 +34,7 @@ namespace Yawa.Session
                 CreateOffers(engine),
                 engine.State.Comments.Select(comment => CreateComment(engine, comment)).ToList(),
                 new SideGameView(engine.GetSideGameSeed(player), engine.GetSideGameRemaining(player), engine.GetSideGameDailyLimit(player)),
-                config.Dreams.Select(dream => CreateDream(engine, player, dream)).ToList(),
+                config.Dreams.Concat(config.Chapters).Select(dream => CreateDream(engine, player, dream)).ToList(),
                 Enumerable.Reverse(engine.State.Rumors).Select(rumor => CreateRumor(engine, rumor)).ToList(),
                 new StorageView(engine.GetUsedStorage(player), engine.GetStorageCapacity(player), config.StoragePerDream),
                 new PointsView(engine.GetTradePoints(player), engine.GetDonationPoints(player), engine.GetOrderPoints(player)));
@@ -51,7 +51,9 @@ namespace Yawa.Session
                 boosted == null ? 0 : engine.GetDreamQuotaBonus(boosted),
                 dream.Needs.Select(need => new DreamNeedView(need.ProductId, need.Quantity, engine.GetDreamGiven(player, dream.Id, need.ProductId))).ToList(),
                 engine.IsDreamOpen(player, dream.Id),
-                engine.IsDreamCompleted(player, dream.Id));
+                engine.IsDreamCompleted(player, dream.Id),
+                dream.PlaceDreamId ?? string.Empty,
+                engine.GetDreamPoints(dream));
         }
 
         private static ProductView CreateProduct(EconomyEngine engine, Trader player, ProductState product) => new ProductView(

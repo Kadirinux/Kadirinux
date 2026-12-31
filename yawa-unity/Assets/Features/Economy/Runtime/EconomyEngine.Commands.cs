@@ -227,6 +227,7 @@ namespace Yawa.Economy
             decimal cost = RemoveStock(trader, order.ProductId, order.Quantity) * order.Quantity;
             order.IsCompleted = true;
             trader.OrdersThisSeason += order.Reward;
+            trader.OrderCountThisSeason++;
             MoveMoney(trader, MoneyFlow.OrderReward, order.Reward);
             Emit(
                 EconomyEventType.OrderCompleted,
@@ -440,6 +441,7 @@ namespace Yawa.Economy
 
             product.RecentDemand += quantity;
             decimal profit = total - royalty - ((listing.UnitCost + listing.UnitFee) * quantity);
+            RememberBestSale(seller, listing, quantity, profit);
             Emit(
                 EconomyEventType.ListingSold,
                 seller.Id,

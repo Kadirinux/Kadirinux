@@ -16,6 +16,11 @@ namespace Yawa.Shared.Contracts
 
         /// <summary>Yeni söylenti çıktı; olay gerçekleşmeden önce hazırlanma fırsatı.</summary>
         RumorHeard,
+
+        /// <summary>Açılmış bir yerin sahibi yeni bir şey istiyor.</summary>
+        ChapterOpened,
+
+        ChapterCompleted,
     }
 
     public sealed class SessionNotice

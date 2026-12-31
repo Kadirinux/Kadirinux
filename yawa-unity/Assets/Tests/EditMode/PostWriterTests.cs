@@ -62,7 +62,8 @@ namespace Yawa.Tests.EditMode
         [Test]
         public void EveryoneWithADream_HasTheirOwnFace()
         {
-            string[] people = new Yawa.Economy.EconomyConfig().Dreams.Select(dream => dream.PersonName).Where(name => name != "Tombik").Distinct().ToArray();
+            var config = new Yawa.Economy.EconomyConfig();
+            string[] people = config.Dreams.Concat(config.Chapters).Select(dream => dream.PersonName).Where(name => name != "Tombik").Distinct().ToArray();
             Assert.That(Portraits.TownspeopleNames, Is.EquivalentTo(people));
         }
 

@@ -49,6 +49,18 @@ namespace Yawa.Economy
             Needs = needs;
         }
 
+        /// <summary>
+        /// Açılmış bir yerin devam dileği. Önceki dileklerin hepsi bittikten sonraki gün açılır, hayallerin
+        /// sırasını beklemez; ödülü öyküsü ve sevgi puanıdır.
+        /// </summary>
+        public static DreamDefinition CreateChapter(string id, string placeDreamId, string personName, string placeName, string[] afterIds, params (string ProductId, int Quantity)[] needs) =>
+            new DreamDefinition(id, personName, placeName, null, needs) { PlaceDreamId = placeDreamId, AfterIds = afterIds };
+
+        /// <summary>Devam dileğinde, açılmış yerin hayali; ilk hayalde null.</summary>
+        public string? PlaceDreamId { get; private set; }
+
+        public IReadOnlyList<string> AfterIds { get; private set; } = Array.Empty<string>();
+
         public string Id { get; }
         public string PersonName { get; }
         public string PlaceName { get; }
@@ -150,6 +162,12 @@ namespace Yawa.Economy
         public decimal DonationPointWeight { get; set; } = 3m;
         public decimal OrderPointWeight { get; set; } = 1m;
 
+        // Oyun kapalıyken: en uzun yoklukta bile tezgâha en çok bir oyun günlük müşteri uğrar.
+        // Süreler gerçek zamandır. Daha kısası "sen yokken" sayılmaz.
+        public decimal AwayCustomerDays { get; set; } = 1m;
+        public TimeSpan MinAwayTime { get; set; } = TimeSpan.FromMinutes(10);
+        public TimeSpan MaxAwayTime { get; set; } = TimeSpan.FromHours(8);
+
         // Marka
         public decimal BrandRequiredBalance { get; set; } = 40000m;
         public decimal BrandFee { get; set; } = 20000m;
@@ -172,6 +190,9 @@ namespace Yawa.Economy
         /// <summary>Açılma sırasıyla.</summary>
         public IReadOnlyList<DreamDefinition> Dreams { get; set; } = CreateDefaultDreams();
 
+        /// <summary>Açılan yerlerin devam dilekleri. Yeni mal getirmez, eski mallara yeni amaç verir.</summary>
+        public IReadOnlyList<DreamDefinition> Chapters { get; set; } = CreateDefaultChapters();
+
         public int SeasonHours => SeasonDays * HoursPerDay;
 
         public void Validate()
@@ -190,6 +211,7 @@ namespace Yawa.Economy
             Require(MinOfferRatio > 0m && MinOfferRatio < 1m && OfferLifetimeHours > 0, "Teklif sınırları geçersiz.");
             Require(SideGamePlaysPerDay > 0 && MinSideGameDaily <= MaxSideGameDaily, "Yan oyun sınırları geçersiz.");
             Require(OpenDreamCount > 0 && DreamQuotaBonus >= 0m, "Hayal sınırları geçersiz.");
+            Require(AwayCustomerDays >= 0m && MinAwayTime > TimeSpan.Zero && MinAwayTime < MaxAwayTime, "Yokluk süreleri ters.");
             Require(NewsIntervalHours > 0 && NewsDurationHours > 0, "Haber süreleri sıfırdan büyük olmalı.");
         }
 
@@ -211,6 +233,17 @@ namespace Yawa.Economy
             new DreamDefinition("belediye", "Muhtar Rıza", "Belediye", ProductIds.GOLD, (ProductIds.GOLD, 2), (ProductIds.COMPUTER, 3)),
             new DreamDefinition("garaj", "Kaptan Cemal", "Garaj", ProductIds.CAR, (ProductIds.CAR, 2), (ProductIds.GOLD, 2)),
             new DreamDefinition("meydan", "Tombik", "Meydan", null, (ProductIds.BREAD, 80), (ProductIds.APPLE, 40), (ProductIds.PHONE, 6), (ProductIds.COMPUTER, 4), (ProductIds.GOLD, 2), (ProductIds.CAR, 2)),
+        };
+
+        // Her dilek, kasabada açılan başka bir yere bağlanır: oğul telefonla aranır, garaj açılınca döner.
+        private static IReadOnlyList<DreamDefinition> CreateDefaultChapters() => new[]
+        {
+            DreamDefinition.CreateChapter("firin_kurabiye", "firin", "Nermin Teyze", "Fırın", new[] { "firin" }, (ProductIds.APPLE, 8), (ProductIds.BREAD, 6)),
+            DreamDefinition.CreateChapter("firin_telefon", "firin", "Nermin Teyze", "Fırın", new[] { "firin_kurabiye", "santral" }, (ProductIds.PHONE, 1)),
+            DreamDefinition.CreateChapter("firin_yusuf", "firin", "Fırıncı Yusuf", "Fırın", new[] { "firin_telefon", "garaj" }, (ProductIds.CAR, 1), (ProductIds.BREAD, 20)),
+            DreamDefinition.CreateChapter("manav_sepet", "manav", "Halil Usta", "Manav", new[] { "manav" }, (ProductIds.APPLE, 14)),
+            DreamDefinition.CreateChapter("manav_okul", "manav", "Halil Usta", "Manav", new[] { "manav_sepet", "okul" }, (ProductIds.APPLE, 24), (ProductIds.BREAD, 12)),
+            DreamDefinition.CreateChapter("manav_terazi", "manav", "Halil Usta", "Manav", new[] { "manav_okul", "belediye" }, (ProductIds.GOLD, 1)),
         };
 
         private static IReadOnlyList<ProductDefinition> CreateDefaultProducts() => new[]

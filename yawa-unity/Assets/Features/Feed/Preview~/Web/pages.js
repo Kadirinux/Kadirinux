@@ -1,6 +1,6 @@
 // Sekmelerin üstüne açılan sayfalar: ürün, hayal, satış, sohbet, yorumlar, marka, ayarlar.
 import { amount, asInput, coins, esc, money, muted, parsePrice } from './kit.js';
-import { GOSSIP, activities, attr, button, dreamPage, icon, oddsText, post, profile, ranks, thread, trend } from './views.js';
+import { GOSSIP, activities, attr, button, dreamPage, icon, oddsText, post, profile, ranks, thread, trend, awayText } from './views.js';
 
 const CHART = { width: 320, height: 76, hours: 48 }, OFFER_FLOOR = .5, OFFER_START = .88, MAX_COMMENT = 140, DEAR_SOURCE = .97;
 /** Toptancının bugünkü fiyatı iyi mi? İlan ücreti de düşünülür: piyasaya eşit fiyat zarardır. */
@@ -32,7 +32,14 @@ export const PAGES = {
         <h3>Satanlar<small>Sende ${p.owned} var</small></h3>${list.length ? `<div class="tiles">${list.map(l => `<button data-do="post"${attr('id', l.id)}>${v.photo(l)}<span class="price">${amount(l.price)}</span></button>`).join('')}</div>` : '<p class="hint">Şu an satan yok.</p>'}`;
     },
   },
-  dream: { title: (state, v) => esc(v.now.dreams.find(d => d.id === state.id)?.place ?? 'Hayal'), body(state, v) { const d = v.now.dreams.find(item => item.id === state.id); return d ? dreamPage(v, d) : ''; } },
+  dream: { title: (state, v) => { const d = v.findDream(state.id); return esc(d?.title || d?.place || 'Hayal'); }, body(state, v) { const d = v.findDream(state.id); return d ? dreamPage(v, d) : ''; } },
+  return: {
+    isLow: true, title: (state, v) => `Hoş geldin ${esc(v.now.player)}!`,
+    body({ report }, v) { const { sales } = report, words = sales.map(s => `${s.quantity} ${esc(s.name.toLocaleLowerCase('tr-TR'))}`).join(', ');
+      return `<div class="speaker">${v.face(report.person, 'mid')}<div class="balloon"><b>${esc(report.person)}</b><p>${esc(report.note)}</p></div></div>
+        <h3>${sales.length ? `Sen yokken ${words} satıldı` : 'Tezgâhın seni bekledi'}</h3>${sales.length ? sales.map(s => `<div class="row">${v.slot(s.product)}<p><b>${s.quantity} ${esc(s.name)}</b><small>${s.profit >= 0 ? `${money(s.profit)} kâr` : `${money(-s.profit)} zarar`}</small></p><b class="gain">${coins(s.amount)}</b></div>`).join('') : `<p class="hint">Bu kez satış olmadı. Çıkmadan önce tezgâha uygun fiyatlı mal koyarsan sen yokken de satılır.</p>`}`; },
+    foot: ({ report }) => `<p class="hint">${awayText(report.minutes)} yoktun. Pazar seni bekledi, hiçbir şey kaçırmadın.</p>${button('Tezgâhıma bak', 'welcome', 'main wide')}`,
+  },
   post: { title: () => 'İlan', body: (state, v) => { const html = post(v, 'l:' + state.id); return html ? `<article class="post">${html}</article>` : '<div class="empty"><p>Bu ilan kalktı. Mal satıldı ya da geri çekildi.</p></div>'; } },
   person: { title: state => esc(state.id), body: (state, v) => profile(v, state.id, 'posts') },
   ranks: { title: () => 'En sevilen esnaf', body: (state, v) => ranks(v) },

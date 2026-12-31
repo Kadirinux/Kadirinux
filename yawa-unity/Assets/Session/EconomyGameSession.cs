@@ -14,7 +14,7 @@ namespace Yawa.Session
     {
         /// <summary>
         /// Bir oyun saatinin gerçek süresi. 10 saniyede gün 4 dakika, sezon yaklaşık 2 saat oynanış eder.
-        /// Oyun kapalıyken zaman ilerlemez.
+        /// Oyun kapalıyken zaman ilerlemez, yalnızca tezgâhtan sınırlı satış olur (<see cref="ComeBack"/>).
         /// </summary>
         public static readonly TimeSpan RealTimePerHour = TimeSpan.FromSeconds(10);
 
@@ -24,6 +24,7 @@ namespace Yawa.Session
         private readonly SinglePlayerWorld world;
         private readonly FollowerBook followers;
         private TimeSpan unspentTime;
+        private DateTimeOffset? lastSeenAt;
 
         private EconomyGameSession(SinglePlayerWorld world, int salesSinceFollower)
         {
@@ -81,14 +82,52 @@ namespace Yawa.Session
                 world.Engine.Follow(traderId, SinglePlayerWorld.PLAYER_ID);
             }
 
-            return new EconomyGameSession(world, save.SalesSinceFollower);
+            return new EconomyGameSession(world, save.SalesSinceFollower)
+            {
+                lastSeenAt = save.SavedAt > 0 ? DateTimeOffset.FromUnixTimeSeconds(save.SavedAt) : (DateTimeOffset?)null,
+            };
         }
 
-        public GameSave CreateSave() => new GameSave
+        /// <param name="now">Cihazın saati; verilmezse dönüşte yokluk hesaplanmaz.</param>
+        public GameSave CreateSave(DateTimeOffset? now = null)
         {
-            Economy = Engine.State,
-            SalesSinceFollower = followers.SalesSinceFollower,
-        };
+            lastSeenAt = now ?? lastSeenAt;
+            return new GameSave
+            {
+                Economy = Engine.State,
+                SalesSinceFollower = followers.SalesSinceFollower,
+                SavedAt = lastSeenAt?.ToUnixTimeSeconds() ?? 0,
+            };
+        }
+
+        /// <summary>
+        /// Oyuncu geri dönünce çağrılır. Tezgâhındaki maldan yokluğuyla orantılı, üst sınırı olan bir satış yapar.
+        /// Saat geri alınmışsa ya da yokluk kısaysa null döner ve hiçbir şey değişmez.
+        /// </summary>
+        public AwayReport? ComeBack(DateTimeOffset now)
+        {
+            TimeSpan away = now - (lastSeenAt ?? now);
+            lastSeenAt = now;
+            if (away < Engine.Config.MinAwayTime)
+            {
+                return null;
+            }
+
+            decimal share = Math.Min(1m, (decimal)(away.TotalMinutes / Engine.Config.MaxAwayTime.TotalMinutes));
+            Engine.SellWhileAway(SinglePlayerWorld.PLAYER_ID, share);
+
+            // Satışlar tek tek bildirim olmasın; hepsi dönüş özetinde anlatılır.
+            List<AwaySale> sales = Engine.DrainEvents()
+                .Where(item => item.Type == EconomyEventType.ListingSold && item.TraderId == SinglePlayerWorld.PLAYER_ID && item.ProductId != null)
+                .GroupBy(item => item.ProductId!)
+                .Select(group => new AwaySale(group.Key, GetProductName(group.Key), group.Sum(item => item.Quantity), group.Sum(item => item.Amount), group.Sum(item => item.Profit)))
+                .ToList();
+            Publish();
+            return new AwayReport(away, sales);
+        }
+
+        /// <summary>Biten son sezonun özeti; henüz sezon bitmediyse ya da kayıt eskiyse null.</summary>
+        public SeasonRecapView? GetLastSeason() => SeasonRecapFactory.Create(world);
 
         public Task<ActionResult> BuyAsync(string listingId, int quantity)
         {

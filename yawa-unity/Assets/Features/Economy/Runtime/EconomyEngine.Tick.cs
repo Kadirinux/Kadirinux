@@ -179,6 +179,8 @@ namespace Yawa.Economy
             {
                 trader.QuotaUsedToday.Clear();
                 trader.SideGameEarnedToday = 0m;
+                trader.AwayShareUsedToday = 0m;
+                AnnounceChapters(trader);
                 GiveAidIfNeeded(trader);
                 RefreshOrders(trader);
             }
@@ -277,6 +279,7 @@ namespace Yawa.Economy
             {
                 SeasonNumber = State.SeasonNumber,
                 Standings = GetLeaderboard(),
+                Recaps = State.Traders.Select(CreateRecap).ToList(),
             });
             Emit(EconomyEventType.SeasonEnded);
 
@@ -332,8 +335,9 @@ namespace Yawa.Economy
             trader.CollectiblesBoughtThisSeason.Clear();
             trader.QuotaUsedToday.Clear();
             trader.SideGameEarnedToday = 0m;
-            trader.DonatedThisSeason = 0m;
-            trader.OrdersThisSeason = 0m;
+            trader.AwayShareUsedToday = 0m;
+            ClearSeasonRecords(trader);
+            AnnounceChapters(trader);
             MoveMoney(trader, MoneyFlow.SeasonReset, -trader.Balance);
             GiveStarterPack(trader);
             RefreshOrders(trader);

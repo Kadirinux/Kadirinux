@@ -41,6 +41,10 @@ namespace Yawa.Economy
 
         /// <summary>TraderId bir kasabalının hayalini tamamladı; SubjectId hayalin kimliğidir.</summary>
         DreamCompleted,
+
+        /// <summary>Açılmış bir yerin devam dileği bugün açıldı; SubjectId dileğin kimliğidir.</summary>
+        ChapterOpened,
+        ChapterCompleted,
     }
 
     /// <summary>Arayüzün animasyon ve diyalog için dinlediği olay.</summary>

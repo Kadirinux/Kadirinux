@@ -15,7 +15,7 @@
 | Söylenti haberden önce gelir | Eskiden haberi izlemek ezbere oynamaktan az kazandırıyordu. Kaynağın adı riskin ne kadar olduğunu söyler. |
 | Sıralama servet değil sevgi puanı | Kasabaya mal veren sonuncu oluyordu, oyunun amacı cezalandırılıyordu. |
 | Bir oyun saati 10 saniye | Rehberdeki kısa oturumlara uyar: 4 dakikada bir gün biter. Telefonda denenmeden kesin değil. |
-| Oyun kapalıyken pazar durur | Oyuncu yokken haber ve vergi kaçırmasın. |
+| Oyun kapalıyken pazar durur, yalnızca tezgâhtan sınırlı satış olur | Oyuncu haber ve vergi kaçırmasın ama dönünce iyi bir haber bulsun. |
 | Kayıt için Unity'nin Newtonsoft Json paketi | `JsonUtility` `decimal` ve sözlük kaydedemez. |
 | Gökyüzü mavisi yerine kobalt | Cyan istenmiyor. |
 | Arayüz sosyal medya düzeninde | Kadir çarşı görünümünü beğenmedi, sosyal medyayı andırmasını istedi. Oyunun al-sat, takip, yorum ve teklif kuralları bu dile doğrudan oturuyor. |

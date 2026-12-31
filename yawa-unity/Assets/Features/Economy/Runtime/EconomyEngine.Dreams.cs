@@ -9,11 +9,54 @@ namespace Yawa.Economy
         public bool IsDreamCompleted(Trader trader, string dreamId) =>
             trader.Dreams.Exists(dream => dream.DreamId == dreamId && dream.IsCompleted);
 
-        /// <summary>Sıradaki tamamlanmamış hayallerden ilk birkaçı açıktır.</summary>
-        public bool IsDreamOpen(Trader trader, string dreamId) => Config.Dreams
-            .Where(dream => !IsDreamCompleted(trader, dream.Id))
-            .Take(Config.OpenDreamCount)
-            .Any(dream => dream.Id == dreamId);
+        /// <summary>İlk sezondan beri kaçıncı gün; hiç geri gitmez.</summary>
+        private int TotalDay => ((State.SeasonNumber - 1) * Config.SeasonDays) + Day;
+
+        /// <summary>Sıradaki tamamlanmamış hayallerden ilk birkaçı ve günü gelen devam dilekleri açıktır.</summary>
+        public bool IsDreamOpen(Trader trader, string dreamId)
+        {
+            DreamDefinition? chapter = Config.Chapters.FirstOrDefault(candidate => candidate.Id == dreamId);
+            return chapter != null
+                ? !IsDreamCompleted(trader, dreamId) && TotalDay >= GetChapterDay(trader, chapter)
+                : Config.Dreams
+                    .Where(dream => !IsDreamCompleted(trader, dream.Id))
+                    .Take(Config.OpenDreamCount)
+                    .Any(dream => dream.Id == dreamId);
+        }
+
+        /// <summary>Dileğin açılacağı gün: son şartın bittiği günün ertesi. Şart eksikse hiç açılmaz.</summary>
+        private static int GetChapterDay(Trader trader, DreamDefinition chapter)
+        {
+            int day = 0;
+            foreach (string id in chapter.AfterIds)
+            {
+                DreamProgress? progress = trader.Dreams.Find(dream => dream.DreamId == id && dream.IsCompleted);
+                if (progress == null)
+                {
+                    return int.MaxValue;
+                }
+
+                day = Math.Max(day, progress.CompletedOnDay == 0 ? 0 : progress.CompletedOnDay + 1);
+            }
+
+            return day;
+        }
+
+        /// <summary>Bugün açılan dilekleri haber verir; yalnızca gün başında çağrılır.</summary>
+        private void AnnounceChapters(Trader trader)
+        {
+            foreach (DreamDefinition chapter in Config.Chapters)
+            {
+                if (!IsDreamCompleted(trader, chapter.Id) && GetChapterDay(trader, chapter) == TotalDay)
+                {
+                    Emit(EconomyEventType.ChapterOpened, trader.Id, subjectId: chapter.Id);
+                }
+            }
+        }
+
+        /// <summary>Bütün mallar bugünkü fiyatla verilirse kazanılacak sevgi puanı.</summary>
+        public decimal GetDreamPoints(DreamDefinition dream) => Money.Round(
+            dream.Needs.Sum(need => need.Quantity * GetProduct(need.ProductId).CurrentPrice) * Config.DonationPointWeight / Config.YawaPerPoint);
 
         public int GetDreamGiven(Trader trader, string dreamId, string productId)
         {
@@ -30,7 +73,7 @@ namespace Yawa.Economy
                 return CommandResult.Failure(EconomyError.TraderNotFound);
             }
 
-            DreamDefinition? dream = Config.Dreams.FirstOrDefault(candidate => candidate.Id == dreamId);
+            DreamDefinition? dream = Config.Dreams.Concat(Config.Chapters).FirstOrDefault(candidate => candidate.Id == dreamId);
             if (dream == null || !IsDreamOpen(trader, dreamId))
             {
                 return CommandResult.Failure(EconomyError.DreamNotOpen);
@@ -54,12 +97,15 @@ namespace Yawa.Economy
 
             RemoveStock(trader, productId, quantity);
             trader.DonatedThisSeason += quantity * GetProduct(productId).CurrentPrice;
+            trader.GoodsGivenThisSeason += quantity;
             DreamProgress progress = FindOrAddDream(trader, dreamId);
             progress.Given[productId] = GetDreamGiven(trader, dreamId, productId) + quantity;
             if (dream.Needs.All(need => GetDreamGiven(trader, dreamId, need.ProductId) >= need.Quantity))
             {
                 progress.IsCompleted = true;
-                Emit(EconomyEventType.DreamCompleted, trader.Id, subjectId: dreamId);
+                progress.CompletedOnDay = TotalDay;
+                trader.DreamsThisSeason.Add(dreamId);
+                Emit(dream.PlaceDreamId == null ? EconomyEventType.DreamCompleted : EconomyEventType.ChapterCompleted, trader.Id, subjectId: dreamId);
             }
 
             return CommandResult.Success();

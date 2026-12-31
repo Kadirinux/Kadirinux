@@ -22,7 +22,7 @@ namespace Yawa.Economy
 
         /// <summary>Kasabada açılan her bina depoyu büyütür.</summary>
         public int GetStorageCapacity(Trader trader) =>
-            Config.StorageCapacity + (trader.Dreams.Count(dream => dream.IsCompleted) * Config.StoragePerDream);
+            Config.StorageCapacity + (Config.Dreams.Count(dream => IsDreamCompleted(trader, dream.Id)) * Config.StoragePerDream);
 
         /// <summary>Depodaki ve tezgâhtaki malların kapladığı yer.</summary>
         public int GetUsedStorage(Trader trader)
