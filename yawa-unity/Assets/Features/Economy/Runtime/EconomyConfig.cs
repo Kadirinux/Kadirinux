@@ -13,6 +13,7 @@ namespace Yawa.Economy
             decimal basePrice,
             decimal dailyCustomersPerTrader,
             int dailyWholesaleQuota,
+            int space = 0,
             bool isCollectible = false)
         {
             Id = id;
@@ -20,6 +21,7 @@ namespace Yawa.Economy
             BasePrice = basePrice;
             DailyCustomersPerTrader = dailyCustomersPerTrader;
             DailyWholesaleQuota = dailyWholesaleQuota;
+            Space = space;
             IsCollectible = isCollectible;
         }
 
@@ -28,6 +30,10 @@ namespace Yawa.Economy
         public decimal BasePrice { get; }
         public decimal DailyCustomersPerTrader { get; }
         public int DailyWholesaleQuota { get; }
+
+        /// <summary>Bir adedinin depoda kapladığı yer. Koleksiyon vitrinde durur, yer kaplamaz.</summary>
+        public int Space { get; }
+
         public bool IsCollectible { get; }
     }
 
@@ -62,19 +68,31 @@ namespace Yawa.Economy
         public int CollectibleWindowDays { get; set; } = 3;
 
         // Başlangıç ve yeni sezon paketi
-        public decimal StartingBalance { get; set; } = 100m;
+        public decimal StartingBalance { get; set; } = 1000m;
         public int StarterApples { get; set; } = 5;
         public int StarterBreads { get; set; } = 5;
+        public int OpeningBargainQuantity { get; set; } = 4;
 
         // Toptancı ve ilan
-        public decimal WholesalePriceRatio { get; set; } = 0.88m;
+        // Toptancı her sabah her mala piyasanın bu iki oranı arasında yeni fiyat biçer. Üst uç 1'i aşar:
+        // o gün o malı almak kötü fikirdir.
+        public decimal MinWholesaleRatio { get; set; } = 0.78m;
+        public decimal MaxWholesaleRatio { get; set; } = 1.10m;
+
+        // Sezonun ilk günü herkese aynı uygun fiyat: yeni oyuncunun ilk alışverişi zarar yazmasın.
+        public decimal FirstDayWholesaleRatio { get; set; } = 0.88m;
         public decimal ScarcityQuotaRatio { get; set; } = 0.5m;
         public decimal ListingFeeRate { get; set; } = 0.02m;
-        public decimal MinListingFee { get; set; } = 0.10m;
+        public decimal MinListingFee { get; set; } = 1m;
         public decimal MinListingPriceRatio { get; set; } = 0.25m;
         public decimal MaxListingPriceRatio { get; set; } = 3m;
         public int MaxListingsPerTrader { get; set; } = 12;
         public int MaxQuantityPerCommand { get; set; } = 999;
+
+        // Depo: tezgâhtaki mal da yer kaplar, yoksa fazlası pahalı fiyata ilana konup saklanırdı
+        public int StorageCapacity { get; set; } = 50;
+        public int StoragePerDream { get; set; } = 10;
+        public int BrandProductSpace { get; set; } = 1;
 
         // Müşteriler: oran, ilan fiyatı / piyasa fiyatıdır
         public decimal AlwaysBuyPriceRatio { get; set; } = 0.95m;
@@ -89,21 +107,25 @@ namespace Yawa.Economy
         public decimal PriceNoise { get; set; } = 0.005m;
         public int PriceHistoryHours { get; set; } = 168;
 
-        // Haberler
+        // Haberler: önce söylenti çıkar, süresi dolunca ya gerçekleşir ya boşa çıkar
+        public int RumorLeadHours { get; set; } = 24;
+        public decimal ExpertRumorShare { get; set; } = 0.7m;
+        public decimal ExpertReliability { get; set; } = 0.85m;
+        public decimal GossipReliability { get; set; } = 0.5m;
         public int NewsIntervalHours { get; set; } = 12;
         public int NewsDurationHours { get; set; } = 48;
-        public decimal MinNewsImpact { get; set; } = 0.15m;
-        public decimal MaxNewsImpact { get; set; } = 0.40m;
+        public decimal MinNewsImpact { get; set; } = 0.20m;
+        public decimal MaxNewsImpact { get; set; } = 0.50m;
         public decimal MinNewsFactor { get; set; } = 0.6m;
         public decimal MaxNewsFactor { get; set; } = 2m;
 
         // Günlük siparişler ve destek
         public int DailyOrderCount { get; set; } = 3;
-        public decimal OrderPriceRatio { get; set; } = 1.25m;
+        public decimal OrderPriceRatio { get; set; } = 1.2m;
         public decimal OrderSizeOfNetWorth { get; set; } = 0.15m;
-        public decimal MinOrderValue { get; set; } = 15m;
-        public decimal MaxOrderValue { get; set; } = 1000m;
-        public decimal AidNetWorthThreshold { get; set; } = 25m;
+        public decimal MinOrderValue { get; set; } = 150m;
+        public decimal MaxOrderValue { get; set; } = 10000m;
+        public decimal AidNetWorthThreshold { get; set; } = 250m;
 
         // Teklif ve yorum
         public decimal MinOfferRatio { get; set; } = 0.5m;
@@ -113,30 +135,36 @@ namespace Yawa.Economy
         public int MaxCommentsPerListing { get; set; } = 3;
 
         // Yan oyun: günlük kazanç varlığın küçük bir payıdır, üç oyunda dolar
-        public decimal SideGameDailyShare { get; set; } = 0.03m;
-        public decimal MinSideGameDaily { get; set; } = 3m;
-        public decimal MaxSideGameDaily { get; set; } = 60m;
+        public decimal SideGameDailyShare { get; set; } = 0.04m;
+        public decimal MinSideGameDaily { get; set; } = 50m;
+        public decimal MaxSideGameDaily { get; set; } = 1500m;
         public int SideGamePlaysPerDay { get; set; } = 3;
 
         // Kasabanın hayalleri: iki tanesi aynı anda açık olur ki oyuncu hangisine vereceğini seçsin
         public int OpenDreamCount { get; set; } = 2;
         public decimal DreamQuotaBonus { get; set; } = 0.5m;
 
+        // Kasabanın en sevilen esnafı: puan = (varlık + bağış x 3 + teslim edilen sipariş) / 10.
+        // Bağış üç kat sayılır, çünkü verilen mal hem elden çıkar hem de artık para kazandırmaz.
+        public decimal YawaPerPoint { get; set; } = 10m;
+        public decimal DonationPointWeight { get; set; } = 3m;
+        public decimal OrderPointWeight { get; set; } = 1m;
+
         // Marka
-        public decimal BrandRequiredBalance { get; set; } = 5000m;
-        public decimal BrandFee { get; set; } = 2000m;
+        public decimal BrandRequiredBalance { get; set; } = 40000m;
+        public decimal BrandFee { get; set; } = 20000m;
         public decimal RoyaltyRate { get; set; } = 0.05m;
-        public decimal MinBrandPrice { get; set; } = 20m;
-        public decimal MaxBrandPrice { get; set; } = 500m;
+        public decimal MinBrandPrice { get; set; } = 200m;
+        public decimal MaxBrandPrice { get; set; } = 5000m;
         public decimal BrandProductionCostRatio { get; set; } = 0.6m;
-        public decimal BrandDailyCustomerBudget { get; set; } = 600m;
+        public decimal BrandDailyCustomerBudget { get; set; } = 6000m;
         public int MaxBrandsPerTrader { get; set; } = 3;
         public int MinNameLength { get; set; } = 2;
         public int MaxNameLength { get; set; } = 20;
 
         // Vergi
         public decimal TaxRate { get; set; } = 0.01m;
-        public decimal TaxExemption { get; set; } = 1000m;
+        public decimal TaxExemption { get; set; } = 10000m;
         public int TaxedTraderCount { get; set; } = 10;
 
         public IReadOnlyList<ProductDefinition> Products { get; set; } = CreateDefaultProducts();
@@ -150,7 +178,11 @@ namespace Yawa.Economy
         {
             Require(HoursPerDay > 0 && SeasonDays > 0 && TaxIntervalDays > 0, "Zaman değerleri sıfırdan büyük olmalı.");
             Require(CollectibleWindowDays >= 0 && CollectibleWindowDays <= SeasonDays, "Koleksiyon dönemi sezona sığmalı.");
-            Require(WholesalePriceRatio > 0m && WholesalePriceRatio < 1m, "Toptan fiyat piyasanın altında olmalı.");
+            Require(MinWholesaleRatio > 0m && MinWholesaleRatio < 1m, "Toptancının en iyi günü piyasanın altında olmalı.");
+            Require(MinWholesaleRatio <= MaxWholesaleRatio, "Toptancı oranları ters.");
+            Require(StorageCapacity > 0 && StoragePerDream >= 0, "Depo sınırı geçersiz.");
+            Require(RumorLeadHours > 0, "Söylenti olaydan önce çıkmalı.");
+            Require(YawaPerPoint > 0m, "Puan bölmesi sıfırdan büyük olmalı.");
             Require(AlwaysBuyPriceRatio < NeverBuyPriceRatio, "Müşteri fiyat aralığı ters.");
             Require(MinPriceRatio > 0m && MinPriceRatio < MaxPriceRatio, "Fiyat aralığı ters.");
             Require(BrandFee <= BrandRequiredBalance, "Marka ücreti gereken bakiyeyi aşamaz.");
@@ -183,15 +215,15 @@ namespace Yawa.Economy
 
         private static IReadOnlyList<ProductDefinition> CreateDefaultProducts() => new[]
         {
-            new ProductDefinition(ProductIds.BREAD, "Ekmek", 2m, 30m, 40),
-            new ProductDefinition(ProductIds.APPLE, "Elma", 10m, 12m, 16),
-            new ProductDefinition(ProductIds.PHONE, "Telefon", 100m, 5m, 7),
-            new ProductDefinition(ProductIds.COMPUTER, "Bilgisayar", 200m, 3m, 4),
-            new ProductDefinition(ProductIds.GOLD, "Altın Külçe", 500m, 1.5m, 2),
-            new ProductDefinition(ProductIds.CAR, "Araba", 1000m, 1m, 2),
-            new ProductDefinition(ProductIds.DIAMOND_SWORD, "Elmas Kılıç", 10000m, 0m, 0, true),
-            new ProductDefinition(ProductIds.GOLDEN_CROWN, "Altın Taç", 15000m, 0m, 0, true),
-            new ProductDefinition(ProductIds.DRAGON_EGG, "Ejderha Yumurtası", 25000m, 0m, 0, true),
+            new ProductDefinition(ProductIds.BREAD, "Ekmek", 20m, 30m, 40, 1),
+            new ProductDefinition(ProductIds.APPLE, "Elma", 100m, 12m, 16, 1),
+            new ProductDefinition(ProductIds.PHONE, "Telefon", 1000m, 5m, 7, 2),
+            new ProductDefinition(ProductIds.COMPUTER, "Bilgisayar", 2000m, 3m, 4, 4),
+            new ProductDefinition(ProductIds.GOLD, "Altın Külçe", 5000m, 1.5m, 2, 3),
+            new ProductDefinition(ProductIds.CAR, "Araba", 10000m, 1m, 2, 10),
+            new ProductDefinition(ProductIds.DIAMOND_SWORD, "Elmas Kılıç", 100000m, 0m, 0, isCollectible: true),
+            new ProductDefinition(ProductIds.GOLDEN_CROWN, "Altın Taç", 150000m, 0m, 0, isCollectible: true),
+            new ProductDefinition(ProductIds.DRAGON_EGG, "Ejderha Yumurtası", 250000m, 0m, 0, isCollectible: true),
         };
     }
 

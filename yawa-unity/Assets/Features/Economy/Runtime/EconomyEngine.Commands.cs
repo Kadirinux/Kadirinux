@@ -181,6 +181,11 @@ namespace Yawa.Economy
                 return CommandResult.Failure(EconomyError.CollectiblesClosed);
             }
 
+            if (!HasRoomFor(buyer, listing.ProductId, quantity))
+            {
+                return CommandResult.Failure(EconomyError.StorageFull);
+            }
+
             decimal total = listing.UnitPrice * quantity;
             if (buyer.Balance < total)
             {
@@ -221,6 +226,7 @@ namespace Yawa.Economy
 
             decimal cost = RemoveStock(trader, order.ProductId, order.Quantity) * order.Quantity;
             order.IsCompleted = true;
+            trader.OrdersThisSeason += order.Reward;
             MoveMoney(trader, MoneyFlow.OrderReward, order.Reward);
             Emit(
                 EconomyEventType.OrderCompleted,
@@ -285,6 +291,7 @@ namespace Yawa.Economy
                 Category = ProductCategory.Brand,
                 BasePrice = basePrice,
                 CurrentPrice = basePrice,
+                ExactPrice = basePrice,
                 DailyCustomers = dailyCustomers,
                 DailyQuota = (int)Math.Ceiling(dailyCustomers),
                 CreatorId = traderId,
@@ -363,6 +370,11 @@ namespace Yawa.Economy
             if (quantity > GetRemainingQuota(trader, product))
             {
                 return CommandResult.Failure(EconomyError.QuotaExceeded);
+            }
+
+            if (!HasRoomFor(trader, product.Id, quantity))
+            {
+                return CommandResult.Failure(EconomyError.StorageFull);
             }
 
             decimal total = unitCost * quantity;

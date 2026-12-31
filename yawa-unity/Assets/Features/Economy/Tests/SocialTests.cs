@@ -18,61 +18,61 @@ namespace Yawa.Economy.Tests
             engine = new EconomyEngine(new EconomyConfig(), 42UL);
             engine.AddTrader(SELLER, "Satıcı");
             engine.AddTrader(BUYER, "Alıcı");
-            listingId = engine.CreateListing(SELLER, ProductIds.APPLE, 4, 12m).CreatedId!;
+            listingId = engine.CreateListing(SELLER, ProductIds.APPLE, 4, 120m).CreatedId!;
             engine.DrainEvents();
         }
 
         [Test]
         public void should_tellSeller_when_offerIsMade()
         {
-            CommandResult result = engine.MakeOffer(BUYER, listingId, 2, 10m);
+            CommandResult result = engine.MakeOffer(BUYER, listingId, 2, 100m);
 
             EconomyEvent received = engine.DrainEvents().Single();
             Assert.That(result.IsSuccess, Is.True);
             Assert.That(received.Type, Is.EqualTo(EconomyEventType.OfferReceived));
             Assert.That(received.TraderId, Is.EqualTo(SELLER));
             Assert.That(received.SubjectId, Is.EqualTo(result.CreatedId));
-            Assert.That(Buyer.Balance, Is.EqualTo(100m), "Para kabul anında çekilir.");
+            Assert.That(Buyer.Balance, Is.EqualTo(1000m), "Para kabul anında çekilir.");
         }
 
         [Test]
         public void should_tradeAtOfferedPrice_when_sellerAccepts()
         {
             decimal sellerBefore = Seller.Balance;
-            string offerId = engine.MakeOffer(BUYER, listingId, 2, 10m).CreatedId!;
+            string offerId = engine.MakeOffer(BUYER, listingId, 2, 100m).CreatedId!;
 
             CommandResult result = engine.AcceptOffer(SELLER, offerId);
 
             Assert.That(result.IsSuccess, Is.True);
-            Assert.That(Buyer.Balance, Is.EqualTo(80m));
-            Assert.That(Seller.Balance, Is.EqualTo(sellerBefore + 20m));
+            Assert.That(Buyer.Balance, Is.EqualTo(800m));
+            Assert.That(Seller.Balance, Is.EqualTo(sellerBefore + 200m));
             Assert.That(Buyer.Inventory[ProductIds.APPLE].Quantity, Is.EqualTo(7));
             Assert.That(engine.FindListing(listingId)!.Quantity, Is.EqualTo(2));
             Assert.That(engine.State.Offers, Is.Empty);
         }
 
-        [TestCase(5.99)]
-        [TestCase(12)]
-        [TestCase(10.001)]
-        [TestCase(-1)]
+        [TestCase(59)]
+        [TestCase(120)]
+        [TestCase(100.5)]
+        [TestCase(-10)]
         public void should_rejectOffer_when_priceIsOutOfRange(double price) =>
             AssertError(engine.MakeOffer(BUYER, listingId, 1, (decimal)price), EconomyError.InvalidPrice);
 
         [Test]
         public void should_rejectOffer_when_ruleIsBroken()
         {
-            AssertError(engine.MakeOffer(SELLER, listingId, 1, 10m), EconomyError.OwnListing);
-            AssertError(engine.MakeOffer(BUYER, listingId, 5, 10m), EconomyError.InvalidQuantity);
-            AssertError(engine.MakeOffer(BUYER, listingId, 0, 10m), EconomyError.InvalidQuantity);
-            AssertError(engine.MakeOffer(BUYER, "yok", 1, 10m), EconomyError.ListingNotFound);
-            engine.MakeOffer(BUYER, listingId, 1, 10m);
-            AssertError(engine.MakeOffer(BUYER, listingId, 1, 11m), EconomyError.OfferAlreadyMade);
+            AssertError(engine.MakeOffer(SELLER, listingId, 1, 100m), EconomyError.OwnListing);
+            AssertError(engine.MakeOffer(BUYER, listingId, 5, 100m), EconomyError.InvalidQuantity);
+            AssertError(engine.MakeOffer(BUYER, listingId, 0, 100m), EconomyError.InvalidQuantity);
+            AssertError(engine.MakeOffer(BUYER, "yok", 1, 100m), EconomyError.ListingNotFound);
+            engine.MakeOffer(BUYER, listingId, 1, 100m);
+            AssertError(engine.MakeOffer(BUYER, listingId, 1, 110m), EconomyError.OfferAlreadyMade);
         }
 
         [Test]
         public void should_protectOffer_when_strangerAnswers()
         {
-            string offerId = engine.MakeOffer(BUYER, listingId, 1, 10m).CreatedId!;
+            string offerId = engine.MakeOffer(BUYER, listingId, 1, 100m).CreatedId!;
 
             AssertError(engine.AcceptOffer(BUYER, offerId), EconomyError.NotOwner);
             AssertError(engine.RejectOffer(BUYER, offerId), EconomyError.NotOwner);
@@ -83,7 +83,7 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_keepGoodsWithSeller_when_buyerSpentTheMoney()
         {
-            string offerId = engine.MakeOffer(BUYER, listingId, 4, 11m).CreatedId!;
+            string offerId = engine.MakeOffer(BUYER, listingId, 4, 110m).CreatedId!;
             Buyer.Balance = 1m;
 
             AssertError(engine.AcceptOffer(SELLER, offerId), EconomyError.BuyerCannotPay);
@@ -96,7 +96,7 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_closeOfferAndComments_when_listingIsCancelled()
         {
-            engine.MakeOffer(BUYER, listingId, 1, 10m);
+            engine.MakeOffer(BUYER, listingId, 1, 100m);
             engine.AddComment(BUYER, listingId, "Taze mi?");
             engine.DrainEvents();
 
@@ -110,7 +110,7 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_shrinkOffer_when_partOfListingIsSold()
         {
-            string offerId = engine.MakeOffer(BUYER, listingId, 4, 10m).CreatedId!;
+            string offerId = engine.MakeOffer(BUYER, listingId, 4, 100m).CreatedId!;
 
             engine.BuyListing(BUYER, listingId, 3);
 
@@ -122,7 +122,7 @@ namespace Yawa.Economy.Tests
         {
             // Müşteriler ilanı bitirip teklifi erken düşürmesin.
             engine.FindProduct(ProductIds.APPLE)!.DailyCustomers = 0m;
-            engine.MakeOffer(BUYER, listingId, 1, 10m);
+            engine.MakeOffer(BUYER, listingId, 1, 100m);
             for (int hour = 0; hour < engine.Config.OfferLifetimeHours; hour++)
             {
                 Assert.That(engine.State.Offers, Has.Count.EqualTo(1));
@@ -205,7 +205,7 @@ namespace Yawa.Economy.Tests
             BotPersonality personality = BotRoster.Default[0];
             var bot = new BotTrader(world.Engine, personality, new DeterministicRandom(1UL));
             Listing listing = world.Engine.FindListing(
-                world.Engine.CreateListing(personality.TraderId, ProductIds.APPLE, 2, 13m).CreatedId!)!;
+                world.Engine.CreateListing(personality.TraderId, ProductIds.APPLE, 2, 130m).CreatedId!)!;
 
             world.Engine.AddComment(SinglePlayerWorld.PLAYER_ID, listing.Id, "Son fiyatın ne?");
             bot.Answer();
@@ -225,8 +225,8 @@ namespace Yawa.Economy.Tests
             SinglePlayerWorld world = SinglePlayerWorld.CreateNew("Kadir", 5UL);
             BotPersonality personality = BotRoster.Default[0];
             var bot = new BotTrader(world.Engine, personality, new DeterministicRandom(1UL));
-            string id = world.Engine.CreateListing(personality.TraderId, ProductIds.APPLE, 2, 13m).CreatedId!;
-            world.Engine.MakeOffer(SinglePlayerWorld.PLAYER_ID, id, 1, 7m);
+            string id = world.Engine.CreateListing(personality.TraderId, ProductIds.APPLE, 2, 130m).CreatedId!;
+            world.Engine.MakeOffer(SinglePlayerWorld.PLAYER_ID, id, 1, 70m);
             world.Engine.DrainEvents();
 
             bot.Answer();

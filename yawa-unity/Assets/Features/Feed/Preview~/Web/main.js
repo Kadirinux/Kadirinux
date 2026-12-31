@@ -7,7 +7,7 @@ import { PAGES, nudge } from './pages.js';
 import { openLink } from './link.js';
 
 const TOAST_MS = 2400, TOAST_RETRY_MS = 600, SCROLL_REST_MS = 160, TOAST_STEP = 6, TOAST_MARGIN = 12, TOAST_HEAD_LEFT = 72, TOAST_TOP_GAP = 22, TOAST_BOTTOM_GAP = 24, TOAST_AVOIDS = '.price,.label,.btn,.stepper,.act,.needed,.goal,.wish,.hot button,.mail,.tiles button,.pin,.wallet,.stats,.parts,#fresh,.link', MAX_WAITING = 3, COUNT_MS = 450, SAVE_EVERY_MS = 5000, PAPER_BITS = 46, DOUBLE_TAP_MS = 320, PULL = 70;
-const NOTICE_SOUND = { SoldWithProfit: 'Coins', SoldWithLoss: 'SmallLoss', RoyaltyReceived: 'Coins', TaxPaid: 'Pencil', AidReceived: 'Goods', NewsPublished: 'Paper', SeasonEnded: 'Fanfare', DreamCompleted: 'Fanfare', FollowerGained: 'Follow', OfferReceived: 'DoorBell', OfferAccepted: 'Seal', OfferRejected: 'Reject', OfferClosed: 'Paper', CommentReceived: 'Paper', BargainListed: 'DoorBell' };
+const NOTICE_SOUND = { SoldWithProfit: 'Coins', SoldWithLoss: 'SmallLoss', RoyaltyReceived: 'Coins', TaxPaid: 'Pencil', AidReceived: 'Goods', NewsPublished: 'Paper', RumorHeard: 'Paper', SeasonEnded: 'Fanfare', DreamCompleted: 'Fanfare', FollowerGained: 'Follow', OfferReceived: 'DoorBell', OfferAccepted: 'Seal', OfferRejected: 'Reject', OfferClosed: 'Paper', CommentReceived: 'Paper', BargainListed: 'DoorBell' };
 const ACTION_SOUND = { buy: 'Goods', restock: 'Goods', gem: 'Fanfare', share: 'Stamp', cancel: 'Paper', order: 'Coins', follow: 'Follow', offer: 'Pencil', accept: 'Coins', reject: 'Paper', withdraw: 'Paper', say: 'Pencil', ask: 'Pencil', like: 'Follow', give: 'Goods' };
 let game, studio, now, view, dayMinutes = 0, tab = 'home', part = 'posts', feed = [], pages = [], party = null, isLinkOpen = false, isPlaying = false, shownMoney = 0, moneyFrom = 0, moneyStart = 0, lastTalk = null, lastFrame = 0, isHeld = false, isStale = false, canSave = true, savedAt = 0, toastEnd = 0, shownToast = null, scrollRest = 0, lastTap = { id: '', at: 0 };
 const waiting = [], liked = new Set(), counts = new Map(), scrolls = {};
@@ -32,21 +32,21 @@ function drawFeed(isNew) {
   if (isNew || !tail || root.className !== 'home') { feed = arrangeFeed(now); root.className = 'home'; root.innerHTML = `<nav class="line" data-t="tutorial-news">${priceTags(view)}</nav><div class="aim">${goal(view)}</div><div class="shelf"><h1>Tezgâhlar</h1><button id="fresh" data-do="fresh" hidden></button></div><div class="feed">${feed.map(key => `<article class="post ${key[0]}" data-key="${esc(key)}">${post(view, key)}</article>`).join('')}</div><p class="end-note">Meydanı gezdin. Yeni ilanlar için aşağı çek.</p>`; for (const node of root.querySelectorAll('article')) node.html = post(view, node.dataset.key); studio.fill(root); }
   else {
     const row = root.querySelector('.line'), left = row.scrollLeft; row.innerHTML = priceTags(view); row.scrollLeft = left; root.querySelector('.aim').innerHTML = goal(view);
-    for (const node of tail.children) { const html = post(view, node.dataset.key); if (html === node.html) continue; if (!html) { if (node.dataset.key[0] === 'l') node.classList.add('sold'); continue; } node.html = html; const shot = node.querySelector('.shot img'); node.innerHTML = html; const next = node.querySelector('.shot img'); if (shot && next && shot.dataset.photo === next.dataset.photo) next.replaceWith(shot); studio.fill(node); }
+    for (const node of tail.children) { const html = post(view, node.dataset.key); if (html === node.html) continue; if (!html) { node.classList.add(node.dataset.key[0] === 'l' ? 'sold' : 'past'); continue; } node.html = html; const shot = node.querySelector('.shot img'); node.innerHTML = html; const next = node.querySelector('.shot img'); if (shot && next && shot.dataset.photo === next.dataset.photo) next.replaceWith(shot); studio.fill(node); }
   }
   const fresh = now.listings.filter(l => !feed.includes('l:' + l.id)).length; $('fresh').hidden = !fresh; $('fresh').innerHTML = `${icon('up')}${fresh} yeni ilan`; $('tabs').children[0].querySelector('u').textContent = fresh || '';
 }
 function refreshFeed() { drawFeed(true); $('view').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); }
 function show(next) {
   while (pages.length) back(true); if (next === tab && next === 'home') refreshFeed(); else if (next === tab) $('view').scrollTop = 0; else { scrolls[tab] = $('view').scrollTop; tab = next; drawAll(); $('view').scrollTop = next === 'home' ? scrolls.home ?? 0 : 0; }
-  if (next === 'search') game.NotifyTutorial('MarketOpened');
+  rehangToast(); if (next === 'search') game.NotifyTutorial('MarketOpened');
 }
 
 // ------------------------------------------------------------ sayfalar
 
 function open(kind, id, extra) {
   const state = { kind, id, ...extra }, type = PAGES[kind], node = document.createElement('section'); node.className = `page ${kind}${type.isLow ? ' low' : ''}`; node.innerHTML = `${type.isLow ? '<button class="shade" data-do="back" aria-label="Kapat"></button>' : ''}<div class="sheet"><header><button data-do="back" aria-label="Geri">${icon(type.isLow ? 'close' : 'back')}</button><h2></h2></header><div class="body"></div><footer></footer></div>`;
-  state.node = node; pages.push(state); $('pages').append(node); drawPage(state, true); if (kind === 'compose') game.NotifyTutorial('SellSheetOpened'); lastTalk = null; return state;
+  state.node = node; pages.push(state); $('pages').append(node); drawPage(state, true); if (kind === 'compose') game.NotifyTutorial('SellSheetOpened'); lastTalk = null; rehangToast(); return state;
 }
 function drawPage(state, isForced) {
   const type = PAGES[state.kind], { node } = state, body = node.querySelector('.body'), foot = node.querySelector('footer'), isWriting = foot.contains(document.activeElement) || body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
@@ -55,7 +55,7 @@ function drawPage(state, isForced) {
   else if (state.kind === 'chat' || state.kind === 'talk') { const html = type.body(state, view); if (html !== state.html) { state.html = html; body.innerHTML = html; body.scrollTop = body.scrollHeight; } if (!isWriting && !(state.kind === 'chat' && state.isBidding)) { const next = type.foot(state, view); if (next !== state.foot) { state.foot = next; foot.innerHTML = next; } } }
   if (isForced && type.isBottom) body.scrollTop = body.scrollHeight; type.refresh?.(node, state, game); studio.fill(node); if (state.kind === 'chat' && state === page() && now.messages.some(m => m.person === state.id && m.unread)) { game.MarkRead(state.id); isStale = true; }
 }
-function back(isInstant) { const state = pages.pop(); if (!state) return; lastTalk = null; if (isInstant || calm) state.node.remove(); else { state.node.classList.add('leaving'); setTimeout(() => state.node.remove(), 190); } }
+function back(isInstant) { const state = pages.pop(); if (!state) return; lastTalk = null; if (isInstant || calm) state.node.remove(); else { state.node.classList.add('leaving'); setTimeout(() => state.node.remove(), 190); } rehangToast(); }
 
 // ------------------------------------------------------------ kutlama
 
@@ -91,6 +91,8 @@ function stepToast(time) {
   node.className = next.isBad ? 'wrong' : ''; node.textContent = next.text; if (!placeToast(next.isOwn)) { toastEnd = time + TOAST_RETRY_MS; return; }
   waiting.splice(index, 1); shownToast = next; void node.offsetWidth; node.classList.add('show'); toastEnd = time + TOAST_MS;
 }
+/** Ekran değişince eski yerindeki bildirim fiyat ve düğmelerin üstünde kalırdı; yeni ekranda boş yer arar. */
+function rehangToast() { if (!shownToast || !$('toast').classList.contains('show')) return; hideToast(); requestAnimationFrame(() => { if (performance.now() < toastEnd && placeToast(false)) $('toast').classList.add('show'); }); }
 function payIn(from) { for (let i = 0; i < 6; i++) fly('<i class="coin"></i>', from, centerOf($('purse')), { delay: i * 60, size: 26, onEnd: () => { sound('CoinTick', 1 + i * .06); bump($('purse')); } }); }
 function onNotice(n) {
   sound(NOTICE_SOUND[n.kind] ?? 'Paper'); if (n.kind === 'DreamCompleted') { openParty(now.dreams.filter(d => d.done && d.person === n.person).at(-1)); return; } if (!isOnScreen(n.text)) toast(n.text); if (n.kind === 'FollowerGained') bump($('bell'));

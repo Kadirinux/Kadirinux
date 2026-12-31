@@ -57,6 +57,11 @@ namespace Yawa.Economy
                 return CommandResult.Failure(EconomyError.InvalidPrice);
             }
 
+            if (!HasRoomFor(buyer, listing.ProductId, quantity))
+            {
+                return CommandResult.Failure(EconomyError.StorageFull);
+            }
+
             if (buyer.Balance < unitPrice * quantity)
             {
                 return CommandResult.Failure(EconomyError.NotEnoughBalance);
@@ -105,9 +110,9 @@ namespace Yawa.Economy
             Trader buyer = FindTrader(offer.BuyerId)!;
             decimal total = offer.UnitPrice * offer.Quantity;
             State.Offers.Remove(offer);
-            if (buyer.Balance < total)
+            if (buyer.Balance < total || !HasRoomFor(buyer, listing.ProductId, offer.Quantity))
             {
-                // Alıcı arada parasını harcamış: teklif düşer, mal satıcıda kalır.
+                // Alıcı arada parasını harcamış ya da deposunu doldurmuş: teklif düşer, mal satıcıda kalır.
                 EmitOffer(EconomyEventType.OfferClosed, buyer.Id, listing, offer, sellerId);
                 return CommandResult.Failure(EconomyError.BuyerCannotPay);
             }

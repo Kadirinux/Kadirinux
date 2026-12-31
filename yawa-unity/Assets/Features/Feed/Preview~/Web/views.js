@@ -19,7 +19,8 @@ export { tabArt };
 export const nazar = '<span class="nazar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><circle cx="12" cy="12" r="6.900"/><circle cx="12" cy="12" r="4.400"/><circle cx="12" cy="12" r="2"/><path d="M7 1l1.300 3.700L12 6 8.300 7.300 7 11 5.700 7.300 2 6l3.700-1.300z"/></svg></span>';
 export const TABS = [['home', 'Meydan', 'shop', 'stall'], ['search', 'Pazar', 'market', 'tag'], ['plus', 'Sat', 'storage', 'plus'], ['chat', 'Sohbet', 'chat', 'chat'], ['town', 'Kasaba', 'season', 'home']];
 export const NEWS = 'Çarşı Haber', SEAL = '<i class="seal" title="Marka sahibi">★</i>';
-const NEW_RATIO = .98, DEAR_RATIO = 1.08;
+const NEW_RATIO = .98, DEAR_RATIO = 1.08, SURE_ODDS = 75;
+export const GOSSIP = 'Çarşı dedikodusu';
 export const attr = (name, value) => ` data-${name}="${esc(value)}"`;
 export const button = (label, action, tone = '', extra = '') => `<button class="btn ${tone}" data-do="${action}"${extra}>${label}</button>`;
 /** Saatler oyun saatidir; "3 sa" gerçek süre sanılır, o yüzden kabaca söylenir. */
@@ -32,7 +33,7 @@ export function makeView({ now, studio, liked, counts, dayMinutes }) {
  
   // Atölyesi olan ürün oyuncunun kendi markasıdır.
   const hasBrand = person => person === now.player && now.products.some(p => p.kind === 'Brand' && p.sourceLeft >= 0);
-  const face = (person, size = '') => `<img class="face ${size}" alt="" src="${studio.face(person === now.player ? 'me:' + now.face : person === NEWS ? 'cast:telas' : person === 'Tombik' ? 'cast:tombik' : traders.has(person) ? 'face:' + person : 'folk:' + person)}">`;
+  const face = (person, size = '') => `<img class="face ${size}" alt="" src="${studio.face(person === now.player ? 'me:' + now.face : person === NEWS ? 'cast:telas' : person === GOSSIP ? 'cast:fiyaka' : person === 'Tombik' ? 'cast:tombik' : traders.has(person) ? 'face:' + person : 'folk:' + person)}">`;
   const named = person => `<b>${person === now.player ? esc(now.player) : esc(person)}</b>${person === NEWS || hasBrand(person) ? SEAL : ''}`;
   const photo = l => studio.img(studio.keyOf(l.product, l.mine ? 'me' : l.seller, l.quantity, l.id), esc(find(l.product)?.name ?? ''));
   const thumb = id => `<img class="pic" alt="" src="${studio.thumb('good:' + id)}">`;
@@ -40,8 +41,11 @@ export function makeView({ now, studio, liked, counts, dayMinutes }) {
   const slot = id => { const tier = find(id)?.tier ?? 0; return `<span class="slot t${tier}">${thumb(id)}<i>${'<u></u>'.repeat(tier + 1)}</i></span>`; };
   // Açık hayallerden bu malı bekleyen: gönderide ve pazarda işaretlenir.
   const wantedBy = id => now.dreams.find(d => d.open && d.needs.some(n => n.product === id && n.given < n.needed));
-  const mood = l => { const p = find(l.product); if (!p) return ''; const gap = Math.round((l.price / p.price - 1) * 100); return l.price <= p.price * NEW_RATIO ? `<small class="good">Piyasadan %${-gap} ucuz</small>` : l.price >= p.price * DEAR_RATIO ? `<small class="bad">Piyasadan %${gap} pahalı</small>` : '<small>Piyasa fiyatında</small>'; };
-  return { now, find, me, face, named, photo, thumb, slot, wantedBy, mood, studio, liked, counts, dayMinutes };
+  const mood = l => { const p = find(l.product); if (!p) return ''; const gap = Math.round((l.price / p.price - 1) * 100); if (p.sourceLeft >= 0 && l.price < p.sourcePrice) return `<small class="good">Toptancıdan bile ucuz</small>`; return l.price <= p.price * NEW_RATIO ? `<small class="good">Piyasadan %${-gap} ucuz</small>` : l.price >= p.price * DEAR_RATIO ? `<small class="bad">Piyasadan %${gap} pahalı</small>` : '<small>Piyasa fiyatında</small>'; };
+  /** Bu maldan daha kaç adet depoya sığar. */
+  const roomFor = id => { const space = find(id)?.space ?? 0; return space ? Math.floor(Math.max(0, now.storeRoom - now.storeUsed) / space) : Infinity; };
+  const rumorOf = id => now.rumors.find(r => r.product === id);
+  return { roomFor, rumorOf, now, find, me, face, named, photo, thumb, slot, wantedBy, mood, studio, liked, counts, dayMinutes };
 }
 
 // ------------------------------------------------------------ akış
@@ -52,7 +56,7 @@ export function arrangeFeed(now) {
   // Takip edilenler ve parası yetenler biraz daha yeni sayılır; ilk bakışta alabileceği bir şey görür.
   const freshness = l => l.age - (followed.has(l.seller) ? 3 : 0) - (l.price <= now.balance ? 2 : 0);
   const posts = [...now.listings].sort((a, b) => freshness(a) - freshness(b) || b.id.localeCompare(a.id, 'tr', { numeric: true })).map(l => ({ key: 'l:' + l.id }));
-  const extras = [], orders = now.orders.filter(o => !o.done), thanked = now.dreams.filter(d => d.done).at(-1); if (thanked) extras.push([2, { key: 't:' + thanked.id }]); if (now.news[0]) extras.push([1, { key: 'n:' + now.news[0].text }]); orders.forEach((o, k) => extras.push([3 + k * 3, { key: 'o:' + o.id }])); if (now.traders.some(t => !t.me && !t.followed)) extras.push([5, { key: 's:' }]); if (now.news[1]) extras.push([9, { key: 'n:' + now.news[1].text }]);
+  const extras = [], orders = now.orders.filter(o => !o.done), thanked = now.dreams.filter(d => d.done).at(-1); if (thanked) extras.push([2, { key: 't:' + thanked.id }]); now.rumors.slice(0, 2).forEach((r, k) => extras.push([1 + k * 6, { key: 'r:' + r.id }])); if (now.news[0]) extras.push([4, { key: 'n:' + now.news[0].text }]); orders.forEach((o, k) => extras.push([3 + k * 3, { key: 'o:' + o.id }])); if (now.traders.some(t => !t.me && !t.followed)) extras.push([5, { key: 's:' }]); if (now.news[1]) extras.push([9, { key: 'n:' + now.news[1].text }]);
   for (const [at, item] of extras.sort((a, b) => a[0] - b[0])) posts.splice(Math.min(at, posts.length), 0, item);
   return posts.map(item => item.key);
 }
@@ -72,6 +76,7 @@ export function goal(v) {
 export function post(v, key) {
   const kind = key[0], id = key.slice(2), { now } = v;
   if (kind === 'n') { const news = now.news.find(n => n.text === id); return !news ? '' : `<header>${v.face(NEWS)}<p>${v.named(NEWS)}<small>Son dakika</small></p></header><p class="headline">${news.trend ? `<i class="${news.trend > 0 ? 'good' : 'bad'}">${icon(news.trend > 0 ? 'up' : 'down')}</i>` : ''}${esc(news.text)}</p>${v.find(news.product) ? `<div class="acts">${button(`${esc(v.find(news.product).name)} fiyatına bak`, 'product', 'blue', attr('id', news.product))}</div>` : ''}`; }
+  if (kind === 'r') { const r = now.rumors.find(item => item.id === id), p = r && v.find(r.product); return !p ? '' : `<header><p class="tagline">Kulaktan kulağa<small>${r.hours > 24 ? 'Yarın' : r.hours > 6 ? 'Bir oyun günü içinde' : 'Az sonra'} belli olur</small></p></header><div class="speaker">${v.face(r.source || GOSSIP, 'mid')}<div class="balloon"><b>${esc(r.source || GOSSIP)}</b><p>${esc(r.text)}</p><small>${oddsText(r)}</small></div></div><div class="ifso">${v.slot(p.id)}<p>Söz çıkarsa ${esc(p.name.toLocaleLowerCase('tr-TR'))} <b class="${r.trend > 0 ? 'good' : 'bad'}">${icon(r.trend > 0 ? 'up' : 'down')}${r.trend > 0 ? 'pahalanır' : 'ucuzlar'}</b><small>${r.trend > 0 ? 'Şimdi alıp bekleyen kazanır.' : p.owned ? `Sende ${p.owned} var, elden çıkarmayı düşün.` : 'Bugün almak için acele etme.'}</small></p></div><div class="acts">${button(`${esc(p.name)} fiyatına bak`, 'product', 'blue wide', attr('id', p.id))}</div>`; }
   if (kind === 'o') { const o = now.orders.find(item => item.id === id), p = o && v.find(o.product); if (!p) return ''; const who = o.customer, has = p.owned >= o.quantity;
     return `<header>${v.face(who)}<p><b>${who}</b><small>Bugün için arıyor</small></p></header><div class="wanted">${v.slot(p.id)}<p><b>${o.quantity} ${esc(p.name)} arıyorum</b><span>Hepsine ${money(o.reward)} veririm.</span><small>${o.done ? 'Teşekkürler, elime ulaştı!' : `Sende ${p.owned} tane var`}</small></p></div>${o.done ? '' : `<div class="acts">${has ? button(`Bende var, gönder ${coins(o.reward)}`, 'order', 'main wide', attr('id', o.id)) : button(`${esc(p.name)} bul`, 'product', 'blue', attr('id', p.id))}</div>`}`; }
   if (kind === 't') { const d = now.dreams.find(item => item.id === id); return !d ? '' : `<div class="shot wide"><img class="photo in" alt="${esc(d.place)}" src="${v.studio.place(d.model, true)}"></div><div class="speaker">${v.face(d.person, 'mid')}<div class="balloon"><b>${esc(d.person)}</b><p>${esc(d.thanks)}</p></div></div>`; }
@@ -85,10 +90,13 @@ export function post(v, key) {
     <div class="acts"><button class="act${isLiked ? ' on' : ''}" data-do="like"${attr('id', l.id)} aria-pressed="${isLiked}" aria-label="Maşallah de">${nazar}<b>${likes || ''}</b></button><button class="act" data-do="talk"${attr('id', l.id)} aria-label="Yorumlar">${icon('chat')}<b>${others.length || ''}</b></button><span class="grow"></span>${l.mine ? button('Kaldır', 'cancel', 'plain slim', attr('id', l.id)) : button('Pazarlık', 'deal', 'plain slim', attr('id', l.id))}</div>${l.mine ? '' : buyRow(v, l)}`;
 }
 
+/** Kasabalı bildiği maldan konuşur; dedikodunun yarısı boş çıkar. Oranı ekonomi kodu verir. */
+export const oddsText = r => r.odds >= SURE_ODDS ? `Bu maldan anlar, 100 sözünün ${r.odds}'i çıkar` : `Kimin dediği belli değil, 100 sözün ${r.odds}'si çıkar`;
+
 /** İlandan kaç tane alınacağı ve toplamı. Tek mal varsa sayaç çizilmez. */
 function buyRow(v, l) {
-  const most = Math.min(l.quantity, Math.floor(v.now.balance / l.price)); if (!most) return `<div class="buy">${button('Paran yetmiyor', 'none', 'wide', ' disabled')}</div>`;
-  const count = Math.max(1, Math.min(most, v.counts.get(l.id) ?? 1)), total = Math.round(l.price * count * 100) / 100;
+  const room = v.roomFor(l.product), most = Math.min(l.quantity, Math.floor(v.now.balance / l.price), room); if (!room) return `<div class="buy">${button('Deponda yer yok', 'none', 'wide', ' disabled')}</div>`; if (!most) return `<div class="buy">${button('Paran yetmiyor', 'none', 'wide', ' disabled')}</div>`;
+  const count = Math.max(1, Math.min(most, v.counts.get(l.id) ?? 1)), total = l.price * count;
   return `<div class="buy"${attr('listing', l.id)}>${most > 1 ? `<div class="stepper" data-max="${most}"><button data-step="-1" aria-label="Azalt">−</button><output>${count}</output><button data-step="1" aria-label="Artır">+</button></div>` : ''}${button(`${count > 1 ? `${count} tane al` : 'Al'} ${coins(total)}`, 'buy', 'main', `${attr('id', l.id)}${attr('count', count)}`)}</div>`;
 }
 
@@ -96,8 +104,9 @@ function buyRow(v, l) {
 
 export function explore(v) {
   const { now } = v, hot = now.products.filter(p => p.kind !== 'Collection').sort((a, b) => Math.abs(b.change) - Math.abs(a.change)), deals = [...now.listings].filter(l => !l.mine && v.find(l.product)).sort((a, b) => a.price / v.find(a.product).price - b.price / v.find(b.product).price);
-  return `<h1>Bugünün fiyatları</h1><div class="hot">${hot.map(p => { const total = p.supply + p.demand; return `<button data-do="product"${attr('id', p.id)}${p.id === 'ekmek' ? ' data-t="tutorial-product"' : ''}>${v.slot(p.id)}<p><b>${esc(p.name)}</b>${v.wantedBy(p.id) ? `<span class="mark">${icon('home')}${esc(v.wantedBy(p.id).place)}</span>` : ''}<span class="tug"><u style="width:${total ? p.demand / total * 100 : 50}%"></u></span><small>${p.demand} alıcı, ${p.supply} mal</small></p><span class="right"><b>${amount(p.price)}</b>${trend(p)}</span></button>`; }).join('')}</div>
-    <h1>Kelepirler</h1>${deals.length ? `<div class="tiles">${deals.map(l => `<button data-do="post"${attr('id', l.id)}>${v.photo(l)}<span class="price">${amount(l.price)}</span></button>`).join('')}</div>` : '<p class="empty">Şu an satılık bir şey yok. Birazdan yeni ilanlar gelir.</p>'}`;
+  const isCheap = l => l.price <= v.find(l.product).price * NEW_RATIO, cheap = deals.filter(isCheap), rest = deals.filter(l => !isCheap(l)), tiles = list => `<div class="tiles">${list.map(l => `<button data-do="post"${attr('id', l.id)}>${v.photo(l)}<span class="price">${amount(l.price)}</span></button>`).join('')}</div>`;
+  return `<h1>Bugünün fiyatları</h1><div class="hot">${hot.map(p => { const total = p.supply + p.demand; return `<button data-do="product"${attr('id', p.id)}${p.id === 'ekmek' ? ' data-t="tutorial-product"' : ''}>${v.slot(p.id)}<p><b>${esc(p.name)}</b>${v.wantedBy(p.id) ? `<span class="mark">${icon('home')}${esc(v.wantedBy(p.id).place)}</span>` : ''}${v.rumorOf(p.id) ? `<span class="mark talk">${icon('chat')}söylenti</span>` : ''}<span class="tug"><u style="width:${total ? p.demand / total * 100 : 50}%"></u></span><small>${p.demand} alıcı, ${p.supply} mal</small></p><span class="right"><b>${amount(p.price)}</b>${trend(p)}</span></button>`; }).join('')}</div>
+    <h1>Kelepirler</h1>${cheap.length ? tiles(cheap) : '<p class="empty">Şu an piyasadan ucuz ilan yok. Pahalı ilanda pazarlık dene.</p>'}${rest.length ? `<h1>Diğer tezgâhlar</h1>${tiles(rest)}` : ''}`;
 }
 
 // ------------------------------------------------------------ mesajlar
@@ -128,7 +137,7 @@ export function town(v) {
 }
 
 /** Ödül, eşyanın kendisiyle gösterilir. */
-export const giftText = (v, d) => { const p = v.find(d.boost); return p ? `${v.slot(p.id)}<span><b>Günde +${d.bonus} ${esc(p.name.toLocaleLowerCase('tr-TR'))}</b>Toptancı sana daha çok ayırır.</span>` : '<span><b>Büyük şenlik</b>Bütün kasaba meydanda toplanır.</span>'; };
+export const giftText = (v, d) => { const p = v.find(d.boost); return p ? `${v.slot(p.id)}<span><b>Günde +${d.bonus} ${esc(p.name.toLocaleLowerCase('tr-TR'))}</b>Toptancı sana daha çok ayırır, depon ${v.now.storeGrowth} yer büyür.</span>` : '<span><b>Büyük şenlik</b>Bütün kasaba meydanda toplanır.</span>'; };
 export function dreamPage(v, d) {
   const gift = giftText(v, d);
   const rows = d.needs.map(n => { const item = v.find(n.product), left = n.needed - n.given, ready = Math.min(left, item.owned); return `<div class="need${left ? '' : ' full'}">${v.slot(n.product)}<p><b>${esc(item.name)}</b><i class="bar"><u style="width:${n.given / n.needed * 100}%"></u></i><small>${n.given} / ${n.needed}${left && item.owned ? `, sende ${item.owned} var` : ''}</small></p>${!left ? `<span class="ok">${icon('check')}</span>` : ready ? button(`${ready} ver`, 'give', 'main slim', `${attr('id', d.id)}${attr('product', n.product)}${attr('count', ready)} data-t="tutorial-give"`) : button('Bul', 'product', 'plain slim', attr('id', n.product))}</div>`; }).join('');
@@ -144,7 +153,8 @@ export function profile(v, person, part) {
   const stats = `<div class="stats">${isMe ? `<button data-do="tab" data-tab="town"><b>${now.dreams.filter(d => d.done).length}</b><small>açılan yer</small></button>` : `<button data-do="none"><b>${posts.length}</b><small>ilan</small></button>`}<button data-do="ranks"><b>${followers}</b><small>${isMe ? 'takipçi' : 'maşallah'}</small></button><button data-do="ranks"><b>${place}.</b><small>sıra</small></button></div>`;
   if (!isMe) return `<div class="bio">${v.face(t.name, 'huge')}${stats}</div><p class="name">${v.named(t.name)}<small>${money(t.assets)} varlık${t.follower ? ', seni takip ediyor' : ''}</small></p><div class="pair">${button(t.followed ? 'Takiptesin' : 'Takip et', 'follow', t.followed ? 'plain' : 'blue', attr('id', t.id))}${button('Konuş', 'chat', 'plain', attr('id', t.name))}</div>${grid}`;
   const parts = [['posts', 'stall', 'Tezgâh'], ['stock', 'box', 'Depo'], ['gems', 'gem', 'Koleksiyon']], isReady = now.balance >= now.brandNeed;
-  const stock = now.inventory.length ? now.inventory.map(item => { const p = v.find(item.id), gain = p.price - item.cost; return `<div class="row">${v.slot(p.id)}<p><b>${item.quantity} ${esc(p.name)}</b><small>${item.cost ? `Alışın ${amount(item.cost)}, piyasa <span class="${gain >= 0 ? 'good' : 'bad'}">${amount(p.price)}</span>` : `Piyasa ${amount(p.price)}`}</small></p>${button('Sat', 'compose', 'sell slim', attr('id', p.id))}</div>`; }).join('') : `<div class="empty"><p>Depon boş.</p>${button('Pazardan mal al', 'tab', 'main', ' data-tab="market"')}</div>`;
+  const store = `<div class="store"><p><b>Depoda ${Math.max(0, now.storeRoom - now.storeUsed)} yer boş</b><small>${now.storeUsed} / ${now.storeRoom} dolu, tezgâhtakiler de sayılır</small></p><i class="bar"><u class="${now.storeUsed >= now.storeRoom ? 'full' : ''}" style="width:${Math.min(100, now.storeUsed / now.storeRoom * 100)}%"></u></i></div>`;
+  const stock = store + (now.inventory.length ? now.inventory.map(item => { const p = v.find(item.id), gain = p.price - item.cost; return `<div class="row">${v.slot(p.id)}<p><b>${item.quantity} ${esc(p.name)}</b><small>${item.cost ? `Alışın ${amount(item.cost)}, piyasa <span class="${gain >= 0 ? 'good' : 'bad'}">${amount(p.price)}</span>` : `Piyasa ${amount(p.price)}`}</small></p>${button('Sat', 'compose', 'sell slim', attr('id', p.id))}</div>`; }).join('') : `<div class="empty"><p>Depon boş.</p>${button('Pazardan mal al', 'tab', 'main', ' data-tab="market"')}</div>`);
   const gems = `<p class="hint">${now.showcase ? 'Vitrin açık. Aldığın parça sezonlar boyu sende kalır.' : 'Sezonun son günlerinde satışa çıkar. Aldığın parça sezonlar boyu kalır.'}</p><div class="gems">${now.products.filter(p => p.kind === 'Collection').map(p => `<div class="${p.owned ? 'owned' : ''}">${v.slot(p.id)}<b>${esc(p.name)}</b>${p.owned ? '<small class="good">Senin</small>' : p.sourceLeft >= 0 ? button(coins(p.sourcePrice), 'gem', 'main slim', attr('id', p.id) + (p.sourcePrice > now.balance ? ' disabled' : '')) : `<small>${money(p.price)}</small>`}</div>`).join('')}</div>`;
   return `<div class="bio">${v.face(now.player, 'huge')}${stats}</div><p class="name">${v.named(now.player)}<small>${now.season}. sezonun ${now.day}. oyun günü. Bitmesine ${now.countdown} var, bir oyun günü ${v.dayMinutes} dakika sürer.</small></p>
     <div class="wallet"><p><small>Kasan</small><b>${coins(now.balance)}</b></p><p><small>Toplam varlığın</small><b>${coins(now.assets)}</b></p></div>
@@ -154,8 +164,9 @@ export function profile(v, person, part) {
 
 export function ranks(v) {
   const { now } = v, place = now.traders.indexOf(v.me), above = now.traders[place - 1];
-  return `<p class="hint">${!above ? 'Zirvedesin, herkes seni izliyor!' : `${esc(above.name)} senden ${money(above.assets - v.me.assets)} önde.`} Sezonun bitmesine ${now.countdown} var.</p><i class="bar"><u style="width:${now.progress * 100}%"></u></i>
-    ${now.traders.map((t, k) => `<div class="row${t.me ? ' me' : ''}"><em>${k + 1}</em><button data-do="person"${attr('id', t.name)}>${v.face(t.name, 'mid')}<p>${v.named(t.name)}<small>${money(t.assets)}${t.follower ? ', seni takip ediyor' : ''}</small></p></button>${t.me ? '' : button(t.followed ? 'Takiptesin' : 'Takip et', 'follow', `${t.followed ? 'plain' : 'blue'} slim`, attr('id', t.id))}</div>`).join('')}`;
+  return `<p class="hint">${!above ? 'Zirvedesin, herkes seni izliyor!' : `${esc(above.name)} senden ${amount(above.points - v.me.points)} puan önde.`} Sezonun bitmesine ${now.countdown} var.</p><i class="bar"><u style="width:${now.progress * 100}%"></u></i>
+    <div class="points">${[['Ticaret', now.tradePoints], ['Bağış', now.giftPoints], ['Sipariş', now.orderPoints]].map(([label, value]) => `<p><small>${label}</small><b>${amount(value)}</b></p>`).join('')}</div><p class="hint">Kasabaya verdiğin mal, satacağın maldan üç kat fazla puan getirir.</p>
+    ${now.traders.map((t, k) => `<div class="row${t.me ? ' me' : ''}"><em>${k + 1}</em><button data-do="person"${attr('id', t.name)}>${v.face(t.name, 'mid')}<p>${v.named(t.name)}<small>${amount(t.points)} puan${t.follower ? ', seni takip ediyor' : ''}</small></p></button>${t.me ? '' : button(t.followed ? 'Takiptesin' : 'Takip et', 'follow', `${t.followed ? 'plain' : 'blue'} slim`, attr('id', t.id))}</div>`).join('')}`;
 }
 
 export function activities(v) {

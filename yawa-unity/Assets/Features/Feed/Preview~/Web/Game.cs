@@ -72,13 +72,33 @@ public static partial class Game
     public static bool Resume(string saveText, bool reducedMotion)
     {
         FeedSave? save = JsonSerializer.Deserialize(saveText, SaveFormat.Default.FeedSave);
-        if (save == null || save.Game.Version != GameSave.CurrentVersion)
+        if (save == null || !GameSaveUpgrade.CanOpen(save.Game))
         {
             return false;
         }
 
+        if (save.Game.Version < GameSave.CurrentVersion)
+        {
+            UpgradeInbox(save.Inbox);
+        }
+
         Open(EconomyGameSession.Load(save.Game), save.Inbox, save.Face, reducedMotion, true);
         return true;
+    }
+
+    /// <summary>Sohbetteki eski tutarlar da kayıtla birlikte bugünkü paraya çevrilir.</summary>
+    private static void UpgradeInbox(InboxState state)
+    {
+        foreach (InboxMessage message in state.Messages)
+        {
+            message.UnitPrice = GameSaveUpgrade.ScaleAmount(message.UnitPrice);
+            message.Text = GameSaveUpgrade.ScaleText(message.Text);
+        }
+
+        foreach (ActivityEntry entry in state.Activities)
+        {
+            entry.Text = GameSaveUpgrade.ScaleText(entry.Text);
+        }
     }
 
     [JSExport]
@@ -132,7 +152,7 @@ public static partial class Game
         decimal price = 0m;
         if (action is "list" or "offer" && !YawaFormat.TryParsePrice(priceText, out price))
         {
-            return Reject("Geçerli bir fiyat yaz, örneğin 12,50.");
+            return Reject("Fiyatı tam sayı yaz, örneğin 125.");
         }
 
         string productId = session.Current.Listings.FirstOrDefault(item => item.Id == id)?.ProductId ?? id;
@@ -256,7 +276,7 @@ public static partial class Game
     {
         if (!YawaFormat.TryParsePrice(priceText, out decimal price))
         {
-            return "?|Fiyatı 12,50 gibi yaz.|";
+            return "?|Fiyatı tam sayı yaz, örneğin 125.|";
         }
 
         ListingQuote quote = session.GetListingQuote(productId, quantity, price);
@@ -396,6 +416,12 @@ public static partial class Game
             json.WriteNumber("assets", now.TotalAssets);
             json.WriteNumber("storageValue", now.InventoryValue);
             json.WriteNumber("followers", now.FollowerCount);
+            json.WriteNumber("storeUsed", now.Storage.Used);
+            json.WriteNumber("storeRoom", now.Storage.Capacity);
+            json.WriteNumber("storeGrowth", now.Storage.PerBuilding);
+            json.WriteNumber("tradePoints", now.Points.Trade);
+            json.WriteNumber("giftPoints", now.Points.Donation);
+            json.WriteNumber("orderPoints", now.Points.Orders);
             WriteSeason(json, now);
             WriteProducts(json, now);
             WriteSocial(json, now);
@@ -416,6 +442,16 @@ public static partial class Game
                 json.WriteBoolean("done", order.IsCompleted);
             });
             WriteDreams(json, now);
+            WriteList(json, "rumors", now.Rumors, rumor =>
+            {
+                json.WriteString("id", rumor.Id);
+                json.WriteString("text", rumor.Text);
+                json.WriteString("product", rumor.ProductId);
+                json.WriteString("source", rumor.SourceName);
+                json.WriteNumber("odds", rumor.ReliabilityPercent);
+                json.WriteNumber("hours", rumor.HoursLeft);
+                json.WriteNumber("trend", rumor.Trend == PriceTrend.Rising ? 1 : -1);
+            });
             WriteList(json, "news", now.News, news =>
             {
                 json.WriteString("text", news.Headline);
@@ -476,6 +512,7 @@ public static partial class Game
         json.WriteNumber("supply", product.MarketSupply);
         json.WriteNumber("demand", product.DailyDemand);
         json.WriteNumber("owned", now.GetQuantity(product.Id));
+        json.WriteNumber("space", product.Space);
         json.WriteNumber("sourcePrice", product.Supply?.UnitPrice ?? 0m);
         json.WriteNumber("sourceLeft", product.Supply?.RemainingQuantity ?? -1);
         json.WriteStartArray("history");
@@ -530,6 +567,7 @@ public static partial class Game
             json.WriteString("name", trader.Name);
             json.WriteString("mood", PostWriter.DescribeWhereabouts(trader.Name));
             json.WriteNumber("assets", trader.TotalAssets);
+            json.WriteNumber("points", trader.Points);
             json.WriteBoolean("me", trader.IsMe);
             json.WriteBoolean("followed", trader.IsFollowed);
             json.WriteBoolean("follower", trader.IsFollower);

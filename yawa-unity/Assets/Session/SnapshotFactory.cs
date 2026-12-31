@@ -34,7 +34,10 @@ namespace Yawa.Session
                 CreateOffers(engine),
                 engine.State.Comments.Select(comment => CreateComment(engine, comment)).ToList(),
                 new SideGameView(engine.GetSideGameSeed(player), engine.GetSideGameRemaining(player), engine.GetSideGameDailyLimit(player)),
-                config.Dreams.Select(dream => CreateDream(engine, player, dream)).ToList());
+                config.Dreams.Select(dream => CreateDream(engine, player, dream)).ToList(),
+                Enumerable.Reverse(engine.State.Rumors).Select(rumor => CreateRumor(engine, rumor)).ToList(),
+                new StorageView(engine.GetUsedStorage(player), engine.GetStorageCapacity(player), config.StoragePerDream),
+                new PointsView(engine.GetTradePoints(player), engine.GetDonationPoints(player), engine.GetOrderPoints(player)));
         }
 
         private static DreamView CreateDream(EconomyEngine engine, Trader player, DreamDefinition dream)
@@ -59,7 +62,8 @@ namespace Yawa.Session
             product.PriceHistory.ToArray(),
             CreateSupply(engine, player, product),
             engine.GetMarketSupply(product.Id),
-            engine.GetDailyDemand(product));
+            engine.GetDailyDemand(product),
+            engine.GetSpace(product.Id));
 
         private static SupplyOffer? CreateSupply(EconomyEngine engine, Trader player, ProductState product)
         {
@@ -95,10 +99,11 @@ namespace Yawa.Session
         private static TraderView CreateTrader(EconomyEngine engine, SeasonStanding standing) => new TraderView(
             standing.TraderId,
             standing.TraderName,
-            standing.Score,
+            engine.GetSeasonScore(engine.FindTrader(standing.TraderId)!),
             engine.IsFollowing(SinglePlayerWorld.PLAYER_ID, standing.TraderId),
             standing.TraderId == SinglePlayerWorld.PLAYER_ID,
-            engine.IsFollowing(standing.TraderId, SinglePlayerWorld.PLAYER_ID));
+            engine.IsFollowing(standing.TraderId, SinglePlayerWorld.PLAYER_ID),
+            standing.Score);
 
         private static List<OfferView> CreateOffers(EconomyEngine engine)
         {
@@ -134,6 +139,15 @@ namespace Yawa.Session
             comment.AuthorId == SinglePlayerWorld.PLAYER_ID);
 
         private static string GetTraderName(EconomyEngine engine, string traderId) => engine.FindTrader(traderId)?.Name ?? "Tüccar";
+
+        private static RumorView CreateRumor(EconomyEngine engine, Rumor rumor) => new RumorView(
+            rumor.Id,
+            NewsCatalog.Find(rumor.ProductId, rumor.Kind).Rumor,
+            rumor.ProductId,
+            GetTrend(rumor.Kind),
+            rumor.SourceName,
+            (int)System.Math.Round(rumor.Reliability * 100m),
+            rumor.DueHour - engine.State.Hour);
 
         private static NewsView CreateNews(NewsItem news) =>
             new NewsView(news.Headline, news.ProductId ?? string.Empty, GetTrend(news.Kind));

@@ -9,8 +9,8 @@ namespace Yawa.Economy
     /// <summary>Botun diğer tüccarlarla konuşan yanı.</summary>
     public sealed partial class BotTrader
     {
-        private const decimal FRESH_LISTING_FLOOR = 0.94m;
-        private const decimal OLD_LISTING_FLOOR = 0.89m;
+        private const decimal FRESH_LISTING_FLOOR = 0.92m;
+        private const decimal OLD_LISTING_FLOOR = 0.84m;
         private const decimal MIN_OFFER_MARKET_RATIO = 0.88m;
         private const decimal MAX_OFFER_MARKET_RATIO = 0.98m;
         private const decimal MAX_INTERESTING_PRICE_RATIO = 1.3m;
@@ -20,6 +20,9 @@ namespace Yawa.Economy
         private const decimal FOLLOWER_OFFER_CHANCE = 0.6m;
         private const decimal COMMENT_CHANCE = 0.2m;
         private const int SHELVES_PER_VISIT = 3;
+
+        // Beklemiş malı biraz zararına da verir; yoksa pahalıya aldığı mal hiç inmez, pazarlık anlamsız kalırdı.
+        private const decimal OLD_LISTING_COST_SHARE = 0.95m;
         private const int SOFTENING_HOURS = 8;
 
         /// <summary>Her saat yapılır: soru ve teklif bekleyen oyuncu botun bir sonraki uğrayışını beklemez.</summary>
@@ -46,17 +49,17 @@ namespace Yawa.Economy
             ReplyToQuestions();
         }
 
-        /// <summary>Botun razı olacağı en düşük fiyat. Beklemiş ilanda daha yumuşaktır; zararına satmaz.</summary>
+        /// <summary>Botun razı olacağı en düşük fiyat. Beklemiş ilanda daha yumuşaktır; yeni malını zararına satmaz.</summary>
         public decimal GetLowestPrice(Listing listing)
         {
             bool isOld = engine.State.Hour - listing.CreatedAtHour >= SOFTENING_HOURS;
             decimal marketPrice = engine.FindProduct(listing.ProductId)!.CurrentPrice;
             decimal floor = Math.Max(
                 marketPrice * (isOld ? OLD_LISTING_FLOOR : FRESH_LISTING_FLOOR),
-                listing.UnitCost + listing.UnitFee);
+                (listing.UnitCost + listing.UnitFee) * (isOld ? OLD_LISTING_COST_SHARE : 1m));
 
             // Yukarı yuvarlanır ki söylediği fiyat zarar ettirmesin.
-            return Math.Min(listing.UnitPrice, Math.Ceiling(floor * 100m) / 100m);
+            return Math.Min(listing.UnitPrice, Math.Ceiling(floor));
         }
 
         /// <summary>Soruya yanıt işe yarar bilgi taşır: botun gerçekten kabul edeceği fiyat.</summary>
@@ -124,6 +127,7 @@ namespace Yawa.Economy
             int wanted = Math.Max(1, (int)Math.Ceiling(product.DailyCustomers / 2m));
             int affordable = unitPrice > 0m ? (int)(trader.Balance * Personality.SpendRatio / unitPrice) : 0;
             int quantity = Math.Min(Math.Min(wanted, affordable), listing.Quantity);
+            quantity = Math.Min(quantity, engine.GetRoomFor(trader, product.Id));
             if (quantity > 0)
             {
                 // Uygunsuz teklif (ilan zaten daha ucuz, teklif bekliyor) motorda reddedilir.

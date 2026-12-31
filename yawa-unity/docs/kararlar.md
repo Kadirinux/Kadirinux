@@ -11,7 +11,9 @@
 | UI Toolkit ve `PanelRenderer` | Oyun arayüz ağırlıklı. [`UIDocument` 6.7'de yeni işler için kullanımdan kalktı](https://docs.unity.com/en-us/engine/6000.7/manual/uitoolkits/uielements/uie-support-for-runtime-ui/uie-render-runtime-ui/uie-create-ui-document-component). |
 | Built-in render hattı | Çarşı sahnesi tek ışık ve tek gölgelendirici kullanıyor, hazır hat yetiyor. Bu hat [6.7 LTS boyunca destekleniyor](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/android/introducing/requirements-and-compatibility) ama kullanımdan kalkıyor. Sonraki LTS'ye geçerken URP gerekir. |
 | Sahne ve ayarlar kodla üretilir | Tek kaynak `ProjectSetup.cs`. Elle yapılan ayar değişikliği derlemede ezilir. |
-| Para `decimal` | `double` kuruş hatası biriktirir. |
+| Para `decimal` ve tam sayı | `double` hata biriktirir. Bütün tutarlar 10 katına çıkarıldı, kuruş kalktı. Eski kayıt `GameSaveUpgrade` ile çevrilir. |
+| Söylenti haberden önce gelir | Eskiden haberi izlemek ezbere oynamaktan az kazandırıyordu. Kaynağın adı riskin ne kadar olduğunu söyler. |
+| Sıralama servet değil sevgi puanı | Kasabaya mal veren sonuncu oluyordu, oyunun amacı cezalandırılıyordu. |
 | Bir oyun saati 10 saniye | Rehberdeki kısa oturumlara uyar: 4 dakikada bir gün biter. Telefonda denenmeden kesin değil. |
 | Oyun kapalıyken pazar durur | Oyuncu yokken haber ve vergi kaçırmasın. |
 | Kayıt için Unity'nin Newtonsoft Json paketi | `JsonUtility` `decimal` ve sözlük kaydedemez. |

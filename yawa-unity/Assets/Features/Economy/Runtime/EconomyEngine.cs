@@ -28,6 +28,7 @@ namespace Yawa.Economy
             config.Validate();
             random = new DeterministicRandom(state.RandomState);
             AddMissingProducts();
+            FillMissingPrices();
         }
 
         public EconomyConfig Config { get; }
@@ -55,8 +56,7 @@ namespace Yawa.Economy
 
         public Listing? FindListing(string listingId) => State.Listings.Find(listing => listing.Id == listingId);
 
-        public decimal GetWholesalePrice(ProductState product) =>
-            Money.Round(product.CurrentPrice * Config.WholesalePriceRatio);
+        public decimal GetWholesalePrice(ProductState product) => product.WholesalePrice;
 
         public decimal GetProductionCost(ProductState product) =>
             Money.Round(product.BasePrice * Config.BrandProductionCostRatio);
@@ -107,6 +107,21 @@ namespace Yawa.Economy
             return Money.Round(score);
         }
 
+        /// <summary>
+        /// Kasabanın en sevilen esnafını belirleyen puan. Yalnızca varlık sayılsaydı bağış yapan her zaman
+        /// geriye düşerdi.
+        /// </summary>
+        public decimal GetSeasonPoints(Trader trader) =>
+            GetTradePoints(trader) + GetDonationPoints(trader) + GetOrderPoints(trader);
+
+        public decimal GetTradePoints(Trader trader) => Math.Round(GetSeasonScore(trader) / Config.YawaPerPoint);
+
+        public decimal GetDonationPoints(Trader trader) =>
+            Math.Round(trader.DonatedThisSeason * Config.DonationPointWeight / Config.YawaPerPoint);
+
+        public decimal GetOrderPoints(Trader trader) =>
+            Math.Round(trader.OrdersThisSeason * Config.OrderPointWeight / Config.YawaPerPoint);
+
         public List<SeasonStanding> GetLeaderboard()
         {
             List<SeasonStanding> standings = State.Traders
@@ -114,7 +129,7 @@ namespace Yawa.Economy
                 {
                     TraderId = trader.Id,
                     TraderName = trader.Name,
-                    Score = GetSeasonScore(trader),
+                    Score = GetSeasonPoints(trader),
                 })
                 .OrderByDescending(standing => standing.Score)
                 .ThenBy(standing => standing.TraderId, StringComparer.Ordinal)
@@ -195,6 +210,25 @@ namespace Yawa.Economy
                     PriceHistory = new List<decimal> { definition.BasePrice },
                 });
             }
+        }
+
+        /// <summary>Eski kayıtta ve yeni eklenen üründe eksik olan fiyatlar.</summary>
+        private void FillMissingPrices()
+        {
+            foreach (ProductState product in State.Products)
+            {
+                if (product.ExactPrice <= 0m)
+                {
+                    product.ExactPrice = product.CurrentPrice;
+                }
+
+                if (product.Category == ProductCategory.Basic && product.WholesalePrice <= 0m)
+                {
+                    SetWholesalePrice(product);
+                }
+            }
+
+            State.RandomState = random.State;
         }
 
         private string CreateId(string prefix) => $"{prefix}_{State.NextId++}";

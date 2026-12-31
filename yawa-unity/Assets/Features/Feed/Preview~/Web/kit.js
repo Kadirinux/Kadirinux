@@ -3,12 +3,12 @@ export const $ = id => document.getElementById(id);
 export const esc = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const amount = value => value.toLocaleString('tr-TR', { maximumFractionDigits: value < 1000 ? 2 : 0 });
+export const amount = value => value.toLocaleString('tr-TR', { maximumFractionDigits: 0 });
 export const money = value => `${amount(value)} Yawa`;
 export const coins = value => `<span class="sum"><i class="coin"></i>${amount(value)}</span>`;
-/** Fiyat kutusunun beklediği yazı: binlik ayırıcısız, virgüllü. */
-export const asInput = value => (Math.round(value * 100) / 100).toString().replace('.', ',');
-export const parsePrice = text => Number(String(text).trim().replace(',', '.'));
+/** Fiyat kutusunun beklediği yazı: binlik ayırıcısız tam sayı. */
+export const asInput = value => String(Math.round(value));
+export const parsePrice = text => Number(String(text).trim().replaceAll('.', ''));
 
 // ------------------------------------------------------------ ses
 

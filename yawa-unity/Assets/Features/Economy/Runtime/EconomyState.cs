@@ -55,6 +55,15 @@ namespace Yawa.Economy
         public decimal BasePrice { get; set; }
         public decimal CurrentPrice { get; set; }
 
+        /// <summary>
+        /// Fiyatın yuvarlanmamış hâli. 20 Yawa'lık ekmek saatte %1 oynayınca tam sayı hiç değişmezdi; küçük
+        /// hareketler burada birikir. Eski kayıtta 0'dır.
+        /// </summary>
+        public decimal ExactPrice { get; set; }
+
+        /// <summary>Toptancının bu sabah yazdığı, gün boyu değişmeyen fiyat. Temel ürün dışında 0.</summary>
+        public decimal WholesalePrice { get; set; }
+
         /// <summary>Temel üründe tüccar başına, marka ürününde toplam günlük müşteri.</summary>
         public decimal DailyCustomers { get; set; }
 
@@ -117,6 +126,12 @@ namespace Yawa.Economy
         /// <summary>Kasabalıların hayallerine verilenler. Sezon bitince silinmez; oyunun kalıcı amacı budur.</summary>
         public List<DreamProgress> Dreams { get; set; } = new List<DreamProgress>();
 
+        /// <summary>Bu sezon kasabalılara verilen malların, verildiği andaki piyasa değeri.</summary>
+        public decimal DonatedThisSeason { get; set; }
+
+        /// <summary>Bu sezon teslim edilen siparişlerin ödül toplamı.</summary>
+        public decimal OrdersThisSeason { get; set; }
+
         /// <summary>Bugün yan oyundan kazanılan para; günlük sınır bununla uygulanır.</summary>
         public decimal SideGameEarnedToday { get; set; }
 
@@ -166,8 +181,29 @@ namespace Yawa.Economy
         public string FollowedId { get; set; } = "";
     }
 
+    /// <summary>
+    /// Henüz gerçekleşmemiş haber. Gerçekleşip gerçekleşmeyeceği ancak süresi dolunca belli olur;
+    /// kayıtta yanıt durmaz.
+    /// </summary>
+    public sealed class Rumor
+    {
+        public string Id { get; set; } = "";
+        public string ProductId { get; set; } = "";
+        public NewsKind Kind { get; set; }
+
+        /// <summary>Söyleyen kasabalı; çarşı dedikodusunda boş.</summary>
+        public string SourceName { get; set; } = "";
+
+        /// <summary>Söyleyenin haklı çıkma ihtimali; oyuncuya da gösterilir.</summary>
+        public decimal Reliability { get; set; }
+
+        public int StartHour { get; set; }
+        public int DueHour { get; set; }
+    }
+
     public sealed class NewsItem
     {
+        public string Id { get; set; } = "";
         public string Headline { get; set; } = "";
         public string? ProductId { get; set; }
         public NewsKind Kind { get; set; }
@@ -183,6 +219,8 @@ namespace Yawa.Economy
         public int Rank { get; set; }
         public string TraderId { get; set; } = "";
         public string TraderName { get; set; } = "";
+
+        /// <summary>Sevgi puanı: ticaret, bağış ve teslim edilen siparişler birlikte.</summary>
         public decimal Score { get; set; }
     }
 
@@ -211,6 +249,7 @@ namespace Yawa.Economy
         /// <summary>Sezonlar arasında korunur.</summary>
         public List<FollowLink> Follows { get; set; } = new List<FollowLink>();
 
+        public List<Rumor> Rumors { get; set; } = new List<Rumor>();
         public List<NewsItem> News { get; set; } = new List<NewsItem>();
         public List<SeasonResult> PastSeasons { get; set; } = new List<SeasonResult>();
 

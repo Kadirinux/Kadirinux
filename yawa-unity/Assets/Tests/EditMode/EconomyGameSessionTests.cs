@@ -33,7 +33,7 @@ namespace Yawa.Tests.EditMode
         [Test]
         public void NewGame_ShowsStarterPackOrdersAndRivals()
         {
-            Assert.That(session.Current.Balance, Is.EqualTo(100m));
+            Assert.That(session.Current.Balance, Is.EqualTo(1000m));
             Assert.That(session.Current.GetQuantity("elma"), Is.EqualTo(5));
             Assert.That(session.Current.Orders, Is.Not.Empty);
             Assert.That(session.Current.Traders.Count, Is.EqualTo(6));
@@ -48,7 +48,7 @@ namespace Yawa.Tests.EditMode
             ActionResult result = await session.RestockAsync("elma", 2);
 
             Assert.That(result.IsSuccess, Is.True, result.Message);
-            Assert.That(session.Current.Balance, Is.EqualTo(100m - (2 * unitPrice)));
+            Assert.That(session.Current.Balance, Is.EqualTo(1000m - (2 * unitPrice)));
             Assert.That(session.Current.GetQuantity("elma"), Is.EqualTo(7));
             Assert.That(changeCount, Is.EqualTo(1));
         }
@@ -99,7 +99,7 @@ namespace Yawa.Tests.EditMode
         [Test]
         public async Task CreateListing_ExplainsAllowedPriceRange()
         {
-            ActionResult result = await session.CreateListingAsync("elma", 1, 1000m);
+            ActionResult result = await session.CreateListingAsync("elma", 1, 10000m);
 
             Assert.That(result.IsSuccess, Is.False);
             var config = new EconomyConfig();
@@ -112,20 +112,20 @@ namespace Yawa.Tests.EditMode
         public async Task ListingQuote_MatchesWhatTheEngineCharges()
         {
             decimal cost = session.Current.Inventory.Single(item => item.ProductId == "elma").AverageCost;
-            ListingQuote quote = session.GetListingQuote("elma", 5, 9m);
+            ListingQuote quote = session.GetListingQuote("elma", 5, 90m);
 
-            await session.CreateListingAsync("elma", 5, 9m);
+            await session.CreateListingAsync("elma", 5, 90m);
 
-            Assert.That(session.Current.Balance, Is.EqualTo(100m - quote.Fee));
-            Assert.That(quote.Profit, Is.EqualTo(((9m - cost) * 5) - quote.Fee));
+            Assert.That(session.Current.Balance, Is.EqualTo(1000m - quote.Fee));
+            Assert.That(quote.Profit, Is.EqualTo(((90m - cost) * 5) - quote.Fee));
             Assert.That(quote.Outlook, Is.EqualTo(SaleOutlook.Quick));
-            Assert.That(session.GetListingQuote("ekmek", 1, 5m).Outlook, Is.EqualTo(SaleOutlook.Unlikely));
+            Assert.That(session.GetListingQuote("ekmek", 1, 50m).Outlook, Is.EqualTo(SaleOutlook.Unlikely));
         }
 
         [Test]
         public async Task CancelListing_ReturnsGoods()
         {
-            await session.CreateListingAsync("elma", 5, 12m);
+            await session.CreateListingAsync("elma", 5, 120m);
             ListingView mine = session.Current.Listings.Single(listing => listing.IsMine);
 
             Assert.That((await session.CancelListingAsync(mine.Id)).IsSuccess, Is.True);
@@ -135,7 +135,7 @@ namespace Yawa.Tests.EditMode
         [Test]
         public async Task CheapListing_SellsAndReportsLoss()
         {
-            await session.CreateListingAsync("elma", 5, 5m);
+            await session.CreateListingAsync("elma", 5, 50m);
 
             AdvanceHours(48);
 
@@ -201,7 +201,7 @@ namespace Yawa.Tests.EditMode
                     await session.RestockAsync("elma", 1);
                 }
 
-                await session.CreateListingAsync("elma", 1, Math.Round(Find("elma").CurrentPrice * 1.05m, 2));
+                await session.CreateListingAsync("elma", 1, Math.Round(Find("elma").CurrentPrice * 1.05m));
                 AdvanceHours(12);
             }
 
@@ -224,7 +224,7 @@ namespace Yawa.Tests.EditMode
         [Test]
         public async Task CreateBrand_RequiresBalance()
         {
-            BrandRequest.TryCreate("Kaya", "Kalem", 50m, out BrandRequest? request, out _);
+            BrandRequest.TryCreate("Kaya", "Kalem", 500m, out BrandRequest? request, out _);
 
             Assert.That((await session.CreateBrandAsync(request!)).IsSuccess, Is.False);
         }
@@ -241,7 +241,7 @@ namespace Yawa.Tests.EditMode
             {
                 var store = new GameSaveStore(Path.Combine(folder, "kayit.json"));
                 await session.ToggleFollowAsync("bot_ates");
-                await session.CreateListingAsync("elma", 2, 11.25m);
+                await session.CreateListingAsync("elma", 2, 112m);
                 AdvanceHours(100);
                 store.Write(session.CreateSave());
                 store.Write(session.CreateSave());

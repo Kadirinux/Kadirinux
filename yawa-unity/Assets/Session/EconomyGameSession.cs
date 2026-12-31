@@ -50,11 +50,7 @@ namespace Yawa.Session
             SinglePlayerWorld world = SinglePlayerWorld.CreateNew(playerName, seed);
 
             // Tüccarlar tezgâhlarını oyuncudan önce açar; ilk bakışta boş bir pazar görünmesin.
-            for (int hour = 0; hour < OPENING_HOURS; hour++)
-            {
-                world.AdvanceHour();
-            }
-
+            world.OpenMarket(OPENING_HOURS);
             PriceStartingGoods(world);
             return new EconomyGameSession(world, 0);
         }
@@ -73,6 +69,7 @@ namespace Yawa.Session
 
         public static EconomyGameSession Load(GameSave save)
         {
+            GameSaveUpgrade.Apply(save);
             SinglePlayerWorld world = SinglePlayerWorld.Load(save.Economy);
             foreach (string traderId in save.FollowedTraderIds)
             {
@@ -234,7 +231,7 @@ namespace Yawa.Session
             SaleOutlook outlook = priceRatio <= Engine.Config.AlwaysBuyPriceRatio ? SaleOutlook.Quick
                 : priceRatio < Engine.Config.NeverBuyPriceRatio ? SaleOutlook.Slow
                 : SaleOutlook.Unlikely;
-            return new ListingQuote(fee, Math.Round(profit, 2, MidpointRounding.AwayFromZero), outlook);
+            return new ListingQuote(fee, Math.Round(profit, MidpointRounding.AwayFromZero), outlook);
         }
 
         public void Tick(TimeSpan elapsed)

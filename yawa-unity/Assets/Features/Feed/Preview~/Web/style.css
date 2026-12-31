@@ -170,3 +170,10 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:48px
 
 @media(max-height:700px){.slips{margin:8px 2px 10px}.tip{margin:10px 0 2px}.compose .shot{height:24vh}.face.giant{width:128px;height:128px}#party h1{font-size:1.7rem}#party{gap:11px}.reveal{max-height:32vh}}
 @media(prefers-reduced-motion:reduce){*,:before,:after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
+
+/* ---------------------------------------------------------------- söylenti, depo ve toptancının günü */
+#view.home .post.r{border:3px dashed var(--trough-edge)}.post.r .tagline{font-weight:800;font-size:1.06rem}.post.r .tagline small{font-weight:500}.post.r .speaker{margin-top:4px}.post.r .balloon{margin-top:0}.post.r .balloon p{font-size:1.12rem;font-weight:500}.ifso{display:flex;align-items:center;gap:14px;padding:12px 14px 4px}.ifso p{flex:1}.ifso b .ico{width:15px;height:15px;margin:0 3px 0 2px;fill:currentColor}.ifso small{display:block}.post.past{opacity:.55}.post.past .acts{visibility:hidden}
+.mark.talk{background:var(--well);color:var(--ink)}.hearsay{display:flex;gap:12px;margin:14px 0 4px;padding:11px 12px;border:3px dashed var(--trough-edge);border-radius:16px}.hearsay p{flex:1;line-height:1.3}.hearsay b,.hearsay small{display:block}.hearsay small{margin-top:3px}
+.store{padding:12px 2px 8px}.store small{display:block}.bar u.full{background:var(--alert)}.room{flex:1 0 100%;font-size:.95rem;color:var(--soft)}
+.source{display:flow-root}.source .day{margin-top:6px}.source .day b{font-size:1.9rem;line-height:1.1;font-variant-numeric:tabular-nums}.source .day small{font-weight:700}.source .room{margin:0 0 10px}
+.points{display:flex;gap:8px;margin:12px 0 2px}.points p{flex:1;padding:8px 6px;border-radius:13px;background:var(--well);text-align:center}.points b{display:block;font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}.points small{display:block}

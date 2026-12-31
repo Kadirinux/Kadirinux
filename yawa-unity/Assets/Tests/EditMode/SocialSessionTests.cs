@@ -137,7 +137,7 @@ namespace Yawa.Tests.EditMode
                 if (!session.Current.Listings.Any(listing => listing.IsMine))
                 {
                     await session.RestockAsync("elma", 4);
-                    await session.CreateListingAsync("elma", 4, decimal.Round(session.Current.FindProduct("elma")!.CurrentPrice * 1.15m, 2));
+                    await session.CreateListingAsync("elma", 4, decimal.Round(session.Current.FindProduct("elma")!.CurrentPrice * 1.15m));
                 }
 
                 session.Tick(EconomyGameSession.RealTimePerHour);

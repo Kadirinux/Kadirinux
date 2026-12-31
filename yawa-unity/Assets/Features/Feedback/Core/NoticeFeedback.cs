@@ -29,6 +29,7 @@ namespace Yawa.Feedback.Core
                     return FeedbackCue.TaxPaid;
                 case SessionNoticeKind.AidReceived:
                     return FeedbackCue.AidReceived;
+                case SessionNoticeKind.RumorHeard:
                 case SessionNoticeKind.NewsPublished:
                     return FeedbackCue.NewsPublished;
                 case SessionNoticeKind.SeasonEnded:

@@ -6,9 +6,9 @@ namespace Yawa.Session
     /// <summary>Kayıt dosyasının içeriği.</summary>
     public sealed class GameSave
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
-        /// <summary>Biçim uyumsuz değişirse artırılır; eski kayıt yanlış okunmaz.</summary>
+        /// <summary>Biçim değişince artırılır; eskisini <see cref="GameSaveUpgrade"/> çevirir.</summary>
         public int Version { get; set; } = CurrentVersion;
 
         public EconomyState Economy { get; set; } = new EconomyState();

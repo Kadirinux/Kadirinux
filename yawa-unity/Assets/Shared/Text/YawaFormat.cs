@@ -17,7 +17,8 @@ namespace Yawa.Shared.Text
             NumberGroupSizes = new[] { 3 },
         };
 
-        public static string Amount(decimal value) => value.ToString("#,0.##", Numbers);
+        /// <summary>Oyunda kuruş yoktur; yalnızca ortalama maliyet gibi hesaplanan değerler kesirli gelebilir.</summary>
+        public static string Amount(decimal value) => Math.Round(value, MidpointRounding.AwayFromZero).ToString("#,0", Numbers);
 
         public static string Money(decimal value) => $"{Amount(value)} {CurrencyName}";
 
@@ -54,8 +55,8 @@ namespace Yawa.Shared.Text
         }
 
         /// <summary>
-        /// Oyuncunun yazdığı fiyatı okur. Virgül ondalık ayırıcıdır; nokta yalnızca doğru
-        /// yerdeyse binlik sayılır, çünkü "12.5" sessizce 125 olursa oyuncu para kaybeder.
+        /// Oyuncunun yazdığı fiyatı okur. Fiyat tam sayıdır; nokta yalnızca doğru yerdeyse binlik
+        /// sayılır, çünkü "12.5" sessizce 125 olursa oyuncu para kaybeder.
         /// </summary>
         public static bool TryParsePrice(string? input, out decimal price)
         {
@@ -66,13 +67,7 @@ namespace Yawa.Shared.Text
                 return false;
             }
 
-            string[] parts = text.Split(',');
-            if (parts.Length > 2 || (parts.Length == 2 && (parts[1].Length == 0 || parts[1].Length > 2)))
-            {
-                return false;
-            }
-
-            string[] groups = parts[0].Split('.');
+            string[] groups = text.Split('.');
             for (int index = 0; index < groups.Length; index++)
             {
                 bool isGroupValid = index == 0
@@ -84,10 +79,9 @@ namespace Yawa.Shared.Text
                 }
             }
 
-            string normalized = string.Concat(groups) + (parts.Length == 2 ? "." + parts[1] : string.Empty);
             bool isParsed = decimal.TryParse(
-                normalized,
-                NumberStyles.AllowDecimalPoint,
+                string.Concat(groups),
+                NumberStyles.None,
                 CultureInfo.InvariantCulture,
                 out decimal parsed);
             if (!isParsed || parsed <= 0m || parsed > MaxPrice)

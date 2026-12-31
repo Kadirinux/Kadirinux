@@ -53,6 +53,7 @@ namespace Yawa.Economy
             }
 
             RemoveStock(trader, productId, quantity);
+            trader.DonatedThisSeason += quantity * GetProduct(productId).CurrentPrice;
             DreamProgress progress = FindOrAddDream(trader, dreamId);
             progress.Given[productId] = GetDreamGiven(trader, dreamId, productId) + quantity;
             if (dream.Needs.All(need => GetDreamGiven(trader, dreamId, need.ProductId) >= need.Quantity))

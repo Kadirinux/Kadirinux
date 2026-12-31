@@ -21,7 +21,10 @@ namespace Yawa.Shared.Contracts
             IReadOnlyList<OfferView> offers,
             IReadOnlyList<CommentView> comments,
             SideGameView sideGame,
-            IReadOnlyList<DreamView>? dreams = null)
+            IReadOnlyList<DreamView>? dreams = null,
+            IReadOnlyList<RumorView>? rumors = null,
+            StorageView? storage = null,
+            PointsView? points = null)
         {
             PlayerName = playerName;
             Balance = balance;
@@ -38,12 +41,22 @@ namespace Yawa.Shared.Contracts
             Comments = comments;
             SideGame = sideGame;
             Dreams = dreams ?? System.Array.Empty<DreamView>();
+            Rumors = rumors ?? System.Array.Empty<RumorView>();
+            Storage = storage ?? new StorageView(0, 0, 0);
+            Points = points ?? new PointsView(0m, 0m, 0m);
         }
 
         public string PlayerName { get; }
 
         /// <summary>Kasabalıların hayalleri, açılma sırasıyla.</summary>
         public IReadOnlyList<DreamView> Dreams { get; }
+
+        /// <summary>Yeniden eskiye sıralı, henüz sonuçlanmamış söylentiler.</summary>
+        public IReadOnlyList<RumorView> Rumors { get; }
+
+        public StorageView Storage { get; }
+
+        public PointsView Points { get; }
 
         public decimal Balance { get; }
 

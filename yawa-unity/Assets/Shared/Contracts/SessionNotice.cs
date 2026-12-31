@@ -13,6 +13,9 @@ namespace Yawa.Shared.Contracts
 
         /// <summary>Bir kasabalının hayali gerçekleşti.</summary>
         DreamCompleted,
+
+        /// <summary>Yeni söylenti çıktı; olay gerçekleşmeden önce hazırlanma fırsatı.</summary>
+        RumorHeard,
     }
 
     public sealed class SessionNotice

@@ -26,6 +26,7 @@ namespace Yawa.Companions.Core
                 case SessionNoticeKind.DreamCompleted: return CompanionEvent.OrderCompleted;
                 case SessionNoticeKind.SeasonEnded: return CompanionEvent.SeasonEnded;
                 case SessionNoticeKind.NewsPublished: return FromNews(notice, snapshot);
+                case SessionNoticeKind.RumorHeard: return CompanionEvent.News;
                 case SessionNoticeKind.FollowerGained:
                     details.With(Slot.Person, notice.PersonName);
                     return CompanionEvent.GotFollower;

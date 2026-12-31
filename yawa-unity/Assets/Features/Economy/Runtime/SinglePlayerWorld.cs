@@ -53,6 +53,21 @@ namespace Yawa.Economy
             return new SinglePlayerWorld(engine, BotRoster.Default);
         }
 
+        /// <summary>
+        /// Oyuncu gelmeden pazarı ısıtır ve ona ucuz, parasının yettiği bir kelepir bırakır.
+        /// </summary>
+        public void OpenMarket(int hours)
+        {
+            for (int hour = 0; hour < hours; hour++)
+            {
+                AdvanceHour();
+            }
+
+            var botRandom = new DeterministicRandom(Engine.State.RandomState ^ BOT_SEED_SALT);
+            _ = personalities.Any(personality => new BotTrader(Engine, personality, botRandom)
+                .TryPostClearance(ProductIds.APPLE, Engine.Config.OpeningBargainQuantity));
+        }
+
         /// <summary>Bir oyun saati: önce botlar davranır, sonra pazar ilerler.</summary>
         public void AdvanceHour()
         {

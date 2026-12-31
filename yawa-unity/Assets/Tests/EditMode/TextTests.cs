@@ -18,9 +18,9 @@ namespace Yawa.Tests.EditMode
         public void ContainsIgnoreCase_MatchesTurkishLetters(string text, string query, bool expected) =>
             Assert.That(TurkishText.ContainsIgnoreCase(text, query), Is.EqualTo(expected));
 
-        [TestCase("1234567.5", "1.234.567,5 Yawa")]
+        [TestCase("1234567", "1.234.567 Yawa")]
         [TestCase("0", "0 Yawa")]
-        [TestCase("2.10", "2,1 Yawa")]
+        [TestCase("17.6", "18 Yawa")]
         public void Money_UsesTurkishSeparators(string value, string expected) =>
             Assert.That(YawaFormat.Money(Parse(value)), Is.EqualTo(expected));
 
@@ -31,9 +31,9 @@ namespace Yawa.Tests.EditMode
             Assert.That(YawaFormat.SignedPercent(Parse(ratio)), Is.EqualTo(expected));
 
         [TestCase("12", "12")]
-        [TestCase(" 12,50 ", "12.50")]
+        [TestCase(" 125 ", "125")]
         [TestCase("1.250", "1250")]
-        [TestCase("1.250.000,5", "1250000.5")]
+        [TestCase("1.250.000", "1250000")]
         [TestCase("12345", "12345")]
         public void TryParsePrice_AcceptsTurkishInput(string input, string expected)
         {
@@ -46,6 +46,7 @@ namespace Yawa.Tests.EditMode
         [TestCase("0")]
         [TestCase("-5")]
         [TestCase("12.5")]
+        [TestCase("12,50")]
         [TestCase("1.25")]
         [TestCase("1234.567")]
         [TestCase("1,234")]

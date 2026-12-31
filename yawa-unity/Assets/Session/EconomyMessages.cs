@@ -31,6 +31,7 @@ namespace Yawa.Session
             EconomyError.CommentNotFound => "Bu yorum silinmiş.",
             EconomyError.TooManyComments => "Bu ilana yeterince yazdın.",
             EconomyError.DreamNotOpen => "Sıra henüz bu hayalde değil.",
+            EconomyError.StorageFull => "Deponda yer kalmadı. Mal sat ya da kasabada bina aç, depon büyüsün.",
             EconomyError.DreamDoesNotNeed => "Buna artık gerek kalmadı.",
             _ => "Bu işlem şu an yapılamıyor.",
         };

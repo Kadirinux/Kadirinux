@@ -25,7 +25,8 @@ namespace Yawa.Economy.Tests
                 Assert.That(season.EmptyMarketHours, Is.LessThanOrEqualTo(12));
                 foreach (string productId in season.ObservedHours.Keys)
                 {
-                    Assert.That(season.GetAvailability(productId), Is.GreaterThan(0.4m), productId);
+                    // Toptancının pahalı gününde rakipler o malı almaz; mal seyrekleşir ama kaybolmaz.
+                    Assert.That(season.GetAvailability(productId), Is.GreaterThan(0.3m), productId);
                 }
             }
         }

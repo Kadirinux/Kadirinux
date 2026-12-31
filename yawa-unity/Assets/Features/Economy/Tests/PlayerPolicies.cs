@@ -79,11 +79,11 @@ namespace Yawa.Economy.Tests
             switch (kind)
             {
                 case PlayerKind.Expert:
-                    return new BotPersonality(id, "Oyuncu", 1m, 1.07m, 1m, 1m, 1m, 3, 100m, "Kahve");
+                    return new BotPersonality(id, "Oyuncu", 1m, 1.07m, 1m, 1m, 1m, 3, 1000m, "Kahve");
                 case PlayerKind.Regular:
-                    return new BotPersonality(id, "Oyuncu", 1m, 1.05m, 0.8m, 0.5m, 0.5m, 3, 100m, "Kahve");
+                    return new BotPersonality(id, "Oyuncu", 1m, 1.05m, 0.8m, 0.5m, 0.5m, 3, 1000m, "Kahve");
                 default:
-                    return new BotPersonality(id, "Oyuncu", 1m, 1.03m, 0.7m, 0.2m, 0.3m, 3, 100m, "Kahve");
+                    return new BotPersonality(id, "Oyuncu", 1m, 1.03m, 0.7m, 0.2m, 0.3m, 3, 1000m, "Kahve");
             }
         }
 

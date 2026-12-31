@@ -13,6 +13,6 @@ namespace Yawa.Shared.Contracts
         private const decimal MAX_MARKUP = 1.18m;
 
         public static decimal Suggest(decimal marketPrice, decimal averageCost) =>
-            Math.Min(marketPrice * MAX_MARKUP, Math.Max(marketPrice, averageCost * LEAST_GAIN));
+            Math.Round(Math.Min(marketPrice * MAX_MARKUP, Math.Max(marketPrice, averageCost * LEAST_GAIN)), MidpointRounding.AwayFromZero);
     }
 }

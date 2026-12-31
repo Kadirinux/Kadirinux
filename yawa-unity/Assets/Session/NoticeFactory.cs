@@ -40,8 +40,18 @@ namespace Yawa.Session
                 }
                 else if (item.Type == EconomyEventType.NewsPublished)
                 {
-                    string headline = world.Engine.State.News.LastOrDefault()?.Headline ?? "Pazarda yeni bir haber var.";
+                    string headline = world.Engine.State.News.Find(news => news.Id == item.SubjectId)?.Headline ?? "Pazarda yeni bir haber var.";
                     yield return new SessionNotice(SessionNoticeKind.NewsPublished, headline, item.ProductId ?? string.Empty);
+                }
+                else if (item.Type == EconomyEventType.RumorHeard)
+                {
+                    Rumor? rumor = world.Engine.State.Rumors.Find(candidate => candidate.Id == item.SubjectId);
+                    if (rumor != null)
+                    {
+                        string source = rumor.SourceName.Length > 0 ? rumor.SourceName : "Çarşı dedikodusu";
+                        string words = NewsCatalog.Find(rumor.ProductId, rumor.Kind).Rumor;
+                        yield return new SessionNotice(SessionNoticeKind.RumorHeard, $"{source}: {words}", rumor.ProductId, personName: rumor.SourceName);
+                    }
                 }
                 else if (item.Type == EconomyEventType.DreamCompleted && isMine)
                 {
@@ -84,7 +94,7 @@ namespace Yawa.Session
             int rank = season.Standings.First(standing => standing.TraderId == SinglePlayerWorld.PLAYER_ID).Rank;
             return new SessionNotice(
                 SessionNoticeKind.SeasonEnded,
-                $"{season.SeasonNumber}. sezon bitti, {rank}. oldun! Yeni sezon başladı.");
+                $"{season.SeasonNumber}. sezon bitti, kasabanın en sevilen {rank}. esnafı oldun! Yeni sezon başladı.");
         }
     }
 }

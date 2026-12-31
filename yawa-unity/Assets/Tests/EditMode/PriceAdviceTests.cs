@@ -8,7 +8,7 @@ namespace Yawa.Tests.EditMode
     public sealed class PriceAdviceTests
     {
         [TestCase(100, 88, 100, TestName = "Suggest_ReturnsMarketPrice_WhenGoodsWereCheap")]
-        [TestCase(100, 95, 106.4, TestName = "Suggest_CoversCost_WhenPriceDropped")]
+        [TestCase(100, 95, 106, TestName = "Suggest_CoversCost_WhenPriceDropped")]
         [TestCase(100, 200, 118, TestName = "Suggest_StaysSellable_WhenCostIsTooHigh")]
         public void Suggest(decimal marketPrice, decimal cost, decimal expected)
         {

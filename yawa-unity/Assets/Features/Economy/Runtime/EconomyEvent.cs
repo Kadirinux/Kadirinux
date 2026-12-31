@@ -19,6 +19,9 @@ namespace Yawa.Economy
         TaxPaid,
         AidReceived,
         NewsPublished,
+
+        /// <summary>Yeni söylenti çıktı; SubjectId söylentinin kimliğidir.</summary>
+        RumorHeard,
         DayStarted,
         SeasonEnded,
 
