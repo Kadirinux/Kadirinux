@@ -5,12 +5,12 @@ Kadir'in 30 Aralık 2026'da istediği görünüm: sosyal medya gibi tanıdık, a
 | Oyundaki | Ekrandaki |
 | --- | --- |
 | Hayal | Kasaba sekmesinde yapı, meydanın üstünde hedef şeridi |
-| İlan | Meydanda fotoğraflı kart; satıcı konuşma balonuyla seslenir, nazar boncuğu fiyatı uygun bulan müşteri sayısıdır |
-| Ürünün fiyatı, arzı, talebi | İpe asılı etiketler ve Pazar |
+| İlan | Akışta fotoğraflı gönderi; satıcının sözü fotoğrafın altında, adet fotoğrafın üstünde. Nazar boncuğu fiyatı uygun bulan müşteri sayısıdır |
+| Ürünün fiyatı, arzı, talebi | Akışın başındaki halkalar (yeşil artan, kırmızı düşen) ve Pazar |
 | Haber | Gazete şeridi |
 | Günlük sipariş | İğnelenmiş not |
-| Teklif ve son fiyat sorusu | Sohbette fiş |
-| Satıştaki mallar, depo, koleksiyon | Oyuncunun dükkânı: tezgâh, depo rafı, vitrin. Yüze dokununca açılır, tentedeki kutu doğrudan depo rafına götürür |
+| Teklif ve son fiyat sorusu | Sohbette teklif kutusu |
+| Satıştaki mallar, depo, koleksiyon | Oyuncunun profili: tezgâh (fotoğraf ızgarası), depo, vitrin. Yüze dokununca açılır, üst çubuktaki kutu doğrudan depoya götürür |
 | Sıralama | Dükkândaki sıra ve takipçi sayısına dokununca |
 | Marka | Altın mühür |
 | Bağla Sat | Sohbette Tombik'in daveti |
