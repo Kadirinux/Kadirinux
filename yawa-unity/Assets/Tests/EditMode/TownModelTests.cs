@@ -58,6 +58,26 @@ namespace Yawa.Tests.EditMode
         }
 
         [Test]
+        public void SleepingShops_HaveBoards_ExceptTheSquare()
+        {
+            foreach (TownPlace place in TownLayout.Places.Where(place => new EconomyConfig().Products.Any(product => product.Id == place.Id)))
+            {
+                Assert.That(TownModels.Names, Does.Contain("boards:" + place.Id));
+            }
+        }
+
+        [Test]
+        public void School_IsWiderThanTall()
+        {
+            // Eski okul gökdelen gibi duruyordu; iki katlı bir köy okulu enine uzanır.
+            MeshSketch school = TownModels.Draw(TownModels.ForPlace("bilgisayar"));
+            float width = school.Positions.Max(point => point.X) - school.Positions.Min(point => point.X);
+            float height = school.Positions.Max(point => point.Y) - school.Positions.Min(point => point.Y);
+
+            Assert.That(width, Is.GreaterThan(height));
+        }
+
+        [Test]
         public void UnknownModel_IsRejected_ButPlayerBrandGetsBox()
         {
             Assert.That(() => TownModels.Draw("place:yok"), Throws.ArgumentException);

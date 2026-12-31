@@ -1,10 +1,11 @@
 // Gönderi fotoğrafları ve profil yüzleri. Modeller C#'tan gelir; burada ışık, mekân ve kadraj var.
 import * as THREE from 'three';
 
-const PHOTO = 600, BLUR = 44, SOFT = 160, THUMB = 200, FACE = 180, FLOATS = 9, VARIANTS = 3, MAX_ITEMS = 5;
+const PHOTO = 600, BLUR = 360, SOFT = 360, THUMB = 200, FACE = 180, FLOATS = 9, VARIANTS = 3, MAX_ITEMS = 5;
 /** Her hesabın kendi mekânı var: akışta kimin gönderisi olduğu fotoğraftan anlaşılır. */
+// Kubbe gibi tek renkli yuvarlaklar malın arkasında leke gibi durur; arka plana tenteli ya da vitrinli yer seçilir.
 const PLACES = {
-  Kaya: { shop: 'altin', table: '#6d4124', plank: '#59331b', sky: '#e7c793', sun: '#ffdca6', power: 2.9, prop: 'crate' },
+  Kaya: { shop: 'ekmek', table: '#6d4124', plank: '#59331b', sky: '#e7c793', sun: '#ffdca6', power: 2.9, prop: 'crate' },
   Yıldız: { shop: 'telefon', table: '#f6c6cf', plank: '#eeb0bd', sky: '#ffe3e1', sun: '#fff0ea', power: 3.1, prop: 'stage' },
   Demir: { shop: 'storage', table: '#9aa1a6', plank: '#868d93', sky: '#c4d3dc', sun: '#ffffff', power: 2.8, prop: 'crates' },
   Akarsu: { shop: 'elma', table: '#dfe9ee', plank: '#7fb9d6', sky: '#a9dcf2', sun: '#fff3cf', power: 3.4, prop: 'cloth' },
@@ -12,10 +13,12 @@ const PLACES = {
   me: { shop: 'shop', table: '#d9a566', plank: '#c79150', sky: '#cfeab0', sun: '#fff1cc', power: 3.2, prop: 'crate' },
   source: { shop: 'storage', table: '#b98549', plank: '#a57238', sky: '#f3dfb4', sun: '#fff0cf', power: 3, prop: 'crates' },
 };
-const TOWN = { width: 780, height: 860, dull: ['#d9d3c0', '#c6bea8', '#ece6d8'], bright: ['#98cc63', '#e9d7ab', '#bfe9ff'] };
+/** Uyuyan kasaba soğuk gridir; arayüzün sıcak kreminden ilk bakışta ayrılır. */
+const TOWN = { width: 780, height: 1000, dull: ['#b7bfc0', '#a1aaae', '#d3dbe0'], bright: ['#98cc63', '#e9d7ab', '#bfe9ff'] };
 /** Kasabada her yerin konumu; okul ile belediye yüksek olduğu için arkada durur. */
-const PLOTS = { okul: [-6.6, -8.5, .12], belediye: [0, -10, 0], santral: [6.6, -8.5, -.12], firin: [-7, 0, .25], meydan: [0, -1.5, 0], manav: [7, 0, -.25], garaj: [0, 7, 0] };
-const PIN_HEIGHT = { okul: 7.6, belediye: 5.6, santral: 5.4, firin: 4.6, meydan: 3, manav: 4, garaj: 3.4 };
+const PLOTS = { okul: [-6.8, -12, .12], belediye: [0, -12.6, 0], santral: [6.8, -12, -.12], firin: [-6.9, -1, .2], meydan: [0, -1.6, 0], manav: [6.9, -1, -.2], garaj: [0, 9, 0] };
+/** Etiket çatının değil, binanın önündeki yolun üstünde durur. */
+const PIN_FRONT = { okul: 3.4, belediye: 3.4, santral: 2.6, firin: 3, meydan: 3.6, manav: 3, garaj: 3.2 };
 const FACE_TONES = ['#ffd45e', '#9bdcff', '#ffb3b3', '#b9ec8f', '#dcc3ff', '#ffc48c'];
 // Mallar masada yan yana, arkadan öne dizilir; tek mal ortada ve büyüktür.
 const SPOTS = { 1: [[0, 0, 0]], 2: [[-.52, 0, .05], [.5, 0, -.15]], 3: [[-.75, 0, 0], [.72, 0, -.1], [0, 0, .62]], 4: [[-.8, 0, -.25], [.78, 0, -.3], [-.35, 0, .6], [.55, 0, .55]], 5: [[-1, 0, -.1], [1, 0, -.15], [0, 0, -.55], [-.5, 0, .7], [.55, 0, .7]] };
@@ -24,7 +27,7 @@ export const hashOf = text => [...text].reduce((sum, c) => (sum * 31 + c.charCod
 export function openStudio(model) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), geometries = new Map(), cache = new Map(), canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), soft = document.createElement('canvas');
   renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NeutralToneMapping;
-  const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72 }), dust = new THREE.MeshStandardMaterial({ color: '#d6d0c3', roughness: 1 }), linear = v => v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72 }), dust = new THREE.MeshStandardMaterial({ color: '#c3cacf', roughness: 1 }), linear = v => v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
 
   function geometry(name) {
     if (geometries.has(name)) return geometries.get(name);
@@ -43,11 +46,11 @@ export function openStudio(model) {
 
   function drawBackdrop(place, variant) {
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, .1, 80); scene.background = new THREE.Color(place.sky); light(scene, place.sun, place.power, place.sky, 14);
-    scene.add(solid('place:' + place.shop, 0, 0, 0, 0), block('#b7ab92', 40, .1, 40, 0, -.06, 0)); const side = [-3.2, 0, 3.4][variant]; camera.position.set(side, 2.5, 13); camera.lookAt(side * .4, 2.3, 0);
-    // Küçük çizip büyütmek, telefonun arka planı bulandırmasını ucuza taklit eder.
+    scene.add(solid('place:' + place.shop, 0, 0, 0, 0), block('#b7ab92', 40, .1, 40, 0, -.06, 0)); const side = [-3.2, 0, 3.4][variant]; camera.position.set(side, 2.5, 13); camera.lookAt(side * .4, 1.35, 0);
+    // Hafif bulanıklık mala bakmayı kolaylaştırır; dükkânın ne olduğu yine de seçilir.
     const wash = soft.getContext('2d'); let from = shoot(scene, camera, BLUR); soft.width = soft.height = SOFT; wash.imageSmoothingQuality = pen.imageSmoothingQuality = 'high'; wash.drawImage(from, 0, 0, SOFT, SOFT);
     // Birkaç piksel kaydırılmış saydam kopyalar kare kare görünen kenarları yumuşatır.
-    wash.globalAlpha = .28; for (const step of [2, 3, 4]) for (const [x, y] of [[step, 0], [-step, 0], [0, step], [0, -step]]) wash.drawImage(soft, x, y); pen.drawImage(soft, -24, -24, PHOTO + 48, PHOTO + 48); dispose(scene);
+    wash.globalAlpha = .22; for (const step of [1, 2, 3]) for (const [x, y] of [[step, 0], [-step, 0], [0, step], [0, -step]]) wash.drawImage(soft, x, y); pen.drawImage(soft, -24, -24, PHOTO + 48, PHOTO + 48); dispose(scene);
   }
   function addProps(scene, place, variant) {
     if (place.prop === 'crate') scene.add(solid('crate', variant === 1 ? -1.9 : 1.9, 0, -1.2, .3, 1.35));
@@ -76,7 +79,7 @@ export function openStudio(model) {
     canvas.width = canvas.height = THUMB; pen.drawImage(shoot(scene, camera, THUMB), 0, 0); dispose(scene); return canvas.toDataURL();
   }
   /** Hayali gerçekleşmemiş yer renksiz durur; renk, oyuncunun kasabaya kattığıdır. */
-  const building = (model, isAlive) => { const m = solid('place:' + model); if (!isAlive) m.material = dust; return m; };
+  const building = (model, isAlive) => { const m = solid('place:' + model); if (!isAlive) { m.material = dust; if (model !== 'meydan' && model !== 'season') m.add(solid('boards:' + model)); } return m; };
   /** Devam dileklerinden kalan mallar binanın önüne dizilir. */
   const placeProps = props => props.map((id, k) => { const m = solid('good:' + id, 0, 0, 0, .35 - k * .3, 1), box = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); m.scale.setScalar((id === 'araba' ? 2.6 : .75) / Math.max(box.x, box.y, box.z)); m.position.set(id === 'araba' ? 3.4 : -2.6 + k * 1.2, id === 'araba' ? 0 : .02, 2.9); return m; });
   function drawPlace(model, isAlive, props = []) {
@@ -84,13 +87,13 @@ export function openStudio(model) {
     scene.add(m, block(tones[0], 60, .1, 60, 0, -.07, 0), ...placeProps(props)); const size = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()), far = Math.max(size.y * 2.1, size.x * 2) + 4.5; camera.position.set(far * .34, size.y * .5 + far * .3, far * .9); camera.lookAt(0, size.y * .44, 0);
     canvas.width = 640; canvas.height = 480; pen.drawImage(shoot(scene, camera, 640, 480), 0, 0); dispose(scene); return canvas.toDataURL('image/jpeg', .88);
   }
-  function addTree(scene, x, z, isAlive) { const crown = isAlive ? '#5f9f3c' : '#c4bda9', y = .9 + Math.abs(x * z) % .5; scene.add(block(isAlive ? '#7a5230' : '#aaa292', .28, 1.4, .28, x, .7, z)); for (const [r, up] of [[1.05, 1.5], [.75, 2.4]]) { const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), new THREE.MeshStandardMaterial({ color: crown, roughness: .9 })); ball.position.set(x, y + up - .5, z); ball.castShadow = true; scene.add(ball); } }
+  function addTree(scene, x, z, isAlive) { const crown = isAlive ? '#5f9f3c' : '#aab4b0', y = .9 + Math.abs(x * z) % .5; scene.add(block(isAlive ? '#7a5230' : '#8f979a', .28, 1.4, .28, x, .7, z)); for (const [r, up] of [[1.05, 1.5], [.75, 2.4]]) { const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), new THREE.MeshStandardMaterial({ color: crown, roughness: .9 })); ball.position.set(x, y + up - .5, z); ball.castShadow = true; scene.add(ball); } }
   /** Kasabanın tamamı ve resmin üstüne konacak etiketlerin yüzde olarak yerleri. */
   function drawTown(dreams) {
     const share = dreams.filter(d => d.done).length / dreams.length, mix = k => new THREE.Color(TOWN.dull[k]).lerp(new THREE.Color(TOWN.bright[k]), share), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, TOWN.width / TOWN.height, 1, 120); scene.background = mix(2); scene.fog = new THREE.Fog(mix(2), 58, 100); light(scene, share > .4 ? '#fff0c8' : '#fbf6e8', 2.4 + share, mix(2), 17); scene.children[0].position.set(-10, 17, 12);
-    scene.add(block(mix(0), 160, .1, 120, 0, -.1, 0)); for (const [w, d, x, z] of [[18, 1.700, 0, 3.700], [1.700, 15, 3.700, -3], [1.700, 15, -3.700, -3], [18, 1.700, 0, -5.100]]) scene.add(block(mix(1), w, .06, d, x, -.03, z));
-    const pins = {}; camera.position.set(0, 28, 38); camera.lookAt(0, 1.6, -2.4); camera.updateMatrixWorld();
-    for (const d of dreams) { const [x, z, turn] = PLOTS[d.id], m = building(d.model, d.done); m.position.set(x, 0, z); m.rotation.y = turn; m.scale.setScalar(1.1); scene.add(m); const at = new THREE.Vector3(x, PIN_HEIGHT[d.id], z).project(camera); pins[d.id] = [(at.x + 1) * 50, (1 - at.y) * 50]; }
+    scene.add(block(mix(0), 160, .1, 120, 0, -.1, 0)); for (const [w, d, x, z] of [[20, 1.700, 0, 3.600], [1.700, 22, 3.450, -3.5], [1.700, 22, -3.450, -3.5], [20, 1.700, 0, -7.200]]) scene.add(block(mix(1), w, .06, d, x, -.03, z));
+    const pins = {}; camera.position.set(0, 33, 38); camera.lookAt(0, .4, -1.6); camera.updateMatrixWorld();
+    for (const d of dreams) { const [x, z, turn] = PLOTS[d.id], m = building(d.model, d.done); m.position.set(x, 0, z); m.rotation.y = turn; m.scale.setScalar(1.1); scene.add(m); const at = new THREE.Vector3(x, 0, z + PIN_FRONT[d.id]).project(camera); pins[d.id] = [(at.x + 1) * 50, (1 - at.y) * 50]; }
     [[-10.500, -5], [10.500, -5], [-10.800, 5], [10.800, 5.500], [-5.500, 8.500], [5.800, 8.800], [-3.600, -13.500], [3.700, -13.500], [-9, 10], [9.200, 11], [-11, -11], [11.500, -12]].forEach(([x, z], k) => addTree(scene, x, z, k / 12 < share || share === 1));
     canvas.width = TOWN.width; canvas.height = TOWN.height; pen.drawImage(shoot(scene, camera, TOWN.width, TOWN.height), 0, 0); dispose(scene); return { src: canvas.toDataURL('image/jpeg', .9), pins };
   }

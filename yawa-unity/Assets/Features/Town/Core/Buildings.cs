@@ -71,34 +71,51 @@ namespace Yawa.Town.Core
             s.Box(METAL, 0.7f, 0.45f, 0.7f, 1.5f, 3.5f, -1.2f);
         }
 
-        public static void DrawOffice(MeshSketch s)
+        /// <summary>İki katlı kasaba okulu: ortada saatli giriş, önde bahçe, çit ve bayrak direği.</summary>
+        public static void DrawSchool(MeshSketch s)
         {
-            const int FLOORS = 6;
-            s.Box(GLASS_DARK, 3.6f, 6.2f, 3f, 0f, 0f, -0.4f);
-            for (int floor = 0; floor < FLOORS; floor++)
+            const float FRONT = 0.42f;
+            s.Box(LEAF_LIGHT, 5.6f, 0.08f, 5f, 0f, 0f, 0.5f);
+            s.Box(PAVEMENT, 1f, 0.1f, 2.6f, 0f, 0f, 1.7f);
+            s.Box(BRICK, 5f, 3f, 2.4f, 0f, 0.08f, -0.8f);
+            s.Box(CREAM, 5.1f, 0.18f, 2.5f, 0f, 1.5f, -0.8f);
+            s.Roof(TILE, TILE_DARK, 5.6f, 3f, 1.1f, 0f, 3.05f, -0.8f);
+
+            // Pencereler iki kat, girişin iki yanında ikişer.
+            foreach (float y in new[] { 0.5f, 1.95f })
             {
-                s.Box(CONCRETE, 3.72f, 0.16f, 3.12f, 0f, 0.95f + (floor * 1.02f), -0.4f);
-                for (int window = 0; window < 4; window++)
+                foreach (float x in new[] { -1.95f, -1.1f, 1.1f, 1.95f })
                 {
-                    // Bazı ofislerin ışığı yanık; düzenli dizilim sahte durur.
-                    if (((floor * 3) + (window * 5)) % 7 < 3)
-                    {
-                        s.Box(LAMP, 0.72f, 0.6f, 0.06f, -1.3f + (window * 0.87f), 1.27f + floor, 1.1f);
-                    }
+                    s.Box(CREAM, 0.66f, 0.86f, 0.08f, x, y, FRONT);
+                    s.Box(GLASS, 0.5f, 0.7f, 0.1f, x, y + 0.08f, FRONT + 0.01f);
+                    s.Box(CREAM, 0.06f, 0.7f, 0.12f, x, y + 0.08f, FRONT + 0.01f);
                 }
             }
 
-            for (int i = 0; i <= 4; i++)
+            s.Box(CREAM, 1.35f, 3.7f, 0.5f, 0f, 0.08f, FRONT);
+            s.Roof(TILE, TILE_DARK, 1.8f, 0.9f, 0.7f, 0f, 3.75f, FRONT);
+            s.Box(DOOR, 0.85f, 1.25f, 0.1f, 0f, 0.1f, FRONT + 0.25f);
+            s.Box(YELLOW, 1f, 0.28f, 0.1f, 0f, 1.45f, FRONT + 0.26f);
+            s.Tube(WHITE, 0.36f, 0.36f, 0.08f, 0f, 2.75f, FRONT + 0.27f, 20, 0f, MathF.PI / 2f);
+            s.Box(DARK, 0.05f, 0.24f, 0.05f, 0f, 2.79f, FRONT + 0.33f);
+            s.Box(DARK, 0.18f, 0.05f, 0.05f, 0.08f, 2.76f, FRONT + 0.33f);
+
+            for (int i = 0; i < 12; i++)
             {
-                s.Box(CONCRETE, 0.1f, 6.1f, 0.1f, -1.75f + (i * 0.875f), 0f, 1.12f);
+                // Çitin ortası yola açılır.
+                float x = -2.7f + (i * 0.49f);
+                if (MathF.Abs(x) > 0.6f)
+                {
+                    s.Box(WHITE, 0.14f, 0.55f, 0.08f, x, 0.05f, 2.9f);
+                }
             }
 
-            s.Box(CONCRETE, 3.9f, 0.35f, 3.3f, 0f, 6.2f, -0.4f);
-            s.Box(METAL, 1.4f, 0.7f, 1.1f, -0.5f, 6.5f, -0.8f);
-            s.Tube(METAL, 0.05f, 0.05f, 1.9f, 1.1f, 6.5f, -1f, 6);
-            s.Ball(RED, 0.13f, 1.1f, 8.45f, -1f, 8);
-            s.Box(DARK, 1.4f, 0.85f, 0.16f, 0f, 0f, 1.15f);
-            s.Box(CONCRETE, 2f, 0.14f, 1f, 0f, 1.02f, 1.5f);
+            s.Box(WHITE, 2.1f, 0.08f, 0.06f, -1.7f, 0.32f, 2.87f);
+            s.Box(WHITE, 2.1f, 0.08f, 0.06f, 1.7f, 0.32f, 2.87f);
+            s.Tube(METAL, 0.04f, 0.05f, 3f, -2.1f, 0.05f, 2.1f, 8);
+            s.Box(RED, 0.75f, 0.45f, 0.04f, -1.7f, 2.5f, 2.1f);
+            s.Tube(BARK, 0.12f, 0.16f, 1.1f, 2.1f, 0f, 1.8f, 8);
+            s.Ball(LEAF, 0.72f, 2.1f, 1.6f, 1.8f, 12);
         }
 
         public static void DrawJeweller(MeshSketch s)
@@ -146,6 +163,17 @@ namespace Yawa.Town.Core
             {
                 float angle = i * 2.4f;
                 s.Ball(APPLE, 0.13f, x + (MathF.Cos(angle) * 1.1f), 2.1f + (i * 0.13f), z + (MathF.Abs(MathF.Sin(angle)) * 0.95f) + 0.15f, 8);
+            }
+        }
+
+        /// <summary>Terk edilmiş yerin camına ve kapısına çakılmış tahtalar. Kasabalı dönünce sökülür.</summary>
+        public static void DrawBoards(MeshSketch s, params (float X, float Y, float Z, float Width)[] openings)
+        {
+            foreach ((float x, float y, float z, float width) in openings)
+            {
+                s.Box(BOARD, width, 0.24f, 0.1f, x, y + 0.35f, z, 0f, 0f, 0.32f);
+                s.Box(BOARD_LIGHT, width, 0.24f, 0.1f, x, y + 0.05f, z + 0.04f, 0f, 0f, -0.26f);
+                s.Box(BOARD, width * 0.92f, 0.22f, 0.1f, x, y - 0.45f, z, 0f, 0f, 0.06f);
             }
         }
     }

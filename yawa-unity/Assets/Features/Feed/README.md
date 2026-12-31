@@ -10,7 +10,8 @@ Kadir'in 30 Aralık 2026'da istediği görünüm: sosyal medya gibi tanıdık, a
 | Haber | Gazete şeridi |
 | Günlük sipariş | İğnelenmiş not |
 | Teklif ve son fiyat sorusu | Sohbette fiş |
-| Depo, koleksiyon, sıralama | Sol üstteki yüze dokununca açılan profil |
+| Satıştaki mallar, depo, koleksiyon | Oyuncunun dükkânı: tezgâh, depo rafı, vitrin. Yüze dokununca açılır, tentedeki kutu doğrudan depo rafına götürür |
+| Sıralama | Dükkândaki sıra ve takipçi sayısına dokununca |
 | Marka | Altın mühür |
 | Bağla Sat | Sohbette Tombik'in daveti |
 

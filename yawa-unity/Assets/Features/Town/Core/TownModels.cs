@@ -16,6 +16,7 @@ namespace Yawa.Town.Core
 
         private const string GOOD_PREFIX = "good:";
         private const string PLACE_PREFIX = "place:";
+        private const string BOARDS_PREFIX = "boards:";
         private const string CAST_PREFIX = "cast:";
 
         private static readonly Dictionary<string, Action<MeshSketch>> Drawings = new Dictionary<string, Action<MeshSketch>>
@@ -29,12 +30,18 @@ namespace Yawa.Town.Core
             [PLACE_PREFIX + "elma"] = Buildings.DrawGreengrocer,
             [PLACE_PREFIX + "ekmek"] = Buildings.DrawBakery,
             [PLACE_PREFIX + "telefon"] = Buildings.DrawPhoneShop,
-            [PLACE_PREFIX + "bilgisayar"] = Buildings.DrawOffice,
+            [PLACE_PREFIX + "bilgisayar"] = Buildings.DrawSchool,
             [PLACE_PREFIX + "altin"] = Buildings.DrawJeweller,
             [PLACE_PREFIX + "araba"] = Buildings.DrawCarDealer,
             [PLACE_PREFIX + TownLayout.SQUARE] = Landmarks.DrawSquare,
             [PLACE_PREFIX + TownLayout.SHOP] = Landmarks.DrawPlayerShop,
             [PLACE_PREFIX + TownLayout.DEPOT] = Landmarks.DrawDepot,
+            [BOARDS_PREFIX + "elma"] = s => Buildings.DrawBoards(s, (-1.05f, 1.5f, 1.35f, 2.3f), (1.15f, 1.5f, 1.35f, 2.3f)),
+            [BOARDS_PREFIX + "ekmek"] = s => Buildings.DrawBoards(s, (0.75f, 1.35f, 1.4f, 2f), (-1.2f, 0.95f, 1.35f, 1.25f)),
+            [BOARDS_PREFIX + "telefon"] = s => Buildings.DrawBoards(s, (-1.1f, 1.2f, 1.36f, 1.5f), (1.1f, 1.2f, 1.36f, 1.5f)),
+            [BOARDS_PREFIX + "bilgisayar"] = s => Buildings.DrawBoards(s, (0f, 0.85f, 0.8f, 1.2f), (-1.52f, 2.35f, 0.55f, 1.6f), (1.52f, 0.95f, 0.55f, 1.6f)),
+            [BOARDS_PREFIX + "altin"] = s => Buildings.DrawBoards(s, (0f, 1.35f, 1.75f, 1.3f), (-1.15f, 1.45f, 1.75f, 1f), (1.15f, 1.45f, 1.75f, 1f)),
+            [BOARDS_PREFIX + "araba"] = s => Buildings.DrawBoards(s, (-1.1f, 1.1f, 0.1f, 1.9f), (1.1f, 1.1f, 0.1f, 1.9f)),
             [GOOD_PREFIX + "elma"] = Goods.DrawApple,
             [GOOD_PREFIX + "ekmek"] = Goods.DrawBread,
             [GOOD_PREFIX + "telefon"] = Goods.DrawPhone,

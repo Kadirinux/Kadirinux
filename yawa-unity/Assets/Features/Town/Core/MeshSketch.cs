@@ -88,6 +88,48 @@ namespace Yawa.Town.Core
         public void Ball(int color, float radius, float x, float y, float z, int sides = 14) =>
             Ball(color, new Vector3(radius), x, y, z, sides: sides);
 
+        /// <summary>
+        /// Yandan görünüşü verilen, dikey eksende döndürülmüş tek parça gövde. Üst üste binen toplardan farklı
+        /// olarak boğum yapmaz. Çizgi alttan üste gider; X yarıçap, Y yüksekliktir.
+        /// </summary>
+        /// <param name="paint">Noktanın yüzey yönüne ve yüksekliğine göre rengi.</param>
+        public void Lathe(Func<Vector3, float, int> paint, IReadOnlyList<Vector2> outline, float x, float y, float z, int sides = 28)
+        {
+            Matrix4x4 matrix = Locate(x, y, z, 0f, 0f, 0f);
+            (Vector3 Point, Vector3 Normal) At(int side, int step)
+            {
+                // Yüzey yönü komşu iki noktadan bulunur; uçlarda dümdüz yukarı ya da aşağı bakar.
+                Vector2 along = outline[Math.Min(step + 1, outline.Count - 1)] - outline[Math.Max(step - 1, 0)];
+                Vector3 outward = OnCircle(side / (float)sides);
+                bool isTip = outline[step].X <= 0f;
+                Vector3 normal = isTip ? new Vector3(0f, step == 0 ? -1f : 1f, 0f) : Vector3.Normalize((outward * along.Y) - new Vector3(0f, along.X, 0f));
+                return ((outward * outline[step].X) + new Vector3(0f, outline[step].Y, 0f), normal);
+            }
+
+            for (int step = 0; step < outline.Count - 1; step++)
+            {
+                for (int side = 0; side < sides; side++)
+                {
+                    (Vector3 Point, Vector3 Normal) a = At(side, step), b = At(side + 1, step), c = At(side + 1, step + 1), d = At(side, step + 1);
+                    AddPainted(matrix, paint, a, b, c);
+                    AddPainted(matrix, paint, a, c, d);
+                }
+            }
+        }
+
+        private void AddPainted(Matrix4x4 matrix, Func<Vector3, float, int> paint, params (Vector3 Point, Vector3 Normal)[] corners)
+        {
+            if (Vector3.Cross(corners[1].Point - corners[0].Point, corners[2].Point - corners[0].Point).LengthSquared() < 1e-12f)
+            {
+                return;
+            }
+
+            foreach ((Vector3 point, Vector3 normal) in corners)
+            {
+                AddVertex(matrix, paint(normal, point.Y), point, normal);
+            }
+        }
+
         /// <summary>Kesintisiz halka; +z'ye bakar.</summary>
         public void Ring(int color, float radius, float thickness, float x, float y, float z, float yaw = 0f, int sides = 28)
         {

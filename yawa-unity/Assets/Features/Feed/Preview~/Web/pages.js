@@ -1,6 +1,6 @@
 // Sekmelerin üstüne açılan sayfalar: ürün, hayal, satış, sohbet, yorumlar, marka, ayarlar.
 import { amount, asInput, coins, esc, money, muted, parsePrice } from './kit.js';
-import { GOSSIP, activities, attr, button, dreamPage, icon, oddsText, post, profile, ranks, thread, trend, awayText } from './views.js';
+import { GOSSIP, activities, attr, button, dreamPage, icon, oddsText, person, post, ranks, thread, trend, awayText } from './views.js';
 
 const CHART = { width: 320, height: 76, hours: 48 }, OFFER_FLOOR = .5, OFFER_START = .88, MAX_COMMENT = 140, DEAR_SOURCE = .97;
 /** Toptancının bugünkü fiyatı iyi mi? İlan ücreti de düşünülür: piyasaya eşit fiyat zarardır. */
@@ -41,7 +41,7 @@ export const PAGES = {
     foot: ({ report }) => `<p class="hint">${awayText(report.minutes)} yoktun. Pazar seni bekledi, hiçbir şey kaçırmadın.</p>${button('Tezgâhıma bak', 'welcome', 'main wide')}`,
   },
   post: { title: () => 'İlan', body: (state, v) => { const html = post(v, 'l:' + state.id); return html ? `<article class="post">${html}</article>` : '<div class="empty"><p>Bu ilan kalktı. Mal satıldı ya da geri çekildi.</p></div>'; } },
-  person: { title: state => esc(state.id), body: (state, v) => profile(v, state.id, 'posts') },
+  person: { title: state => esc(state.id), body: (state, v) => person(v, state.id) },
   ranks: { title: () => 'En sevilen esnaf', body: (state, v) => ranks(v) },
   activity: { title: () => 'Bildirimler', body: (state, v) => activities(v) },
   chat: {

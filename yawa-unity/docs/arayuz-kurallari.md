@@ -20,6 +20,14 @@
 - **Malzemenin görevi var:** çizgili tente üst çubuk, ahşap bölüm adı ve menü, kâğıt içerik, etiket fiyat, yırtık fiş teklif.
 - **Mavi seçili olanı ve bağlantıyı gösterir,** satın almada kullanılmaz.
 
+- **Dört köşe ölçüsü var:** `--r1` 7 px levha, etiket ve çubuk; `--r2` 14 px basılan her şey ve yuvalar; `--r3` 20 px kart ve pano; bir de tam yuvarlak. Başka sayı yazılmaz.
+- **Kalın yazı yalnızca başlık, fiyat ve düğmede.** Açıklama, neden ve ipucu normal kalınlıktadır.
+- **Bir kartta tek dolu renkli düğme.** Yanındaki iş krem düğme, etiket ya da altı çizili bağlantı olur ("Fırın için" etiketi gibi).
+- **Tente aşağı inerken toplanır, yukarı dönünce açılır.** Dilimleri hep görünür. "Hareketi azalt" açıksa kaymadan yer değiştirir, öğreticide hiç toplanmaz.
+- **Kasabada etiket çatıya değil binanın önündeki yola konur** ve başka etikete değmez (`PIN_FRONT`).
+- **Uyuyan kasaba soğuk gridir**, camları tahta çakılıdır; arayüzün sıcak kreminden ayrılır.
+- **Ölçü:** Tenteyi kapatsan burası hâlâ Yawa çarşısı mı? Değilse süs eklenmez, nesne çarşıdan seçilir (raf, tezgâh, etiket, not).
+
 ## Henüz denenmeyenler
 
 Ölçüler gerçek telefonda ve Unity'de denenmedi.

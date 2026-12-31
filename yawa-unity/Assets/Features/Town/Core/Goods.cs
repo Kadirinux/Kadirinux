@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using static Yawa.Town.Core.TownPalette;
 
@@ -7,14 +8,55 @@ namespace Yawa.Town.Core
     /// <summary>Satılan mallar: raflarda, depoda, pencerelerde ve Bağla Sat tahtasında aynı modeller durur. Yaklaşık 1 metrelik.</summary>
     internal static class Goods
     {
+        // Elmanın yandan görünüşü: altta küçük girinti, ortanın üstünde en geniş yer, tepede sapın oturduğu çukur.
+        private static readonly Vector2[] AppleOutline = SmoothOutline(
+            (0f, 0.07f), (0.1f, 0.02f), (0.24f, 0.03f), (0.38f, 0.17f), (0.485f, 0.4f), (0.5f, 0.6f), (0.42f, 0.79f), (0.27f, 0.87f), (0.13f, 0.84f), (0f, 0.74f));
+
         public static void DrawApple(MeshSketch s)
         {
-            s.Ball(APPLE, new Vector3(0.5f, 0.46f, 0.5f), 0f, 0.46f, 0f, sides: 20);
-            s.Ball(APPLE, new Vector3(0.3f, 0.24f, 0.3f), 0.14f, 0.72f, 0.06f, sides: 14);
-            s.Ball(APPLE, new Vector3(0.3f, 0.24f, 0.3f), -0.14f, 0.72f, 0f, sides: 14);
-            s.Tube(BARK, 0.035f, 0.05f, 0.3f, 0f, 0.86f, 0f, 8, 0f, 0f, -0.25f);
-            s.Ball(LEAF_LIGHT, new Vector3(0.24f, 0.05f, 0.12f), 0.25f, 1.08f, 0f, 0.3f, 0f, 0.4f, 10);
-            s.Ball(PINK, new Vector3(0.09f, 0.14f, 0.05f), -0.22f, 0.62f, 0.4f, -0.45f, -0.3f, sides: 10);
+            Vector3 light = Vector3.Normalize(new Vector3(-0.45f, 0.62f, 0.65f));
+            s.Lathe(
+                (normal, height) =>
+                {
+                    // Parlama yapıştırma bir leke değil, ışığa bakan yüzde yumuşakça açılan renktir.
+                    float shine = MathF.Pow(MathF.Max(0f, Vector3.Dot(normal, light)), 9f) * 0.42f;
+                    float stem = height > 0.6f ? Math.Clamp((normal.Y - 0.72f) * 2.4f, 0f, 0.65f) : 0f;
+                    return Mix(Mix(APPLE, APPLE_GREEN, stem), 0xFFC9A8, shine);
+                },
+                AppleOutline,
+                0f,
+                0f,
+                0f,
+                36);
+            s.Tube(BARK, 0.04f, 0.028f, 0.3f, 0.02f, 0.76f, 0f, 8, 0f, 0f, -0.18f);
+            s.Ball(LEAF_LIGHT, new Vector3(0.2f, 0.028f, 0.095f), 0.23f, 1.03f, 0.02f, 0.25f, 0f, 0.32f, 14);
+        }
+
+        /// <summary>Az sayıda noktadan geçen yumuşak çizgi; köşeli görünmesin diye aralar doldurulur.</summary>
+        private static Vector2[] SmoothOutline(params (float Radius, float Height)[] points)
+        {
+            const int STEPS = 4;
+            var result = new List<Vector2>();
+            Vector2 Get(int index) => new Vector2(points[Math.Clamp(index, 0, points.Length - 1)].Radius, points[Math.Clamp(index, 0, points.Length - 1)].Height);
+            for (int i = 0; i < points.Length - 1; i++)
+            {
+                for (int step = 0; step < STEPS; step++)
+                {
+                    result.Add(CatmullRom(Get(i - 1), Get(i), Get(i + 1), Get(i + 2), step / (float)STEPS));
+                }
+            }
+
+            result.Add(Get(points.Length - 1));
+            return result.ToArray();
+        }
+
+        private static Vector2 CatmullRom(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float t) =>
+            0.5f * ((2f * b) + ((c - a) * t) + (((2f * a) - (5f * b) + (4f * c) - d) * t * t) + (((3f * b) - a - (3f * c) + d) * t * t * t));
+
+        private static int Mix(int from, int to, float share)
+        {
+            int Channel(int shift) => (int)MathF.Round(((from >> shift) & 0xFF) + ((((to >> shift) & 0xFF) - ((from >> shift) & 0xFF)) * share)) << shift;
+            return Channel(16) | Channel(8) | Channel(0);
         }
 
         public static void DrawBread(MeshSketch s)
@@ -35,7 +77,7 @@ namespace Yawa.Town.Core
             s.Box(BEAK, 0.53f, 0.95f, 0.05f, 0f, 0.1f, 0.055f, 0f, TILT);
             for (int i = 0; i < 6; i++)
             {
-                s.Box(WHITE, 0.12f, 0.12f, 0.04f, -0.165f + (i % 3 * 0.165f), 0.36f + (i / 3 * 0.2f), 0.09f - (i / 3 * 0.04f), 0f, TILT);
+                s.Box(WHITE, 0.12f, 0.12f, 0.04f, -0.165f + (i % 3 * 0.165f), 0.36f + (i / 3 * 0.2f), 0.125f - (i / 3 * 0.04f), 0f, TILT);
             }
 
             s.Box(DARK, 0.5f, 0.05f, 0.4f, 0f, 0f, -0.2f);
@@ -156,9 +198,9 @@ namespace Yawa.Town.Core
 
         private static void DrawBar(MeshSketch s, float x, float y, float z)
         {
-            s.Box(GOLD, 0.56f, 0.12f, 0.95f, x, y, z);
-            s.Box(GOLD, 0.5f, 0.1f, 0.87f, x, y + 0.11f, z);
-            s.Box(GOLD_LIGHT, 0.42f, 0.06f, 0.78f, x, y + 0.2f, z);
+            s.Box(GOLD_LIGHT, 0.56f, 0.12f, 0.95f, x, y, z);
+            s.Box(GOLD_LIGHT, 0.5f, 0.1f, 0.87f, x, y + 0.11f, z);
+            s.Box(LAMP, 0.42f, 0.06f, 0.78f, x, y + 0.2f, z);
         }
     }
 }

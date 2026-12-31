@@ -17,6 +17,8 @@ namespace Yawa.Town.Core
         public const int WOOD_LIGHT = 0xC9A878;
         public const int WOOD_DARK = 0x7A4F2C;
         public const int DOOR = 0x5B3620;
+        public const int BOARD = 0x7D6A58;
+        public const int BOARD_LIGHT = 0x96806A;
         public const int BRICK = 0x94573C;
         public const int BRICK_DARK = 0x6E3D29;
         public const int TILE = 0xB5522F;
