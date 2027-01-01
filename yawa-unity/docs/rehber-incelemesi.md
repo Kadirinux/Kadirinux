@@ -4,7 +4,7 @@
 
 | Zayıf yer | Önce | Sonra |
 | --- | --- | --- |
-| Bağış oyuncuyu fakirleştiriyordu | 10. dakikada varlık 31–488 Yawa, saatte 3 acil yardım | 10. dakikada 1.080–1.273 Yawa, acil yardım yok |
+| Bağış oyuncuyu fakirleştiriyordu | 10. dakikada varlık 31–488 Yawa, saatte 3 acil yardım | 10. dakikada 1.080–1.273 Yawa, saatte en çok 1 acil yardım |
 | İlk amaç geç görülüyordu | Kayıt formu ve 11 balon, 5'i yalnızca okunuyor | Form yok, 7 balon, 1'i okunuyor; ilk bina en hızlı geçişte 9 saniyede açılıyor |
 | Binanın ödülü fark edilmiyordu | Gizli "toptan hakkı %50" | Her binaya ayrı, görünen bir katkı |
 | Üçüncü binadan sonra boşluk | 4. bina ilk saatte açılmıyor | 3. bina 11–19, 4. bina 34–47 dakikada |
