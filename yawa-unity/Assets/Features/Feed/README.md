@@ -26,4 +26,4 @@ Akış oyuncu bakarken kendiliğinden değişmez: yeni ilanlar "yeni ilan" düğ
 
 Telefona kurulan önizleme: `Preview~/Android/build.sh` aynı sayfaları internetsiz çalışan bir APK'ya koyar (`com.kadirinux.yawa.onizleme`, 4 MB). Unity sürümü değildir; paket adı ayrı olduğu için ikisi yan yana kurulabilir. İmza dosyası repoda durmaz.
 
-Durum: Unity ekranları henüz bu görünümde değil. Önizleme ilerlemeyi yalnızca o tarayıcıda saklar.
+Durum: oyunun Android sürümü bu uygulamadır (Kadir'in kararı, 1 Ocak 2027). Unity ekranları eski görünümde kaldı ve sürdürülmüyor. Önizleme ilerlemeyi yalnızca o tarayıcıda saklar.
