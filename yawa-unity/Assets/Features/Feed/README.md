@@ -24,4 +24,6 @@ Akış oyuncu bakarken kendiliğinden değişmez: yeni ilanlar "yeni ilan" düğ
 
 Önizleme: `Preview~/Web/build.sh <hedef klasör>`, telefonda hızlı açılması için başına `AOT=1` yaz. `?atla` öğreticiyi geçer, `?seed=7` aynı pazarı açar ve kaydetmez.
 
+Telefona kurulan önizleme: `Preview~/Android/build.sh` aynı sayfaları internetsiz çalışan bir APK'ya koyar (`com.kadirinux.yawa.onizleme`, 4 MB). Unity sürümü değildir; paket adı ayrı olduğu için ikisi yan yana kurulabilir. İmza dosyası repoda durmaz.
+
 Durum: Unity ekranları henüz bu görünümde değil. Önizleme ilerlemeyi yalnızca o tarayıcıda saklar.
