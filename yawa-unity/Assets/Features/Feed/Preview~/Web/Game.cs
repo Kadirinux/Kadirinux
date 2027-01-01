@@ -642,7 +642,6 @@ public static partial class Game
             json.WriteBoolean("mine", listing.IsMine);
             json.WriteNumber("age", listing.HoursOld);
             ProductView? product = now.FindProduct(listing.ProductId);
-            json.WriteNumber("likes", product == null ? 0 : PostWriter.CountLikes(listing, product));
             json.WriteString("words", product == null ? string.Empty : PostWriter.Describe(listing, product));
         });
         WriteList(json, "offers", now.Offers, offer =>
@@ -671,13 +670,12 @@ public static partial class Game
         {
             json.WriteString("id", trader.Id);
             json.WriteString("name", trader.Name);
-            json.WriteString("mood", PostWriter.DescribeWhereabouts(trader.Name));
             json.WriteNumber("assets", trader.TotalAssets);
             json.WriteNumber("points", trader.Points);
             json.WriteBoolean("me", trader.IsMe);
             json.WriteBoolean("followed", trader.IsFollowed);
             json.WriteBoolean("follower", trader.IsFollower);
-            json.WriteBoolean("typing", inbox.IsTyping(trader.Name));
+            json.WriteBoolean("awaited", inbox.AwaitsReply(trader.Name));
         });
         WriteList(json, "messages", inbox.State.Messages, message =>
         {

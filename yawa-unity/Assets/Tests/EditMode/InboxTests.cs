@@ -22,7 +22,7 @@ namespace Yawa.Tests.EditMode
             InboxMessage message = inbox.State.Messages.Single();
             Assert.That(message.Person, Is.EqualTo(SELLER));
             Assert.That(message.State, Is.EqualTo(DealState.Waiting));
-            Assert.That(inbox.IsTyping(SELLER), Is.True);
+            Assert.That(inbox.AwaitsReply(SELLER), Is.True);
         }
 
         [Test]
@@ -89,7 +89,7 @@ namespace Yawa.Tests.EditMode
             Assert.That(inbox.State.Messages.Select(message => message.Text), Is.EqualTo(new[] { question.Text, reply.Text }));
             Assert.That(inbox.IsPrivate(question) && inbox.IsPrivate(reply), Is.True);
             Assert.That(inbox.IsPrivate(open), Is.False);
-            Assert.That(inbox.IsTyping(SELLER), Is.False);
+            Assert.That(inbox.AwaitsReply(SELLER), Is.False);
         }
 
         [Test]

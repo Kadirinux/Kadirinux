@@ -165,8 +165,8 @@ namespace Yawa.Feed.Core
         /// <summary>Soru mesajdan soruldu mu, ya da öyle bir sorunun yanıtı mı?</summary>
         public bool IsPrivate(CommentView comment) => State.PrivateQuestions.Contains(comment.Id) || State.PrivateQuestions.Contains(comment.ReplyToId);
 
-        /// <summary>Son mesajı sorusu olan kişi yazıyor görünür.</summary>
-        public bool IsTyping(string person) => State.Messages.LastOrDefault(message => message.Person == person) is { IsMine: true } last
+        /// <summary>Son söz oyuncunundur ve karşı taraf henüz yanıtlamamıştır.</summary>
+        public bool AwaitsReply(string person) => State.Messages.LastOrDefault(message => message.Person == person) is { IsMine: true } last
             && (last.State == DealState.Waiting || (last.State == DealState.None && State.PrivateQuestions.Count > State.SeenReplies.Count));
 
         public void AddActivity(string kind, string text, string person, string productId)

@@ -27,6 +27,7 @@
 | Teklifte para kilitlenmez | Alıcı beklerken ticarete devam edebilsin. Kabul anında parası yoksa teklif düşer. |
 | Amaç kasabayı canlandırmak | Kadir "sadece yawa kazanmak anlamsız" dedi. Açılan her yer yeni bir ticaret imkânı verir. |
 | Yerler bağışla değil ticaretle açılır | Kadir 1 Ocak 2027'de "Kasabanın bir amacı olmalı, açılması bir işe yaramalı. Ve açmak başka türlü olmalı." dedi. Açan iş oyunun bir yanını öğretir (satış, kâr, sipariş, pazarlık), açılan yer günde bir kez kullanılan bir iş yapar. Küçük mal hediyeleri yalnızca komşuların devam dileklerinde kaldı. |
+| Yaşanmamış şey gösterilmez | Kadir 1 Ocak 2027'de "Oyundaki tüm sahte veriyi sil (botlar hariç)" dedi. Hesapla üretilen beğeni sayısı, "yazıyor" ve "çayını içiyor" durumları, oyuncunun yazmadığı ilan sözleri kalktı. Ekrandaki her sayı ekonominin kaydından gelir. Kasabalıların öyküleri kurgu olarak kaldı. |
 | Bağla Sat ödülü hamlelerden hesaplanır | Çevrimiçi oyunda sunucu aynı eli yeniden oynatır, telefonun söylediği puana güvenmez. |
 | Unity'den önce WebView'lı önizleme APK'sı | Unity lisansı gelmeden bugünkü oyun telefonda denenebilsin. Aynı C# kuralları çalışır, internet izni yoktur. Kadir 1 Ocak 2027'de bu uygulamayla devam etmeyi seçti; Unity'ye taşıma durdu. |
 | ⚠️ Yalnızca dikey ekran | Taslak telefon düzenindeydi, açıkça söylenmedi. |

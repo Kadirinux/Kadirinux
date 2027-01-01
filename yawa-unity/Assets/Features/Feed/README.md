@@ -17,7 +17,7 @@ Kadir'in 30 Aralık 2026'da istediği görünüm: sosyal medya gibi tanıdık, a
 
 | Klasör | İçinde |
 | --- | --- |
-| `Core/` | Yüzler (`Portraits`), gönderi yazısı ve beğeni (`PostWriter`), sohbetler ve bildirimler (`Inbox`), kasabalıların öyküleri (`TownStory`), sıradaki iş önerisi (`NextStep`), neyin ne zaman görüneceği (`Unfolding`). Motordan bağımsız C#. |
+| `Core/` | Yüzler (`Portraits`), gönderi yazısı (`PostWriter`), sohbetler ve bildirimler (`Inbox`), kasabalıların öyküleri (`TownStory`), sıradaki iş önerisi (`NextStep`), neyin ne zaman görüneceği (`Unfolding`). Motordan bağımsız C#. |
 | `Preview~/Web/` | Tarayıcıda oynanan sürüm. Kurallar, modeller, sözler ve sesler oyunun kendi C# kodudur; renkler yalnızca `style.css` başında. |
 
 Akış oyuncu bakarken kendiliğinden değişmez: yeni ilanlar "yeni ilan" düğmesinde birikir, satılanlar damgalanır.
