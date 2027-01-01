@@ -100,15 +100,41 @@ namespace Yawa.Economy
             trader.GoodsGivenThisSeason += quantity;
             DreamProgress progress = FindOrAddDream(trader, dreamId);
             progress.Given[productId] = GetDreamGiven(trader, dreamId, productId) + quantity;
-            if (dream.Needs.All(need => GetDreamGiven(trader, dreamId, need.ProductId) >= need.Quantity))
+            CompleteIfFilled(trader, dream);
+            return CommandResult.Success();
+        }
+
+        /// <summary>
+        /// Eski kayıtta, sonradan azaltılan ihtiyaçtan fazlası verilmiş olabilir. Böyle hayal yeni mal
+        /// kabul etmediği için açılışta tamamlanmazsa sonsuza dek takılır.
+        /// </summary>
+        public void CompleteFilledDreams(string traderId)
+        {
+            Trader? trader = FindTrader(traderId);
+            if (trader == null)
             {
-                progress.IsCompleted = true;
-                progress.CompletedOnDay = TotalDay;
-                trader.DreamsThisSeason.Add(dreamId);
-                Emit(dream.PlaceDreamId == null ? EconomyEventType.DreamCompleted : EconomyEventType.ChapterCompleted, trader.Id, subjectId: dreamId);
+                return;
             }
 
-            return CommandResult.Success();
+            foreach (DreamDefinition dream in Config.Dreams.Concat(Config.Chapters).Where(dream => IsDreamOpen(trader, dream.Id)).ToList())
+            {
+                CompleteIfFilled(trader, dream);
+            }
+        }
+
+        private void CompleteIfFilled(Trader trader, DreamDefinition dream)
+        {
+            if (!dream.Needs.All(need => GetDreamGiven(trader, dream.Id, need.ProductId) >= need.Quantity))
+            {
+                return;
+            }
+
+            DreamProgress progress = FindOrAddDream(trader, dream.Id);
+            progress.IsCompleted = true;
+            progress.CompletedOnDay = TotalDay;
+            trader.DreamsThisSeason.Add(dream.Id);
+            Emit(dream.PlaceDreamId == null ? EconomyEventType.DreamCompleted : EconomyEventType.ChapterCompleted, trader.Id, subjectId: dream.Id);
+            GiveMorningGoods(trader, dream);
         }
 
         private static DreamProgress FindOrAddDream(Trader trader, string dreamId)
@@ -122,14 +148,5 @@ namespace Yawa.Economy
 
             return progress;
         }
-
-        /// <summary>Hayal gerçekleşince ürünün günlük toptan hakkına eklenen adet.</summary>
-        public int GetDreamQuotaBonus(ProductState product) => (int)Math.Ceiling(product.DailyQuota * Config.DreamQuotaBonus);
-
-        /// <summary>Gerçekleşen hayal ticarete döner: fırın açılınca toptancıdan daha çok ekmek gelir.</summary>
-        private int GetDreamQuotaBonus(Trader trader, ProductState product) =>
-            Config.Dreams.Any(dream => dream.BoostedProductId == product.Id && IsDreamCompleted(trader, dream.Id))
-                ? GetDreamQuotaBonus(product)
-                : 0;
     }
 }

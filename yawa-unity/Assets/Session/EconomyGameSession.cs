@@ -82,10 +82,15 @@ namespace Yawa.Session
                 world.Engine.Follow(traderId, SinglePlayerWorld.PLAYER_ID);
             }
 
-            return new EconomyGameSession(world, save.SalesSinceFollower)
+            var session = new EconomyGameSession(world, save.SalesSinceFollower)
             {
                 lastSeenAt = save.SavedAt > 0 ? DateTimeOffset.FromUnixTimeSeconds(save.SavedAt) : (DateTimeOffset?)null,
             };
+
+            // Kurucu olayları sildiği için sonra çağrılır; kutlama ilk yayında duyulur.
+            world.Engine.CompleteFilledDreams(SinglePlayerWorld.PLAYER_ID);
+            session.Current = SnapshotFactory.Create(world);
+            return session;
         }
 
         /// <param name="now">Cihazın saati; verilmezse dönüşte yokluk hesaplanmaz.</param>
@@ -128,6 +133,19 @@ namespace Yawa.Session
 
         /// <summary>Biten son sezonun özeti; henüz sezon bitmediyse ya da kayıt eskiyse null.</summary>
         public SeasonRecapView? GetLastSeason() => SeasonRecapFactory.Create(world);
+
+        /// <summary>Oyuncunun adını değiştirir; ilanları, takipçileri ve ilerlemesi aynı kalır.</summary>
+        public ActionResult RenamePlayer(string name)
+        {
+            CommandResult result = Engine.RenameTrader(SinglePlayerWorld.PLAYER_ID, name);
+            if (!result.IsSuccess)
+            {
+                return ActionResult.Failure(EconomyMessages.Describe(result.Error));
+            }
+
+            Publish();
+            return ActionResult.Success($"Tabelada artık {world.Player.Name} yazıyor.");
+        }
 
         public Task<ActionResult> BuyAsync(string listingId, int quantity)
         {
@@ -264,7 +282,7 @@ namespace Yawa.Session
             ProductState product = Engine.FindProduct(productId)
                 ?? throw new ArgumentException($"Bilinmeyen ürün: {productId}", nameof(productId));
             world.Player.Inventory.TryGetValue(productId, out InventoryItem? owned);
-            decimal fee = Math.Min(world.Player.Balance, Engine.GetListingFee(quantity, unitPrice));
+            decimal fee = Math.Min(world.Player.Balance, Engine.GetListingFee(world.Player, quantity, unitPrice));
             decimal profit = ((unitPrice - (owned?.AverageCost ?? 0m)) * quantity) - fee;
             decimal priceRatio = unitPrice / product.CurrentPrice;
             SaleOutlook outlook = priceRatio <= Engine.Config.AlwaysBuyPriceRatio ? SaleOutlook.Quick

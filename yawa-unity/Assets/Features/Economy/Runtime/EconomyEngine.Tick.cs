@@ -125,6 +125,12 @@ namespace Yawa.Economy
                 return firstOffer;
             }
 
+            Listing? loyalOffer = PickLoyalOffer(bestOffers);
+            if (loyalOffer != null)
+            {
+                return loyalOffer;
+            }
+
             bestOffers.RemoveAt(firstIndex);
             Listing secondOffer = bestOffers[random.NextInt(bestOffers.Count)];
             return secondOffer.UnitPrice < firstOffer.UnitPrice ? secondOffer : firstOffer;
@@ -181,6 +187,7 @@ namespace Yawa.Economy
                 trader.SideGameEarnedToday = 0m;
                 trader.AwayShareUsedToday = 0m;
                 AnnounceChapters(trader);
+                GiveMorningGoods(trader);
                 GiveAidIfNeeded(trader);
                 RefreshOrders(trader);
             }
@@ -340,6 +347,7 @@ namespace Yawa.Economy
             AnnounceChapters(trader);
             MoveMoney(trader, MoneyFlow.SeasonReset, -trader.Balance);
             GiveStarterPack(trader);
+            GiveMorningGoods(trader);
             RefreshOrders(trader);
         }
 

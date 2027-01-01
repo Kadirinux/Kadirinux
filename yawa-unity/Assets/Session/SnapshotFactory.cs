@@ -42,19 +42,29 @@ namespace Yawa.Session
 
         private static DreamView CreateDream(EconomyEngine engine, Trader player, DreamDefinition dream)
         {
-            ProductState? boosted = dream.BoostedProductId == null ? null : engine.FindProduct(dream.BoostedProductId);
             return new DreamView(
                 dream.Id,
                 dream.PersonName,
                 dream.PlaceName,
-                dream.BoostedProductId ?? string.Empty,
-                boosted == null ? 0 : engine.GetDreamQuotaBonus(boosted),
+                GetPerk(dream.Perk.Kind),
+                dream.Perk.Amount,
+                dream.Perk.ProductId,
                 dream.Needs.Select(need => new DreamNeedView(need.ProductId, need.Quantity, engine.GetDreamGiven(player, dream.Id, need.ProductId))).ToList(),
                 engine.IsDreamOpen(player, dream.Id),
                 engine.IsDreamCompleted(player, dream.Id),
                 dream.PlaceDreamId ?? string.Empty,
                 engine.GetDreamPoints(dream));
         }
+
+        private static PerkViewKind GetPerk(PerkKind kind) => kind switch
+        {
+            PerkKind.MorningGoods => PerkViewKind.MorningGoods,
+            PerkKind.TrustedRumors => PerkViewKind.TrustedRumors,
+            PerkKind.LoyalCustomers => PerkViewKind.LoyalCustomers,
+            PerkKind.FreeListings => PerkViewKind.FreeListings,
+            PerkKind.CheaperWholesale => PerkViewKind.CheaperWholesale,
+            _ => PerkViewKind.None,
+        };
 
         private static ProductView CreateProduct(EconomyEngine engine, Trader player, ProductState product) => new ProductView(
             product.Id,
@@ -72,7 +82,7 @@ namespace Yawa.Session
             switch (product.Category)
             {
                 case ProductCategory.Basic:
-                    return new SupplyOffer(engine.GetWholesalePrice(product), engine.GetRemainingQuota(player, product));
+                    return new SupplyOffer(engine.GetWholesalePrice(player, product), engine.GetRemainingQuota(player, product));
                 case ProductCategory.Brand when product.CreatorId == player.Id:
                     return new SupplyOffer(engine.GetProductionCost(product), engine.GetRemainingQuota(player, product));
                 case ProductCategory.Collectible when engine.IsCollectibleWindowOpen:

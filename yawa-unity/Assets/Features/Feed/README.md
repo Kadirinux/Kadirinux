@@ -4,7 +4,7 @@ Kadir'in 30 Aralık 2026'da istediği görünüm: sosyal medya gibi tanıdık, a
 
 | Oyundaki | Ekrandaki |
 | --- | --- |
-| Hayal | Kasaba sekmesinde yapı, meydanın üstünde hedef şeridi |
+| Hayal | Kasaba sekmesinde yapı, meydanın üstünde hedef şeridi ve sıradaki işin düğmesi |
 | İlan | Akışta fotoğraflı gönderi; satıcının sözü fotoğrafın altında, adet fotoğrafın üstünde. Nazar boncuğu fiyatı uygun bulan müşteri sayısıdır |
 | Ürünün fiyatı, arzı, talebi | Akışın başındaki halkalar (yeşil artan, kırmızı düşen) ve Pazar |
 | Haber | Gazete şeridi |
@@ -17,7 +17,7 @@ Kadir'in 30 Aralık 2026'da istediği görünüm: sosyal medya gibi tanıdık, a
 
 | Klasör | İçinde |
 | --- | --- |
-| `Core/` | Yüzler (`Portraits`), gönderi yazısı ve beğeni (`PostWriter`), sohbetler ve bildirimler (`Inbox`), kasabalıların öyküleri (`TownStory`). Motordan bağımsız C#. |
+| `Core/` | Yüzler (`Portraits`), gönderi yazısı ve beğeni (`PostWriter`), sohbetler ve bildirimler (`Inbox`), kasabalıların öyküleri (`TownStory`), sıradaki iş önerisi (`NextStep`), neyin ne zaman görüneceği (`Unfolding`). Motordan bağımsız C#. |
 | `Preview~/Web/` | Tarayıcıda oynanan sürüm. Kurallar, modeller, sözler ve sesler oyunun kendi C# kodudur; renkler yalnızca `style.css` başında. |
 
 Akış oyuncu bakarken kendiliğinden değişmez: yeni ilanlar "yeni ilan" düğmesinde birikir, satılanlar damgalanır.

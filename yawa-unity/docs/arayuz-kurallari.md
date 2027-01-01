@@ -11,6 +11,13 @@
 - **Bizi ayıran üç küçük iz:** beğeni yerine nazar boncuğu, delikli sarı fiyat etiketi, Kasaba sekmesi. Bunlara yenisi eklenmez.
 - **Kutlama istisnadır:** bina açılışı ve sezon sonu tam ekran sarıdır, çünkü ödül en parlak an olmalıdır.
 
+## İlk dakika ve açılış
+
+- Oyun kayıt formuyla başlamaz. Ad, ilk bina açılınca sorulur ve "Sonra" denebilir.
+- Öğretici yalnızca iş yaptırır. Söylenti, sezon ve tanıdıklar, oyuncu karşılaştığında kendi ekranında açıklanır.
+- Hedef şeridindeki düğme sıradaki işi söyler: ver, al, sat. Kasanın yarısından fazlasını harcatmaz.
+- Bir mal, onu isteyen kasabalıyla birlikte ortaya çıkar; uzak mallar Pazar'ın altında durur ve yasak değildir.
+
 ## Ölçü
 
 | Parça | Görünen | Dokunulan |

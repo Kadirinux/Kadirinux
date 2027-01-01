@@ -3,8 +3,9 @@ using Yawa.Companions.Core;
 using Yawa.Shared.Contracts;
 
 /// <summary>
-/// İlk dakikalar: önce amaç (bir kasabalının hayali), sonra ona giden yol (sat, al, ver). Hedef adları
-/// ortaktır: "depo" sekmesi burada sat düğmesi, "dükkân" sekmesi meydan, "sezon" sekmesi kasabadır.
+/// İlk dakika: fırını aç, sonra ilk satışını yap. Her adım bir iştir, yalnızca sonuncusu okunur. Söylenti, sezon
+/// ve tanıdıklar burada anlatılmaz; oyuncu onlarla karşılaştığında ekranın kendisi açıklar. Hedef adları
+/// ortaktır: "depo" sekmesi burada sat düğmesi, "dükkân" sekmesi meydandır.
 /// </summary>
 internal static class FeedLessons
 {
@@ -12,25 +13,19 @@ internal static class FeedLessons
 
     public static readonly IReadOnlyList<TutorialStep> FirstMinutes = new[]
     {
-        new TutorialStep(CompanionId.Tombik, Reaction.Greet, "Hoş geldin! Ben Tombik. Bu kasaba yıllardır sessiz, onu birlikte canlandıralım.", TutorialTrigger.Tap),
-        new TutorialStep(CompanionId.Tombik, Reaction.PointDown, "Nermin Teyze fırınını açmak istiyor. Depondaki ekmekleri ona ver.",
-            TutorialTrigger.GoodsGiven, new[] { TutorialTargets.GiveButton, TutorialTargets.DreamCard, TutorialTargets.TownTab }),
-        new TutorialStep(CompanionId.Tombik, Reaction.PointDown, "Kalanı için para lazım. Elma satalım, ortadaki artıya dokun.",
+        new TutorialStep(CompanionId.Tombik, Reaction.Greet, "Hoş geldin! Nermin Teyze fırınını açacak. Depondaki malı ona ver.",
+            TutorialTrigger.GoodsGiven, new[] { TutorialTargets.GiveButton, TutorialTargets.ShopTab }),
+        new TutorialStep(CompanionId.Tombik, Reaction.PointDown, "Birkaç ekmek eksik kaldı. Toptancı bugün ucuz, hemen al.",
+            TutorialTrigger.ItemPurchased, new[] { TutorialTargets.BuyButton, TutorialTargets.ShopTab }),
+        new TutorialStep(CompanionId.Tombik, Reaction.PointDown, "Tamamdır, bunları da ver. Bacayı izle!",
+            TutorialTrigger.GoodsGiven, new[] { TutorialTargets.GiveButton, TutorialTargets.ShopTab }),
+        new TutorialStep(CompanionId.Tombik, Reaction.PointDown, "Fırın artık her sabah ekmek getirecek. Artanı satalım, ortadaki artıya dokun.",
             TutorialTrigger.SellSheetOpened, new[] { TutorialTargets.StorageTab }),
         new TutorialStep(CompanionId.Tombik, Reaction.Think, "Fiyatı ben yazdım, kâr bırakıyor. Satışa koy gitsin!",
             TutorialTrigger.ListingCreated, new[] { TutorialTargets.ListButton, TutorialTargets.StorageTab }),
-        new TutorialStep(CompanionId.Tombik, Reaction.PointDown, "Müşteri gelene kadar pazara bakalım.",
-            TutorialTrigger.MarketOpened, new[] { TutorialTargets.MarketTab }),
-        new TutorialStep(CompanionId.Fiyaka, Reaction.Offer, "Ben Fiyaka! Toptancının fiyatı her sabah değişir. Bugün ucuz, kaçırma.",
-            TutorialTrigger.ItemPurchased, new[] { TutorialTargets.BuyButton, TutorialTargets.ProductCard, TutorialTargets.MarketTab }),
-        new TutorialStep(CompanionId.Tombik, Reaction.Think, "İyi seçim. İlk müşterin birazdan gelir.",
+        new TutorialStep(CompanionId.Tombik, Reaction.Think, "Müşterin yolda. Beklerken Meydan'daki ilanlara göz at, ucuzunu kaçırma.",
             TutorialTrigger.ItemSold, timeoutSeconds: MAX_SALE_WAIT_SECONDS),
-        new TutorialStep(CompanionId.Tombik, Reaction.Sell, "İlk satışın! Kârlı sattıkça takipçin artar.",
+        new TutorialStep(CompanionId.Tombik, Reaction.Sell, "İlk satışın! Ucuza al, değerine sat, kasabayı aç. Gerisi sende.",
             TutorialTrigger.Tap, onlyAfter: TutorialTrigger.ItemSold),
-        new TutorialStep(CompanionId.Telas, Reaction.Wave, "Ben Telaş! Söylentileri dinle: don gelecekse elmayı önceden al!",
-            TutorialTrigger.Tap, new[] { TutorialTargets.News, TutorialTargets.ShopTab }, BubbleStyle.Shout),
-        new TutorialStep(CompanionId.Hesna, Reaction.FidgetGlasses, "Ben Hesna. Sezon bitince kasa sıfırlanır ama açtığın binalar hep kalır.",
-            TutorialTrigger.Tap),
-        new TutorialStep(CompanionId.Tombik, Reaction.Brand, "Şimdi fırını bitir. Bacası tütünce ne olacağını merak ediyorum!", TutorialTrigger.Tap),
     };
 }

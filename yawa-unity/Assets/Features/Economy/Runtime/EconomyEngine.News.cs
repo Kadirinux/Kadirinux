@@ -43,7 +43,7 @@ namespace Yawa.Economy
                 return;
             }
 
-            bool isExpert = random.Chance(Config.ExpertRumorShare);
+            bool isExpert = random.Chance(Config.ExpertRumorShare) || AreRumorsTrusted();
             var rumor = new Rumor
             {
                 Id = CreateId("rumor"),

@@ -39,7 +39,8 @@ foreach (EconomyEvent item in world.Engine.DrainEvents()) { /* animasyon ve diya
 | Teklif | Tablosu var, ekranı yok | İlan fiyatının en az yarısı; 24 saatte düşer; para kabul anında çekilir | Pazarlık tüccarlar arasında olsun, bakiye kilitlenmesin |
 | Yorum | Tablosu var, ekranı yok | 140 harf, ziyaretçi başına ilanda 3; botlar gerçekten kabul edecekleri son fiyatı söyler | Sormak işe yarasın |
 | Takip | Etkisi yok | Takipçi tezgâha iki kat sık teklif verir; takip edilenin ucuz ilanı haber verilir | Takipçi kazanmanın karşılığı olsun |
-| Hayaller | Yok | Yedi kasabalı mal ister, aynı anda ikisi açık. Verilen mal geri alınmaz; biten hayal o ürünün toptan kotasını %50 artırır ve sezon sonunda silinmez | Ticaretin paradan başka amacı olsun |
+| Hayaller | Yok | Yedi kasabalı mal ister, aynı anda ikisi açık. Verilen mal geri alınmaz; biten hayal sezon sonunda silinmez | Ticaretin paradan başka amacı olsun |
+| Binaların katkısı | Yok | Her açılan yer kalıcı bir katkı verir (`BuildingPerk`): fırın her sabah 8 ekmek, manav 3 elma, santral kaynağı belli söylenti, okul ve meydan müşterinin %15'ine öncelik, belediye ücretsiz ilan, garaj %4 ucuz toptancı | Bağış oyuncuyu fakirleştirmesin; hangisini önce açacağı karar olsun |
 | Devam dilekleri | Yok | Açılan yerin sahibi ertesi oyun günü yeni bir şey ister (`Chapters`). Ödülü öykü ve sevgi puanı, depo ya da kota değil | Açılan binalar yaşamaya devam etsin |
 | Oyun kapalıyken | Yok | 10 dakikadan uzun yoklukta tezgâha müşteri uğrar; 8 saatte bir oyun günlük müşteriye ulaşır ve durur. Hak oyun gününde bir kez yenilenir. Fiyat, haber, vergi ve sezon ilerlemez | Dönmek ödül olsun, yokluk ceza olmasın, cihaz saatiyle para basılamasın |
 | Yan oyun | Yok | Günlük ödül varlığın %4'ü, 50 ile 1.500 Yawa arası | Ticaretin önüne geçmesin |

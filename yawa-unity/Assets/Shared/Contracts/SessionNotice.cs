@@ -21,6 +21,9 @@ namespace Yawa.Shared.Contracts
         ChapterOpened,
 
         ChapterCompleted,
+
+        /// <summary>Açılan binaların sahipleri sabah mal bıraktı.</summary>
+        GiftReceived,
     }
 
     public sealed class SessionNotice

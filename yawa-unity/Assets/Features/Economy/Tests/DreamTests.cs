@@ -58,17 +58,13 @@ namespace Yawa.Economy.Tests
             AssertError(engine.ContributeToDream(PLAYER, FIRST, ProductIds.CAR, 1), EconomyError.DreamDoesNotNeed);
 
         [Test]
-        public void should_openNextAndRaiseQuota_when_dreamCompletes()
+        public void should_openNextAndAnnounce_when_dreamCompletes()
         {
-            ProductState bread = engine.FindProduct(ProductIds.BREAD)!;
-            int quotaBefore = engine.GetRemainingQuota(Player, bread);
-
             Complete(FIRST);
 
             Assert.That(engine.IsDreamCompleted(Player, FIRST), Is.True);
             Assert.That(engine.IsDreamOpen(Player, FIRST), Is.False);
             Assert.That(engine.IsDreamOpen(Player, THIRD), Is.True);
-            Assert.That(engine.GetRemainingQuota(Player, bread), Is.EqualTo(quotaBefore + engine.GetDreamQuotaBonus(bread)));
             Assert.That(engine.DrainEvents().Count(item => item.Type == EconomyEventType.DreamCompleted && item.SubjectId == FIRST), Is.EqualTo(1));
             AssertError(engine.ContributeToDream(PLAYER, FIRST, ProductIds.BREAD, 1), EconomyError.DreamNotOpen);
         }

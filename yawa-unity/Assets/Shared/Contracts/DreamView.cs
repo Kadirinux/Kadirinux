@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -18,19 +19,23 @@ namespace Yawa.Shared.Contracts
 
         public int Given { get; }
 
-        public int Missing => Needed - Given;
+        public int Missing => Math.Max(0, Needed - Given);
     }
+
+    /// <summary>Açılan binanın ticarete kattığı şey.</summary>
+    public enum PerkViewKind { None, MorningGoods, TrustedRumors, LoyalCustomers, FreeListings, CheaperWholesale }
 
     /// <summary>Bir kasabalının hayali ve oyuncunun ona şimdiye dek verdikleri.</summary>
     public sealed class DreamView
     {
-        public DreamView(string id, string personName, string placeName, string boostedProductId, int quotaBonus, IReadOnlyList<DreamNeedView> needs, bool isOpen, bool isCompleted, string placeDreamId = "", decimal points = 0m)
+        public DreamView(string id, string personName, string placeName, PerkViewKind perk, decimal perkAmount, string perkProductId, IReadOnlyList<DreamNeedView> needs, bool isOpen, bool isCompleted, string placeDreamId = "", decimal points = 0m)
         {
             Id = id;
             PersonName = personName;
             PlaceName = placeName;
-            BoostedProductId = boostedProductId;
-            QuotaBonus = quotaBonus;
+            Perk = perk;
+            PerkAmount = perkAmount;
+            PerkProductId = perkProductId;
             Needs = needs;
             IsOpen = isOpen;
             IsCompleted = isCompleted;
@@ -44,10 +49,13 @@ namespace Yawa.Shared.Contracts
 
         public string PlaceName { get; }
 
-        /// <summary>Tamamlanınca toptan hakkı artan ürün; yoksa boş.</summary>
-        public string BoostedProductId { get; }
+        public PerkViewKind Perk { get; }
 
-        public int QuotaBonus { get; }
+        /// <summary>Sabah malında adet, müşteri ve toptancıda 0 ile 1 arası oran.</summary>
+        public decimal PerkAmount { get; }
+
+        /// <summary>Sabah bırakılan mal; başka katkılarda boş.</summary>
+        public string PerkProductId { get; }
 
         public IReadOnlyList<DreamNeedView> Needs { get; }
 
@@ -62,6 +70,6 @@ namespace Yawa.Shared.Contracts
         public decimal Points { get; }
 
         /// <summary>0 ile 1 arası. Her ürün eşit sayılır; yoksa yüz ekmek üç arabanın emeğini gizler.</summary>
-        public float Progress => Needs.Count == 0 ? 0f : Needs.Average(need => need.Given / (float)need.Needed);
+        public float Progress => Needs.Count == 0 ? 0f : Needs.Average(need => Math.Min(1f, need.Given / (float)need.Needed));
     }
 }

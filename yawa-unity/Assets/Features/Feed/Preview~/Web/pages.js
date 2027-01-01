@@ -1,5 +1,5 @@
 // Sekmelerin üstüne açılan sayfalar: ürün, hayal, satış, sohbet, yorumlar, marka, ayarlar.
-import { amount, asInput, coins, esc, money, muted, parsePrice } from './kit.js';
+import { amount, asInput, coins, esc, money, muted, parsePrice, still } from './kit.js';
 import { GOSSIP, activities, attr, button, dreamPage, icon, oddsText, person, post, ranks, thread, trend, awayText } from './views.js';
 
 const CHART = { width: 320, height: 76, hours: 48 }, OFFER_FLOOR = .5, OFFER_START = .88, MAX_COMMENT = 140, DEAR_SOURCE = .97;
@@ -80,5 +80,10 @@ export const PAGES = {
     body: (state, v) => `<p class="hint">Mühür ${money(v.now.brandCost)}. Marka sezonlar boyu senindir, adının yanına altın mühür gelir.</p><div class="field"><label for="brand">Marka adı</label><input id="brand" maxlength="20" autocomplete="off"></div><div class="field"><label for="good">Ürün adı</label><input id="good" maxlength="20" autocomplete="off"></div><div class="field"><label for="base">Taban fiyat<small>${amount(v.now.brandMin)} ile ${amount(v.now.brandMax)} arası</small></label><input id="base" inputmode="numeric" maxlength="12" autocomplete="off"></div><p class="quote"></p>`,
     foot: () => button('Markayı kur', 'stamp', 'main wide'),
   },
-  settings: { title: () => 'Ayarlar', body: state => `<div class="row"><p><b>Ses</b><small>Bildirim ve satış sesleri</small></p>${button(muted() ? 'Kapalı' : 'Açık', 'mute', 'plain')}</div><div class="row"><p><b>Hesabı sıfırla</b><small>${state.isSure ? 'Paran, malların ve kasaban gider. Geri alınamaz.' : 'Şimdiki ilerlemen silinir'}</small></p>${button(state.isSure ? 'Evet, sil' : 'Sıfırla', 'restart', 'plain')}</div>` },
+  name: {
+    isForm: true, isLow: true, title: () => 'Tabelana ne yazalım?',
+    body: (state, v) => `<div class="speaker">${v.face('Nermin Teyze', 'mid')}<div class="balloon"><b>Nermin Teyze</b><p>Ekmek torbalarına dükkânının adını yazdıracağım. Sana ne diyelim?</p></div></div><div class="faces">${state.faces.map((src, k) => `<button data-do="face"${attr('id', k)} aria-label="${k + 1}. yüz"${k === state.face ? ' aria-current="true"' : ''}><img class="face mid" alt="" src="${src}"></button>`).join('')}</div><input id="nick" maxlength="20" autocomplete="off" placeholder="Adın" aria-label="Adın" value="${esc(state.name ?? '')}"><p class="quote" aria-live="polite">${state.problem ? `<b class="bad">${esc(state.problem)}</b>` : ''}</p>`,
+    foot: () => `<div class="pair">${button('Sonra', 'back', 'plain')}${button('Yazdır', 'rename', 'main')}</div>`,
+  },
+  settings: { title: () => 'Ayarlar', body: (state, v) => `<div class="row"><p><b>Adın ve yüzün</b><small>${esc(v.now.player)}</small></p>${button('Değiştir', 'name', 'plain')}</div><div class="row"><p><b>Ses</b><small>Bildirim ve satış sesleri</small></p>${button(muted() ? 'Kapalı' : 'Açık', 'mute', 'plain')}</div><div class="row"><p><b>Titreşim</b><small>Satışta ve kutlamada kısa titreşim</small></p>${button(still() ? 'Kapalı' : 'Açık', 'still', 'plain')}</div><div class="row"><p><b>Hesabı sıfırla</b><small>${state.isSure ? 'Paran, malların ve kasaban gider. Geri alınamaz.' : 'Şimdiki ilerlemen silinir'}</small></p>${button(state.isSure ? 'Evet, sil' : 'Sıfırla', 'restart', 'plain')}</div>` },
 };

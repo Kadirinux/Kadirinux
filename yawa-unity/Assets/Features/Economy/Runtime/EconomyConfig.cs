@@ -37,15 +37,15 @@ namespace Yawa.Economy
         public bool IsCollectible { get; }
     }
 
-    /// <summary>Bir kasabalının hayali: istediği mallar ve gerçekleşince hangi ürünün toptan hakkını artırdığı.</summary>
+    /// <summary>Bir kasabalının hayali: istediği mallar ve gerçekleşince ticarete kattığı.</summary>
     public sealed class DreamDefinition
     {
-        public DreamDefinition(string id, string personName, string placeName, string? boostedProductId, params (string ProductId, int Quantity)[] needs)
+        public DreamDefinition(string id, string personName, string placeName, BuildingPerk perk, params (string ProductId, int Quantity)[] needs)
         {
             Id = id;
             PersonName = personName;
             PlaceName = placeName;
-            BoostedProductId = boostedProductId;
+            Perk = perk;
             Needs = needs;
         }
 
@@ -54,7 +54,7 @@ namespace Yawa.Economy
         /// sırasını beklemez; ödülü öyküsü ve sevgi puanıdır.
         /// </summary>
         public static DreamDefinition CreateChapter(string id, string placeDreamId, string personName, string placeName, string[] afterIds, params (string ProductId, int Quantity)[] needs) =>
-            new DreamDefinition(id, personName, placeName, null, needs) { PlaceDreamId = placeDreamId, AfterIds = afterIds };
+            new DreamDefinition(id, personName, placeName, BuildingPerk.None, needs) { PlaceDreamId = placeDreamId, AfterIds = afterIds };
 
         /// <summary>Devam dileğinde, açılmış yerin hayali; ilk hayalde null.</summary>
         public string? PlaceDreamId { get; private set; }
@@ -64,7 +64,10 @@ namespace Yawa.Economy
         public string Id { get; }
         public string PersonName { get; }
         public string PlaceName { get; }
-        public string? BoostedProductId { get; }
+
+        /// <summary>Açılan binanın kalıcı katkısı; devam dileğinde yoktur.</summary>
+        public BuildingPerk Perk { get; }
+
         public IReadOnlyList<(string ProductId, int Quantity)> Needs { get; }
     }
 
@@ -154,7 +157,6 @@ namespace Yawa.Economy
 
         // Kasabanın hayalleri: iki tanesi aynı anda açık olur ki oyuncu hangisine vereceğini seçsin
         public int OpenDreamCount { get; set; } = 2;
-        public decimal DreamQuotaBonus { get; set; } = 0.5m;
 
         // Kasabanın en sevilen esnafı: puan = (varlık + bağış x 3 + teslim edilen sipariş) / 10.
         // Bağış üç kat sayılır, çünkü verilen mal hem elden çıkar hem de artık para kazandırmaz.
@@ -210,7 +212,7 @@ namespace Yawa.Economy
             Require(MinBrandPrice > 0m && MinBrandPrice <= MaxBrandPrice, "Marka fiyat aralığı ters.");
             Require(MinOfferRatio > 0m && MinOfferRatio < 1m && OfferLifetimeHours > 0, "Teklif sınırları geçersiz.");
             Require(SideGamePlaysPerDay > 0 && MinSideGameDaily <= MaxSideGameDaily, "Yan oyun sınırları geçersiz.");
-            Require(OpenDreamCount > 0 && DreamQuotaBonus >= 0m, "Hayal sınırları geçersiz.");
+            Require(OpenDreamCount > 0, "Hayal sınırları geçersiz.");
             Require(AwayCustomerDays >= 0m && MinAwayTime > TimeSpan.Zero && MinAwayTime < MaxAwayTime, "Yokluk süreleri ters.");
             Require(NewsIntervalHours > 0 && NewsDurationHours > 0, "Haber süreleri sıfırdan büyük olmalı.");
         }
@@ -223,16 +225,17 @@ namespace Yawa.Economy
             }
         }
 
-        // İlk hayal ilk dakikalarda biter ki oyuncu amacı erken görsün; sonuncusu birkaç sezonluk iştir.
+        // İlk hayal ilk dakikada biter: eldeki mal yarısıdır, kalanı toptancıda tek dokunuştur. Sonrakiler
+        // giderek uzar; her binanın katkısı sıradakini çabuklaştırır.
         private static IReadOnlyList<DreamDefinition> CreateDefaultDreams() => new[]
         {
-            new DreamDefinition("firin", "Nermin Teyze", "Fırın", ProductIds.BREAD, (ProductIds.BREAD, 10), (ProductIds.APPLE, 2)),
-            new DreamDefinition("manav", "Halil Usta", "Manav", ProductIds.APPLE, (ProductIds.APPLE, 15), (ProductIds.BREAD, 20)),
-            new DreamDefinition("santral", "Eczacı Ece", "Santral", ProductIds.PHONE, (ProductIds.PHONE, 2), (ProductIds.APPLE, 12)),
-            new DreamDefinition("okul", "Öğretmen Selin", "Okul", ProductIds.COMPUTER, (ProductIds.COMPUTER, 2), (ProductIds.PHONE, 3)),
-            new DreamDefinition("belediye", "Muhtar Rıza", "Belediye", ProductIds.GOLD, (ProductIds.GOLD, 2), (ProductIds.COMPUTER, 3)),
-            new DreamDefinition("garaj", "Kaptan Cemal", "Garaj", ProductIds.CAR, (ProductIds.CAR, 2), (ProductIds.GOLD, 2)),
-            new DreamDefinition("meydan", "Tombik", "Meydan", null, (ProductIds.BREAD, 80), (ProductIds.APPLE, 40), (ProductIds.PHONE, 6), (ProductIds.COMPUTER, 4), (ProductIds.GOLD, 2), (ProductIds.CAR, 2)),
+            new DreamDefinition("firin", "Nermin Teyze", "Fırın", new BuildingPerk(PerkKind.MorningGoods, 8m, ProductIds.BREAD), (ProductIds.BREAD, 10), (ProductIds.APPLE, 2)),
+            new DreamDefinition("manav", "Halil Usta", "Manav", new BuildingPerk(PerkKind.MorningGoods, 3m, ProductIds.APPLE), (ProductIds.APPLE, 12), (ProductIds.BREAD, 18)),
+            new DreamDefinition("santral", "Eczacı Ece", "Santral", new BuildingPerk(PerkKind.TrustedRumors, 1m), (ProductIds.PHONE, 1), (ProductIds.APPLE, 8)),
+            new DreamDefinition("okul", "Öğretmen Selin", "Okul", new BuildingPerk(PerkKind.LoyalCustomers, 0.15m), (ProductIds.COMPUTER, 1), (ProductIds.PHONE, 1)),
+            new DreamDefinition("belediye", "Muhtar Rıza", "Belediye", new BuildingPerk(PerkKind.FreeListings, 1m), (ProductIds.GOLD, 1), (ProductIds.COMPUTER, 2)),
+            new DreamDefinition("garaj", "Kaptan Cemal", "Garaj", new BuildingPerk(PerkKind.CheaperWholesale, 0.04m), (ProductIds.CAR, 1), (ProductIds.GOLD, 1)),
+            new DreamDefinition("meydan", "Tombik", "Meydan", new BuildingPerk(PerkKind.LoyalCustomers, 0.15m), (ProductIds.BREAD, 80), (ProductIds.APPLE, 40), (ProductIds.PHONE, 6), (ProductIds.COMPUTER, 4), (ProductIds.GOLD, 2), (ProductIds.CAR, 2)),
         };
 
         // Her dilek, kasabada açılan başka bir yere bağlanır: oğul telefonla aranır, garaj açılınca döner.

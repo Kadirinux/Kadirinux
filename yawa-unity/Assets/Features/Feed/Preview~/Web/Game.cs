@@ -22,6 +22,7 @@ using Yawa.Town.Core;
 public static partial class Game
 {
     private const int FLOATS_PER_VERTEX = 9;
+    private const string NAMELESS = "Yeni esnaf";
     private const string PLAYER_FACE = "me:";
     private const string TRADER_FACE = "face:";
     private const string TOWN_FACE = "folk:";
@@ -45,9 +46,14 @@ public static partial class Game
     {
     }
 
-    /// <returns>Ad geçersizse nedeni; açıldıysa boş metin.</returns>
+    /// <summary>Oyun hemen açılır; ad, oyuncunun emek verdiği ilk binadan sonra sorulur.</summary>
     [JSExport]
-    public static string Start(double seed, string name, int face, bool reducedMotion, bool isTutorialSkipped)
+    public static void Start(double seed, bool reducedMotion, bool isTutorialSkipped) =>
+        Open(EconomyGameSession.CreateNew(NAMELESS, (ulong)seed), null, 0, reducedMotion, isTutorialSkipped);
+
+    /// <returns>Ad geçersizse nedeni; değiştiyse boş metin.</returns>
+    [JSExport]
+    public static string Rename(string name, int face)
     {
         // Sohbetler ve yüzler ada göre bulunur; oyuncu bir tüccarın adını alırsa karışırlar.
         if (Portraits.TraderNames.Concat(Portraits.TownspeopleNames).Concat(ReservedNames).Any(trader => PostWriter.ToHandle(trader) == PostWriter.ToHandle(name)))
@@ -55,15 +61,14 @@ public static partial class Game
             return "Bu ad alınmış, başka bir ad dene.";
         }
 
-        try
-        {
-            Open(EconomyGameSession.CreateNew(name, (ulong)seed), null, face, reducedMotion, isTutorialSkipped);
-            return string.Empty;
-        }
-        catch (ArgumentException)
+        if (!session.RenamePlayer(name).IsSuccess)
         {
             return "Adın 2 ile 20 harf arasında olsun.";
         }
+
+        playerFace = Math.Clamp(face, 0, Portraits.PlayerFaceCount - 1);
+        hasChanged = true;
+        return string.Empty;
     }
 
     /// <summary>Bozuk kayıt hata fırlatır. Hızlı derlemede hata çalışma ortamını da durdurduğu için sayfa yakalayıp yeniden açılır.</summary>
@@ -468,6 +473,11 @@ public static partial class Game
         {
             json.WriteString("player", now.PlayerName);
             json.WriteNumber("face", playerFace);
+            json.WriteBoolean("named", now.PlayerName != NAMELESS);
+            json.WriteBoolean("settled", Unfolding.IsSettled(now));
+            json.WriteBoolean("showsCase", Unfolding.IsShowcaseShown(now));
+            json.WriteBoolean("showsBrand", Unfolding.IsBrandShown(now));
+            WriteStep(json, NextStep.Choose(now));
             json.WriteNumber("balance", now.Balance);
             json.WriteNumber("assets", now.TotalAssets);
             json.WriteNumber("storageValue", now.InventoryValue);
@@ -517,6 +527,17 @@ public static partial class Game
         });
     }
 
+    private static void WriteStep(Utf8JsonWriter json, NextStep step)
+    {
+        json.WriteStartObject("step");
+        json.WriteString("kind", step.Kind.ToString());
+        json.WriteString("dream", step.DreamId);
+        json.WriteString("product", step.ProductId);
+        json.WriteNumber("quantity", step.Quantity);
+        json.WriteNumber("cost", step.Cost);
+        json.WriteEndObject();
+    }
+
     private static void WriteDreams(Utf8JsonWriter json, GameSnapshot now) => WriteList(json, "dreams", now.Dreams, dream =>
     {
         TownStory story = TownStory.Get(dream.Id);
@@ -530,8 +551,9 @@ public static partial class Game
         json.WriteString("title", story.Title);
         json.WriteString("prop", story.Prop);
         json.WriteNumber("points", dream.Points);
-        json.WriteString("boost", dream.BoostedProductId);
-        json.WriteNumber("bonus", dream.QuotaBonus);
+        json.WriteString("perk", dream.Perk.ToString());
+        json.WriteNumber("perkAmount", dream.PerkAmount);
+        json.WriteString("perkProduct", dream.PerkProductId);
         json.WriteNumber("progress", dream.Progress);
         json.WriteBoolean("open", dream.IsOpen);
         json.WriteBoolean("done", dream.IsCompleted);
@@ -572,6 +594,7 @@ public static partial class Game
         json.WriteNumber("supply", product.MarketSupply);
         json.WriteNumber("demand", product.DailyDemand);
         json.WriteNumber("owned", now.GetQuantity(product.Id));
+        json.WriteBoolean("near", Unfolding.IsNear(now, product));
         json.WriteNumber("space", product.Space);
         json.WriteNumber("sourcePrice", product.Supply?.UnitPrice ?? 0m);
         json.WriteNumber("sourceLeft", product.Supply?.RemainingQuantity ?? -1);
@@ -678,6 +701,11 @@ public static partial class Game
 
     private static void OnNotice(SessionNotice notice)
     {
+        if (!Unfolding.IsWorthTelling(session.Current, notice))
+        {
+            return;
+        }
+
         quietHours = 0;
         companions.Raise(CompanionCues.FromNotice(notice, session.Current, out EventDetails details), details);
         if (notice.Kind is SessionNoticeKind.SoldWithProfit or SessionNoticeKind.SoldWithLoss)

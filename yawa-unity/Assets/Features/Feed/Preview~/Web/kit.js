@@ -13,9 +13,14 @@ export const parsePrice = text => Number(String(text).trim().replaceAll('.', '')
 // ------------------------------------------------------------ ses
 
 const SAMPLE_RATE = 44100, BUZZ = { light: 8, good: 16, heavy: 40, bad: [18, 40, 18] };
-let audio = null, isMuted = false, load = null;
+/** Aynı ses peş peşe çalınca makine gibi duyulmasın diye her çalışta perde azıcık oynar. */
+const PITCH_PLAY = .06;
+let audio = null, isMuted = false, isStill = false, load = null;
 const buffers = {};
 try { isMuted = localStorage.getItem('yawa-ses') === 'kapali'; } catch { /* Gizli pencerede ayar tutulmaz. */ }
+try { isStill = localStorage.getItem('yawa-titresim') === 'kapali'; } catch { /* Gizli pencerede ayar tutulmaz. */ }
+export const still = () => isStill;
+export function setStill(value) { isStill = value; try { localStorage.setItem('yawa-titresim', value ? 'kapali' : 'acik'); } catch { /* önemsiz */ } }
 export const muted = () => isMuted;
 export function setMuted(value) { isMuted = value; try { localStorage.setItem('yawa-ses', value ? 'kapali' : 'acik'); } catch { /* önemsiz */ } }
 
@@ -29,9 +34,9 @@ export function wakeSound() { try { audio ??= new AudioContext(); if (audio.stat
 export function sound(name, pitch = 1, delay = 0) {
   if (isMuted || !audio || audio.state !== 'running') return;
   if (!buffers[name]) { const samples = load(name); buffers[name] = audio.createBuffer(1, samples.length, SAMPLE_RATE); buffers[name].copyToChannel(samples, 0); }
-  const source = audio.createBufferSource(); source.buffer = buffers[name]; source.playbackRate.value = pitch; source.connect(audio.destination); source.start(audio.currentTime + delay);
+  const source = audio.createBufferSource(); source.buffer = buffers[name]; source.playbackRate.value = pitch * (1 + (Math.random() - .5) * PITCH_PLAY); source.connect(audio.destination); source.start(audio.currentTime + delay);
 }
-export const buzz = kind => { try { navigator.vibrate?.(BUZZ[kind]); } catch { /* Çerçeve izin vermeyebilir. */ } };
+export const buzz = kind => { if (isStill) return; try { navigator.vibrate?.(BUZZ[kind]); } catch { /* Çerçeve izin vermeyebilir. */ } };
 
 // ------------------------------------------------------------ uçuş
 

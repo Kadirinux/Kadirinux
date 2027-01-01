@@ -27,6 +27,14 @@ namespace Yawa.Session
                 yield return new SessionNotice(SessionNoticeKind.RoyaltyReceived, $"Markandan {YawaFormat.Money(royalty)} telif geldi.", amount: royalty);
             }
 
+            List<EconomyEvent> gifts = mine.Where(item => item.Type == EconomyEventType.MorningGoodsReceived).ToList();
+
+            // Bina yeni açıldıysa hediyeyi kutlama ekranı anlatır.
+            if (gifts.Count > 0 && !mine.Exists(item => item.Type == EconomyEventType.DreamCompleted))
+            {
+                yield return new SessionNotice(SessionNoticeKind.GiftReceived, $"Kasabadan sabah hediyesi: {DescribeGoods(world, gifts)}.", gifts[0].ProductId ?? string.Empty);
+            }
+
             foreach (EconomyEvent item in events)
             {
                 bool isMine = item.TraderId == SinglePlayerWorld.PLAYER_ID;
@@ -74,6 +82,10 @@ namespace Yawa.Session
                 }
             }
         }
+
+        private static string DescribeGoods(SinglePlayerWorld world, IEnumerable<EconomyEvent> gifts) => string.Join(
+            " ve ",
+            gifts.Select(gift => $"{gift.Quantity} {TurkishText.ToLower(world.Engine.FindProduct(gift.ProductId!)?.Name ?? "mal")}"));
 
         private static DreamDefinition FindChapter(SinglePlayerWorld world, string? id) => world.Engine.Config.Chapters.First(chapter => chapter.Id == id);
 

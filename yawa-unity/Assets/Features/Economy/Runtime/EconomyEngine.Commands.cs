@@ -28,6 +28,24 @@ namespace Yawa.Economy
             return CommandResult.Success(createdId: traderId);
         }
 
+        /// <summary>Oyuncu oynamaya adsız başlar, adını sonra yazar. Kimlik değişmediği için ilanlar ve takipler korunur.</summary>
+        public CommandResult RenameTrader(string traderId, string name)
+        {
+            Trader? trader = FindTrader(traderId);
+            if (trader == null)
+            {
+                return CommandResult.Failure(EconomyError.TraderNotFound);
+            }
+
+            if (!TryNormalizeName(name, out string validName))
+            {
+                return CommandResult.Failure(EconomyError.InvalidName);
+            }
+
+            trader.Name = validName;
+            return CommandResult.Success();
+        }
+
         public CommandResult BuyFromWholesaler(string traderId, string productId, int quantity)
         {
             EconomyError error = FindParties(traderId, productId, quantity, out Trader trader, out ProductState product);
@@ -45,7 +63,7 @@ namespace Yawa.Economy
                 trader,
                 product,
                 quantity,
-                GetWholesalePrice(product),
+                GetWholesalePrice(trader, product),
                 MoneyFlow.WholesalePurchase,
                 EconomyEventType.WholesaleBought);
         }
@@ -106,7 +124,7 @@ namespace Yawa.Economy
             }
 
             // Bütün parasını mala yatıran oyuncu ücret yüzünden kilitlenmesin diye bakiyeden fazlası istenmez.
-            decimal fee = Math.Min(trader.Balance, GetListingFee(quantity, unitPrice));
+            decimal fee = Math.Min(trader.Balance, GetListingFee(trader, quantity, unitPrice));
             MoveMoney(trader, MoneyFlow.ListingFee, -fee);
             var created = new Listing
             {
