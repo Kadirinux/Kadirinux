@@ -14,8 +14,8 @@ namespace Yawa.Feed.Core
         // Anahtar, açık hayalin ya da devam dileğinin kimliğidir.
         private static readonly Dictionary<string, string> Notes = new Dictionary<string, string>
         {
-            ["firin"] = "Tezgâhına göz kulak oldum evladım. Fırına malzeme bulursan ne âlâ, acelesi yok.",
-            ["manav"] = "Gelene geçene senin tezgâhı gösterdim. Benim kasalar da bir gün dolar elbet.",
+            ["firin"] = "Tezgâhına göz kulak oldum evladım. Ekmekler satılınca ocağı yakarız, acelesi yok.",
+            ["manav"] = "Gelene geçene senin tezgâhı gösterdim. Benim kepenk de bir gün kalkar elbet.",
             ["santral"] = "Tezgâhının önünden geçtim, her şey yerindeydi. Telefon hattını da konuşuruz bir ara.",
             ["okul"] = "Çocuklar seni sordu, \"yakında gelir\" dedim. Haklı çıktım!",
             ["belediye"] = "Yokluğunda kasabaya sahip çıktık. Belediye işi seni bekler, telaşa gerek yok.",

@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace Yawa.Economy.Tests
 {
-    /// <summary>Aynı saatlerde oynayan, yalnızca kararları farklı üç oyuncu.</summary>
+    /// <summary>Aynı saatlerde oynayan, yalnızca kararları farklı oyuncular.</summary>
     public enum Strategy
     {
         /// <summary>Haberlere bakmaz: parasının yettiği en pahalı malı alır, piyasa fiyatına koyar.</summary>
@@ -14,8 +14,11 @@ namespace Yawa.Economy.Tests
         /// <summary>Haberlere ve toptancının fiyatına bakarak seçer.</summary>
         NewsFollower,
 
-        /// <summary>Ezbere ticaret yapar, her gün varlığının bir kısmını kasabalılara verir.</summary>
-        Donor,
+        /// <summary>Ezbere ticaret yapar ama arada pazarlık eder. Binaları açılır, hiçbirine uğramaz.</summary>
+        Bargainer,
+
+        /// <summary>Pazarlık eden oyuncunun aynısı, tek farkı açılan yerleri her gün kullanması.</summary>
+        TownUser,
     }
 
     public sealed class StrategyPlayer
@@ -44,9 +47,14 @@ namespace Yawa.Economy.Tests
                 return;
             }
 
-            if (strategy == Strategy.Donor && hourOfDay == visitHours[0])
+            if (strategy == Strategy.Bargainer || strategy == Strategy.TownUser)
             {
-                Donate(engine.GetSeasonScore(Me) * 0.1m);
+                Bargain();
+            }
+
+            if (strategy == Strategy.TownUser)
+            {
+                UseTown();
             }
 
             RemoveStaleListings();
@@ -71,7 +79,7 @@ namespace Yawa.Economy.Tests
             }
         }
 
-        /// <summary>Üçü de siparişlere aynı özeni gösterir; fark yalnızca ticaret ve bağış kararında kalsın.</summary>
+        /// <summary>Hepsi siparişlere aynı özeni gösterir; fark yalnızca ticaret ve kasaba kararında kalsın.</summary>
         private void BuyOrderGoods()
         {
             foreach (DailyOrder order in Me.Orders.Where(order => !order.IsCompleted))
@@ -98,7 +106,7 @@ namespace Yawa.Economy.Tests
         {
             foreach (ProductState product in GetShoppingList().ToList())
             {
-                int quantity = Math.Min(engine.GetRemainingQuota(Me, product), (int)(Me.Balance / engine.GetWholesalePrice(product)));
+                int quantity = Math.Min(engine.GetRemainingQuota(Me, product), (int)(Me.Balance / engine.GetWholesalePrice(Me, product)));
                 engine.BuyFromWholesaler(Me.Id, product.Id, Math.Min(quantity, engine.GetRoomFor(Me, product.Id)));
             }
         }
@@ -119,7 +127,7 @@ namespace Yawa.Economy.Tests
         }
 
         private decimal GetExpectedGain(ProductState product) =>
-            (GetExpectedPrice(product) / engine.GetWholesalePrice(product)) - 1m;
+            (GetExpectedPrice(product) / engine.GetWholesalePrice(Me, product)) - 1m;
 
         private decimal GetExpectedPrice(ProductState product)
         {
@@ -148,28 +156,38 @@ namespace Yawa.Economy.Tests
             }
         }
 
-        private void Donate(decimal budget)
+        /// <summary>Gelen iyi teklifi kabul eder, parasının yettiği bir ilana da makul bir teklif bırakır.</summary>
+        private void Bargain()
         {
-            foreach (DreamDefinition dream in engine.Config.Dreams.Where(dream => engine.IsDreamOpen(Me, dream.Id)).ToList())
+            const decimal FAIR_OFFER = 0.92m;
+            foreach (Offer offer in engine.State.Offers.ToList())
             {
-                foreach ((string productId, int wanted) in dream.Needs)
+                // Az önceki satış bu teklifin ilanını da bitirmiş olabilir.
+                Listing? mine = engine.FindListing(offer.ListingId);
+                if (mine?.SellerId == Me.Id && offer.UnitPrice >= engine.FindProduct(mine.ProductId)!.CurrentPrice * FAIR_OFFER)
                 {
-                    ProductState product = engine.FindProduct(productId)!;
-                    decimal unitPrice = engine.GetWholesalePrice(product);
-                    int missing = wanted - engine.GetDreamGiven(Me, dream.Id, productId);
-                    int owned = Me.Inventory.TryGetValue(productId, out InventoryItem? item) ? item.Quantity : 0;
-                    int toBuy = Math.Min(missing - owned, Math.Min(engine.GetRemainingQuota(Me, product), (int)(Math.Min(budget, Me.Balance) / unitPrice)));
-                    if (toBuy > 0 && engine.BuyFromWholesaler(Me.Id, productId, toBuy).IsSuccess)
-                    {
-                        budget -= toBuy * unitPrice;
-                        owned += toBuy;
-                    }
-
-                    if (missing > 0 && owned > 0)
-                    {
-                        engine.ContributeToDream(Me.Id, dream.Id, productId, Math.Min(missing, owned));
-                    }
+                    engine.AcceptOffer(Me.Id, offer.Id);
                 }
+            }
+
+            Listing? wanted = engine.State.Listings.FirstOrDefault(listing => listing.SellerId != Me.Id && listing.UnitPrice < Me.Balance / 2m
+                && listing.UnitPrice <= engine.FindProduct(listing.ProductId)!.CurrentPrice * 1.02m && engine.GetRoomFor(Me, listing.ProductId) > 0);
+            if (wanted != null)
+            {
+                engine.MakeOffer(Me.Id, wanted.Id, 1, Money.Round(wanted.UnitPrice * FAIR_OFFER));
+            }
+        }
+
+        private void UseTown()
+        {
+            foreach (DreamDefinition place in engine.Config.Dreams.Where(place => engine.GetWorkUsesLeft(Me, place) > 0).ToList())
+            {
+                // En pahalı mal en çok kazandırır; kamyona yüklenecek malda toplam değere bakılır.
+                ProductState? best = engine.GetWorkChoices(Me, place.Work)
+                    .OrderByDescending(product => place.Work == PlaceWork.SendTruck ? engine.GetTruckLoad(Me, product.Id) * product.CurrentPrice
+                        : product.CurrentPrice <= Me.Balance ? product.CurrentPrice : 0m)
+                    .FirstOrDefault();
+                engine.UsePlace(Me.Id, place.Id, best?.Id ?? "");
             }
         }
     }

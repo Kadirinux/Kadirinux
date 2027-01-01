@@ -37,16 +37,19 @@ namespace Yawa.Economy
         public bool IsCollectible { get; }
     }
 
-    /// <summary>Bir kasabalının hayali: istediği mallar ve gerçekleşince ticarete kattığı.</summary>
+    /// <summary>
+    /// Bir kasabalının hayali. İlk hayaller bir ticaret işiyle gerçekleşir ve kasabaya çalışan bir yer katar;
+    /// devam dilekleri küçük birer hediyedir, mal ister.
+    /// </summary>
     public sealed class DreamDefinition
     {
-        public DreamDefinition(string id, string personName, string placeName, BuildingPerk perk, params (string ProductId, int Quantity)[] needs)
+        public DreamDefinition(string id, string personName, string placeName, PlaceWork work, params Deed[] deeds)
         {
             Id = id;
             PersonName = personName;
             PlaceName = placeName;
-            Perk = perk;
-            Needs = needs;
+            Work = work;
+            Deeds = deeds;
         }
 
         /// <summary>
@@ -54,7 +57,7 @@ namespace Yawa.Economy
         /// sırasını beklemez; ödülü öyküsü ve sevgi puanıdır.
         /// </summary>
         public static DreamDefinition CreateChapter(string id, string placeDreamId, string personName, string placeName, string[] afterIds, params (string ProductId, int Quantity)[] needs) =>
-            new DreamDefinition(id, personName, placeName, BuildingPerk.None, needs) { PlaceDreamId = placeDreamId, AfterIds = afterIds };
+            new DreamDefinition(id, personName, placeName, PlaceWork.None) { PlaceDreamId = placeDreamId, AfterIds = afterIds, Needs = needs };
 
         /// <summary>Devam dileğinde, açılmış yerin hayali; ilk hayalde null.</summary>
         public string? PlaceDreamId { get; private set; }
@@ -65,10 +68,14 @@ namespace Yawa.Economy
         public string PersonName { get; }
         public string PlaceName { get; }
 
-        /// <summary>Açılan binanın kalıcı katkısı; devam dileğinde yoktur.</summary>
-        public BuildingPerk Perk { get; }
+        /// <summary>Açılan yerin yaptığı iş; devam dileğinde yoktur.</summary>
+        public PlaceWork Work { get; }
 
-        public IReadOnlyList<(string ProductId, int Quantity)> Needs { get; }
+        /// <summary>Yeri açan ticaret işleri; devam dileğinde boş.</summary>
+        public IReadOnlyList<Deed> Deeds { get; }
+
+        /// <summary>Devam dileğinin istediği mallar; ilk hayalde boş.</summary>
+        public IReadOnlyList<(string ProductId, int Quantity)> Needs { get; private set; } = Array.Empty<(string, int)>();
     }
 
     /// <summary>
@@ -158,6 +165,17 @@ namespace Yawa.Economy
         // Kasabanın hayalleri: iki tanesi aynı anda açık olur ki oyuncu hangisine vereceğini seçsin
         public int OpenDreamCount { get; set; } = 2;
 
+        // Açılan yerlerin işleri. Her biri günde bir kez çalışır, meydan açılınca iki kez.
+        public int BakedBreads { get; set; } = 8;
+        public int SwapBreads { get; set; } = 6;
+        public int SwapApples { get; set; } = 3;
+        public decimal CallPriceRatio { get; set; } = 0.88m;
+        public decimal FlyerCustomerShare { get; set; } = 0.3m;
+        public decimal DeclaredDayImpact { get; set; } = 0.20m;
+        public decimal VillagePriceRatio { get; set; } = 1.10m;
+        public int TruckSpace { get; set; } = 10;
+        public int TruckHours { get; set; } = 6;
+
         // Kasabanın en sevilen esnafı: puan = (varlık + bağış x 3 + teslim edilen sipariş) / 10.
         // Bağış üç kat sayılır, çünkü verilen mal hem elden çıkar hem de artık para kazandırmaz.
         public decimal YawaPerPoint { get; set; } = 10m;
@@ -213,6 +231,9 @@ namespace Yawa.Economy
             Require(MinOfferRatio > 0m && MinOfferRatio < 1m && OfferLifetimeHours > 0, "Teklif sınırları geçersiz.");
             Require(SideGamePlaysPerDay > 0 && MinSideGameDaily <= MaxSideGameDaily, "Yan oyun sınırları geçersiz.");
             Require(OpenDreamCount > 0, "Hayal sınırları geçersiz.");
+            Require(BakedBreads > 0 && SwapBreads > 0 && SwapApples > 0 && TruckSpace > 0 && TruckHours > 0, "Yerlerin işleri sıfırdan büyük olmalı.");
+            Require(CallPriceRatio > 0m && CallPriceRatio < 1m && VillagePriceRatio > 1m, "Yerlerin fiyatları oyuncuya yaramalı.");
+            Require(FlyerCustomerShare >= 0m && FlyerCustomerShare <= 1m, "El ilanı payı 0 ile 1 arasında olmalı.");
             Require(AwayCustomerDays >= 0m && MinAwayTime > TimeSpan.Zero && MinAwayTime < MaxAwayTime, "Yokluk süreleri ters.");
             Require(NewsIntervalHours > 0 && NewsDurationHours > 0, "Haber süreleri sıfırdan büyük olmalı.");
         }
@@ -225,17 +246,17 @@ namespace Yawa.Economy
             }
         }
 
-        // İlk hayal ilk dakikada biter: eldeki mal yarısıdır, kalanı toptancıda tek dokunuştur. Sonrakiler
-        // giderek uzar; her binanın katkısı sıradakini çabuklaştırır.
+        // Her iş oyunun bir yanını öğretir ve sonra çalışacak yerin işine benzer: satış, kâr, pahalı mal, sipariş,
+        // pazarlık, büyük ticaret. İlki başlangıçtaki ekmekle biter.
         private static IReadOnlyList<DreamDefinition> CreateDefaultDreams() => new[]
         {
-            new DreamDefinition("firin", "Nermin Teyze", "Fırın", new BuildingPerk(PerkKind.MorningGoods, 8m, ProductIds.BREAD), (ProductIds.BREAD, 10), (ProductIds.APPLE, 2)),
-            new DreamDefinition("manav", "Halil Usta", "Manav", new BuildingPerk(PerkKind.MorningGoods, 3m, ProductIds.APPLE), (ProductIds.APPLE, 12), (ProductIds.BREAD, 18)),
-            new DreamDefinition("santral", "Eczacı Ece", "Santral", new BuildingPerk(PerkKind.TrustedRumors, 1m), (ProductIds.PHONE, 1), (ProductIds.APPLE, 8)),
-            new DreamDefinition("okul", "Öğretmen Selin", "Okul", new BuildingPerk(PerkKind.LoyalCustomers, 0.15m), (ProductIds.COMPUTER, 1), (ProductIds.PHONE, 1)),
-            new DreamDefinition("belediye", "Muhtar Rıza", "Belediye", new BuildingPerk(PerkKind.FreeListings, 1m), (ProductIds.GOLD, 1), (ProductIds.COMPUTER, 2)),
-            new DreamDefinition("garaj", "Kaptan Cemal", "Garaj", new BuildingPerk(PerkKind.CheaperWholesale, 0.04m), (ProductIds.CAR, 1), (ProductIds.GOLD, 1)),
-            new DreamDefinition("meydan", "Tombik", "Meydan", new BuildingPerk(PerkKind.LoyalCustomers, 0.15m), (ProductIds.BREAD, 80), (ProductIds.APPLE, 40), (ProductIds.PHONE, 6), (ProductIds.COMPUTER, 4), (ProductIds.GOLD, 2), (ProductIds.CAR, 2)),
+            new DreamDefinition("firin", "Nermin Teyze", "Fırın", PlaceWork.Bake, new Deed(DeedKind.SellGoods, 3, ProductIds.BREAD)),
+            new DreamDefinition("manav", "Halil Usta", "Manav", PlaceWork.Swap, new Deed(DeedKind.EarnProfit, 100, ProductIds.APPLE)),
+            new DreamDefinition("santral", "Eczacı Ece", "Santral", PlaceWork.CallWholesaler, new Deed(DeedKind.SellGoods, 2, ProductIds.PHONE)),
+            new DreamDefinition("okul", "Öğretmen Selin", "Okul", PlaceWork.HandOutFlyers, new Deed(DeedKind.DeliverOrders, 5)),
+            new DreamDefinition("belediye", "Muhtar Rıza", "Belediye", PlaceWork.DeclareDay, new Deed(DeedKind.StrikeDeals, 3)),
+            new DreamDefinition("garaj", "Kaptan Cemal", "Garaj", PlaceWork.SendTruck, new Deed(DeedKind.SellGoods, 1, ProductIds.CAR), new Deed(DeedKind.EarnProfit, 4000)),
+            new DreamDefinition("meydan", "Tombik", "Meydan", PlaceWork.WorkTwice, new Deed(DeedKind.EarnProfit, 30000), new Deed(DeedKind.DeliverOrders, 10), new Deed(DeedKind.StrikeDeals, 5)),
         };
 
         // Her dilek, kasabada açılan başka bir yere bağlanır: oğul telefonla aranır, garaj açılınca döner.

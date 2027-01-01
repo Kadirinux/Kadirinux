@@ -24,10 +24,10 @@ namespace Yawa.Feedback.Core
                         ? FeedbackCue.BigLoss
                         : FeedbackCue.SmallLoss;
                 case SessionNoticeKind.RoyaltyReceived:
+                case SessionNoticeKind.TruckReturned:
                     return FeedbackCue.RoyaltyReceived;
                 case SessionNoticeKind.TaxPaid:
                     return FeedbackCue.TaxPaid;
-                case SessionNoticeKind.GiftReceived:
                 case SessionNoticeKind.AidReceived:
                     return FeedbackCue.AidReceived;
                 case SessionNoticeKind.RumorHeard:

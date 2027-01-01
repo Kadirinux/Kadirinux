@@ -27,12 +27,10 @@ namespace Yawa.Session
                 yield return new SessionNotice(SessionNoticeKind.RoyaltyReceived, $"Markandan {YawaFormat.Money(royalty)} telif geldi.", amount: royalty);
             }
 
-            List<EconomyEvent> gifts = mine.Where(item => item.Type == EconomyEventType.MorningGoodsReceived).ToList();
-
-            // Bina yeni açıldıysa hediyeyi kutlama ekranı anlatır.
-            if (gifts.Count > 0 && !mine.Exists(item => item.Type == EconomyEventType.DreamCompleted))
+            foreach (EconomyEvent trip in mine.Where(item => item.Type == EconomyEventType.TruckReturned))
             {
-                yield return new SessionNotice(SessionNoticeKind.GiftReceived, $"Kasabadan sabah hediyesi: {DescribeGoods(world, gifts)}.", gifts[0].ProductId ?? string.Empty);
+                string goods = TurkishText.ToLower(world.Engine.FindProduct(trip.ProductId!)?.Name ?? "mal");
+                yield return new SessionNotice(SessionNoticeKind.TruckReturned, $"Kamyon döndü! {trip.Quantity} {goods} köyde {YawaFormat.Money(trip.Amount)} etti.", trip.ProductId!, trip.Amount, trip.Profit);
             }
 
             foreach (EconomyEvent item in events)
@@ -82,10 +80,6 @@ namespace Yawa.Session
                 }
             }
         }
-
-        private static string DescribeGoods(SinglePlayerWorld world, IEnumerable<EconomyEvent> gifts) => string.Join(
-            " ve ",
-            gifts.Select(gift => $"{gift.Quantity} {TurkishText.ToLower(world.Engine.FindProduct(gift.ProductId!)?.Name ?? "mal")}"));
 
         private static DreamDefinition FindChapter(SinglePlayerWorld world, string? id) => world.Engine.Config.Chapters.First(chapter => chapter.Id == id);
 

@@ -33,6 +33,13 @@ namespace Yawa.Economy
         DreamNotOpen,
         DreamDoesNotNeed,
         StorageFull,
+
+        /// <summary>Yer henüz açılmadı.</summary>
+        PlaceClosed,
+        PlaceUsedToday,
+
+        /// <summary>Bu iş seçilen malla ya da şu an yapılamaz.</summary>
+        WorkNotPossible,
     }
 
     public readonly struct CommandResult

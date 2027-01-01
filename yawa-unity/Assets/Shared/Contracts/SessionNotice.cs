@@ -22,8 +22,8 @@ namespace Yawa.Shared.Contracts
 
         ChapterCompleted,
 
-        /// <summary>Açılan binaların sahipleri sabah mal bıraktı.</summary>
-        GiftReceived,
+        /// <summary>Komşu köye yollanan mal satıldı, kamyon parayı getirdi.</summary>
+        TruckReturned,
     }
 
     public sealed class SessionNotice

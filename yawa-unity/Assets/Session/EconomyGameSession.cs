@@ -87,8 +87,7 @@ namespace Yawa.Session
                 lastSeenAt = save.SavedAt > 0 ? DateTimeOffset.FromUnixTimeSeconds(save.SavedAt) : (DateTimeOffset?)null,
             };
 
-            // Kurucu olayları sildiği için sonra çağrılır; kutlama ilk yayında duyulur.
-            world.Engine.CompleteFilledDreams(SinglePlayerWorld.PLAYER_ID);
+            world.Engine.ReturnOldDonations(SinglePlayerWorld.PLAYER_ID);
             session.Current = SnapshotFactory.Create(world);
             return session;
         }
@@ -122,12 +121,15 @@ namespace Yawa.Session
             Engine.SellWhileAway(SinglePlayerWorld.PLAYER_ID, share);
 
             // Satışlar tek tek bildirim olmasın; hepsi dönüş özetinde anlatılır.
-            List<AwaySale> sales = Engine.DrainEvents()
+            IReadOnlyList<EconomyEvent> events = Engine.DrainEvents();
+            List<AwaySale> sales = events
                 .Where(item => item.Type == EconomyEventType.ListingSold && item.TraderId == SinglePlayerWorld.PLAYER_ID && item.ProductId != null)
                 .GroupBy(item => item.ProductId!)
                 .Select(group => new AwaySale(group.Key, GetProductName(group.Key), group.Sum(item => item.Quantity), group.Sum(item => item.Amount), group.Sum(item => item.Profit)))
                 .ToList();
-            Publish();
+
+            // Yokken satılan mal bir yeri açmış olabilir; o kutlama özetin içinde kaybolmasın.
+            Publish(events.Where(item => item.Type != EconomyEventType.ListingSold).ToList());
             return new AwayReport(away, sales);
         }
 
@@ -263,6 +265,23 @@ namespace Yawa.Session
             Engine.ContributeToDream(SinglePlayerWorld.PLAYER_ID, dreamId, productId, quantity),
             () => $"{quantity} {GetProductName(productId)} verdin.");
 
+        public Task<ActionResult> UsePlaceAsync(string placeId, string productId = "")
+        {
+            PlaceWork work = Engine.Config.Dreams.FirstOrDefault(place => place.Id == placeId)?.Work ?? PlaceWork.None;
+            CommandResult result = Engine.UsePlace(SinglePlayerWorld.PLAYER_ID, placeId, productId);
+            string name = GetProductName(productId);
+            return Complete(result, () => work switch
+            {
+                PlaceWork.Bake => $"{result.Amount:0} sıcak ekmek deponda.",
+                PlaceWork.Swap => $"{Engine.Config.SwapBreads} ekmek verdin, {result.Amount:0} elma aldın.",
+                PlaceWork.CallWholesaler => $"{name} bugün sana {YawaFormat.Money(result.Amount)}.",
+                PlaceWork.HandOutFlyers => "Çocuklar el ilanlarını dağıtıyor.",
+                PlaceWork.DeclareDay => $"Bugün {name} Günü!",
+                PlaceWork.SendTruck => $"Kamyon yolda, dönüşte {YawaFormat.Money(result.Amount)} getirecek.",
+                _ => "Tamamdır.",
+            });
+        }
+
         public Task<ActionResult> FinishSideGameAsync(IReadOnlyList<IReadOnlyList<int>> moves)
         {
             LinkGame? game = LinkGame.Replay(Engine.GetSideGameSeed(world.Player), moves);
@@ -282,7 +301,7 @@ namespace Yawa.Session
             ProductState product = Engine.FindProduct(productId)
                 ?? throw new ArgumentException($"Bilinmeyen ürün: {productId}", nameof(productId));
             world.Player.Inventory.TryGetValue(productId, out InventoryItem? owned);
-            decimal fee = Math.Min(world.Player.Balance, Engine.GetListingFee(world.Player, quantity, unitPrice));
+            decimal fee = Math.Min(world.Player.Balance, Engine.GetListingFee(quantity, unitPrice));
             decimal profit = ((unitPrice - (owned?.AverageCost ?? 0m)) * quantity) - fee;
             decimal priceRatio = unitPrice / product.CurrentPrice;
             SaleOutlook outlook = priceRatio <= Engine.Config.AlwaysBuyPriceRatio ? SaleOutlook.Quick
@@ -317,9 +336,10 @@ namespace Yawa.Session
             return Task.FromResult(ActionResult.Success(message));
         }
 
-        private void Publish()
+        private void Publish() => Publish(Engine.DrainEvents());
+
+        private void Publish(IReadOnlyList<EconomyEvent> events)
         {
-            IReadOnlyList<EconomyEvent> events = Engine.DrainEvents();
             List<SessionNotice> notices = NoticeFactory.Create(world, events).ToList();
             List<SocialNotice> socialNotices = SocialNoticeFactory.Create(Engine, events).ToList();
             int profitableSales = notices.Count(notice => notice.Kind == SessionNoticeKind.SoldWithProfit);

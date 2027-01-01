@@ -47,8 +47,11 @@ namespace Yawa.Shared.Contracts
         /// <summary>İlana yorum yazar; <paramref name="replyToId"/> verilirse o yorumu yanıtlar.</summary>
         Task<ActionResult> CommentAsync(string listingId, string text, string? replyToId = null);
 
-        /// <summary>Depodaki malı bir kasabalının hayaline verir.</summary>
+        /// <summary>Depodaki malı, açılmış bir yerin devam dileğine verir.</summary>
         Task<ActionResult> ContributeAsync(string dreamId, string productId, int quantity);
+
+        /// <summary>Açılmış bir yerin günlük işini yaptırır. Mal seçtiren işlerde <paramref name="productId"/> gerekir.</summary>
+        Task<ActionResult> UsePlaceAsync(string placeId, string productId = "");
 
         /// <summary>Biten yan oyunun hamlelerini gönderir; ödül hamlelerden yeniden hesaplanır.</summary>
         Task<ActionResult> FinishSideGameAsync(IReadOnlyList<IReadOnlyList<int>> moves);

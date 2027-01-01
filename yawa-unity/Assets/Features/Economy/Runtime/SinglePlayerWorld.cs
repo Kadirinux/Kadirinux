@@ -19,6 +19,10 @@ namespace Yawa.Economy
         {
             Engine = engine;
             this.personalities = personalities;
+            foreach (Trader trader in engine.State.Traders)
+            {
+                trader.HasTown = trader.Id == PLAYER_ID;
+            }
         }
 
         public EconomyEngine Engine { get; }

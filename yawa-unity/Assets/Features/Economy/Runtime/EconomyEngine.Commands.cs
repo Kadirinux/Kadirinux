@@ -124,7 +124,7 @@ namespace Yawa.Economy
             }
 
             // Bütün parasını mala yatıran oyuncu ücret yüzünden kilitlenmesin diye bakiyeden fazlası istenmez.
-            decimal fee = Math.Min(trader.Balance, GetListingFee(trader, quantity, unitPrice));
+            decimal fee = Math.Min(trader.Balance, GetListingFee(quantity, unitPrice));
             MoveMoney(trader, MoneyFlow.ListingFee, -fee);
             var created = new Listing
             {
@@ -254,6 +254,7 @@ namespace Yawa.Economy
                 order.Quantity,
                 order.Reward,
                 Money.Round(order.Reward - cost));
+            RecordDeed(trader, DeedKind.DeliverOrders, order.ProductId, 1m);
             return CommandResult.Success(order.Reward);
         }
 
@@ -468,6 +469,7 @@ namespace Yawa.Economy
                 total - royalty,
                 Money.Round(profit),
                 buyerId);
+            RecordSale(seller, product.Id, quantity, Money.Round(profit));
         }
 
         private static void CountCollectible(Trader trader, string productId, int change)

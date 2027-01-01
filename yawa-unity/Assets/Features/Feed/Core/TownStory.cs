@@ -14,32 +14,32 @@ namespace Yawa.Feed.Core
         {
             ["firin"] = new TownStory(
                 "ekmek",
-                "Oğlum gittiğinden beri fırının bacası tütmüyor. İlk sabahı kurtaracak kadar ekmek bulsak, gerisini ben hallederim.",
-                "Sokak yine ekmek kokuyor! İlk somun senin, gel al."),
+                "Oğlum gittiğinden beri fırının bacası tütmüyor. Ekmek alan kalmadı diyorlar. Sen üç tane sat da göreyim, ocağı hemen yakarım.",
+                "Sokak yine ekmek kokuyor! Her gün sana da bir tepsi pişireceğim, gel al."),
             ["manav"] = new TownStory(
                 "elma",
-                "Dedemin tezgâhı yerinde duruyor ama içi boş. Kasaları doldursak çocuklar yine elma aşırmaya gelir.",
-                "Kasalar dolu, çocuklar geldi bile. İki elma eksik, görmezden geldim."),
+                "Dedemin tezgâhı yerinde duruyor ama herkes elmadan para kazanılmaz diyor. Kazanıldığını göster, kepengi kaldırayım.",
+                "Kasalar dolu, çocuklar geldi bile. İki elma eksik, görmezden geldim. Sen ekmek getir, elmayla değişelim."),
             ["santral"] = new TownStory(
                 "telefon",
-                "Gece biri hastalanınca bana ulaşamıyor. Kasabaya bir telefon hattı lazım.",
-                "Dün gece telefon çaldı, vaktinde yetiştim. Bunu sana borçluyuz."),
+                "Gece biri hastalanınca bana ulaşamıyor. İki eve telefon girse hattı çekmeye mecbur kalırlar.",
+                "Dün gece telefon çaldı, vaktinde yetiştim. Toptancıyı da buradan ararız, sana iyi fiyat versin."),
             ["okul"] = new TownStory(
                 "bilgisayar",
-                "On iki öğrencim var, hepsi tek kitaba bakıyor. Onlara gerçek bir sınıf kurmak istiyorum.",
-                "Zil çaldı! Çocuklar tahtaya önce senin adını yazdı."),
+                "Aileler bu kasabaya güvenmiyor, çocukları uzağa yolluyor. Sözünü tutan bir esnaf görseler dönerler. Beş sipariş yetiştirir misin?",
+                "Zil çaldı! Çocuklar tahtaya önce senin adını yazdı. Tezgâhını da bütün mahalleye duyururlar."),
             ["belediye"] = new TownStory(
                 "altin",
-                "Kasaba haritadan silinmek üzere. Belediyeyi ayağa kaldırırsak bizi yeniden yazarlar.",
-                "Haritaya bak, yine oradayız! Yanına küçük bir yıldız koydurdum, o da sensin."),
+                "Kasaba haritadan silinmek üzere, çünkü burada kimse el sıkışmıyor. Üç kişiyle anlaş, tutanağa geçireyim, bizi yeniden yazsınlar.",
+                "Haritaya bak, yine oradayız! Mühür de bende: hangi malı istersen bugünü onun günü ilan ederim."),
             ["garaj"] = new TownStory(
                 "araba",
-                "Seferler kalkalı kimse gelmiyor. Servis çalışsa gidenler geri döner.",
-                "İlk sefer dolu geldi. Nermin Teyze'nin oğlu da içindeydi."),
+                "Seferler kalkalı kimse gelmiyor. Bu kasabada araba satıldığını duysunlar, ben garajı ertesi gün açarım.",
+                "İlk sefer dolu geldi, Nermin Teyze'nin oğlu da içindeydi. Dönüşte kasam boş, malını köye götüreyim."),
             ["meydan"] = new TownStory(
                 TownLayout.SQUARE,
-                "Herkes döndü, bir tek büyük sofra eksik. Şenliği birlikte kuralım mı?",
-                "Bütün kasaba meydanda, herkes seni soruyor. Burası artık senin de kasaban."),
+                "Herkes döndü, bir tek büyük sofra eksik. Önce işler iyice yoluna girsin, sonra şenliği birlikte kurarız.",
+                "Bütün kasaba meydanda, herkes seni soruyor. Burası artık senin de kasaban. Kimin işi olsa iki kez koşarlar."),
 
             // Devam dilekleri: yer açıldıktan sonra da yaşar. Prop, dilek bitince binanın önünde duran maldır.
             ["firin_kurabiye"] = new TownStory(

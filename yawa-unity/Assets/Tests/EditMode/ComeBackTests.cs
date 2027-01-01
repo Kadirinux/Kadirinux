@@ -40,7 +40,7 @@ namespace Yawa.Tests.EditMode
             Assert.That(sale.ProductName, Is.EqualTo("Ekmek"));
             Assert.That(sale.Quantity, Is.InRange(1, 25));
             Assert.That(session.Current.Balance, Is.EqualTo(balance + report.Total));
-            Assert.That(notices, Is.Empty, "satışlar ayrıca bildirim olmaz");
+            Assert.That(notices.Any(notice => notice.Kind == SessionNoticeKind.SoldWithProfit || notice.Kind == SessionNoticeKind.SoldWithLoss), Is.False, "satışlar ayrıca bildirim olmaz");
             Assert.That(session.ComeBack(Evening.AddHours(12)), Is.Null);
         }
 

@@ -31,7 +31,7 @@ export function makeView({ now, studio, liked, counts, dayMinutes }) {
   const slot = id => { const tier = find(id)?.tier ?? 0; return `<span class="slot t${tier}">${thumb(id)}<i>${'<u></u>'.repeat(tier + 1)}</i></span>`; };
   // Açık hayallerden bu malı bekleyen: gönderide ve pazarda işaretlenir.
   const findDream = id => [...now.dreams, ...now.chapters].find(d => d.id === id), propsOf = placeId => now.chapters.filter(d => d.done && d.home === placeId).map(d => d.prop);
-  const wantedBy = id => [...now.dreams, ...now.chapters].find(d => d.open && d.needs.some(n => n.product === id && n.given < n.needed));
+  const wantedBy = id => [...now.dreams, ...now.chapters].find(d => d.open && (d.needs.some(n => n.product === id && n.given < n.needed) || d.deeds.some(n => n.product === id && n.done < n.target)));
   const mood = l => { const p = find(l.product); if (!p) return ''; const gap = Math.round((l.price / p.price - 1) * 100); if (p.sourceLeft >= 0 && l.price < p.sourcePrice) return `<small class="good">Toptancıdan bile ucuz</small>`; return l.price <= p.price * NEW_RATIO ? `<small class="good">Piyasadan %${-gap} ucuz</small>` : l.price >= p.price * DEAR_RATIO ? `<small class="bad">Piyasadan %${gap} pahalı</small>` : '<small>Piyasa fiyatında</small>'; };
   /** Bu maldan daha kaç adet depoya sığar. */
   const roomFor = id => { const space = find(id)?.space ?? 0; return space ? Math.floor(Math.max(0, now.storeRoom - now.storeUsed) / space) : Infinity; };
@@ -61,19 +61,30 @@ export function arrangeFeed(now) {
 export function priceRings(v) {
   return v.now.products.filter(p => p.near).map(p => { const percent = Math.round(p.change * 100); return `<button class="story ${percent > 0 ? 'up' : percent < 0 ? 'down' : ''}" data-do="product"${attr('id', p.id)} aria-label="${esc(p.name)}"><i>${v.thumb(p.id)}</i><b>${amount(p.price)}</b>${trend(p)}</button>`; }).join('');
 }
+const lower = text => text.toLocaleLowerCase('tr-TR');
+/** Yeri açan iş, emir kipinde tek cümle; count verilirse kalan kadarı söylenir. */
+const deedText = (v, n, count = n.target) => { const good = esc(lower(v.find(n.product)?.name ?? '')); return { SellGoods: `${amount(count)} ${good} sat`, EarnProfit: good ? `${esc(v.find(n.product).name)} satışından ${amount(count)} Yawa kâr et` : `${amount(count)} Yawa kâr et`, DeliverOrders: `${count} sipariş teslim et`, StrikeDeals: `${count} kez pazarlıkta anlaş` }[n.kind]; };
 const missing = d => d.needs.filter(n => n.given < n.needed);
-const leftText = (v, d) => missing(d).map(n => `${n.needed - n.given} ${esc(v.find(n.product)?.name.toLocaleLowerCase('tr-TR') ?? 'mal')}`).join(', ');
+const leftText = (v, d) => d.deeds.length ? d.deeds.filter(n => n.done < n.target).map((n, k) => { const text = deedText(v, n, n.target - n.done); return k ? lower(text) : text; }).join(', ') : `${missing(d).map(n => `${n.needed - n.given} ${esc(lower(v.find(n.product)?.name ?? 'mal'))}`).join(', ')} kaldı`;
 /** Sıradaki iş tek dokunuşluk düğmedir; hangisi olduğuna C# karar verir. */
 function stepButton(v) {
-  const { step } = v.now, p = v.find(step.product), name = esc(p?.name.toLocaleLowerCase('tr-TR') ?? 'mal');
-  if (step.kind === 'Give') { const ready = v.findDream(step.dream).needs.filter(n => n.given < n.needed && v.find(n.product).owned); return button(ready.length > 1 ? 'Elindekini ver' : `${step.quantity} ${name} ver`, 'giveall', 'main', `${attr('id', step.dream)} data-t="tutorial-give"`); }
-  if (step.kind === 'Buy') return button(`${step.quantity} ${name} al ${coins(step.cost)}`, 'fetch', 'main', `${attr('id', step.product)}${attr('count', step.quantity)} data-t="tutorial-buy"`);
-  return step.kind === 'Sell' ? button('Mal sat', 'compose', 'plain') : button('Pazara bak', 'tab', 'plain', ' data-tab="market"');
+  const { step } = v.now, name = esc(lower(v.find(step.product)?.name ?? 'mal')), glow = ' data-t="tutorial-step"';
+  switch (step.kind) {
+    case 'Give': { const ready = v.findDream(step.dream).needs.filter(n => n.given < n.needed && v.find(n.product).owned); return button(ready.length > 1 ? 'Elindekini ver' : `${step.quantity} ${name} ver`, 'giveall', 'main', attr('id', step.dream)); }
+    case 'Buy': return button(`${step.quantity} ${name} al ${coins(step.cost)}`, 'fetch', 'main', `${attr('id', step.product)}${attr('count', step.quantity)}`);
+    case 'Sell': return button(v.find(step.product) ? `${esc(v.find(step.product).name)} sat` : 'Mal sat', 'compose', 'main', `${attr('id', step.product)}${glow}`);
+    case 'Order': return button('Siparişi gönder', 'order', 'main', attr('id', step.target));
+    case 'Bargain': return button('Pazarlık et', 'deal', 'main', attr('id', step.target));
+    case 'Reprice': return button('Pahalı kaldı, geri al', 'cancel', 'plain', attr('id', step.target));
+    case 'Visit': return button(`${esc(v.findDream(step.target).place)}: uğra`, 'dream', 'main', attr('id', step.target));
+    case 'Wait': return '<small class="waits">Müşteri bekleniyor</small>';
+    default: return button('Pazara bak', 'tab', 'plain', ' data-tab="market"');
+  }
 }
 /** Amacı her zaman gözün önünde tutar: bitmeye en yakın hayal ve ona götüren iş. */
 export function goal(v) {
-  const next = v.findDream(v.now.step.dream); if (!next) return `<div class="goal"><button data-do="tab" data-tab="town"><p><b>Kasaba yeniden canlı!</b><small>Hepsi senin emeğin.</small></p></button></div>`;
-  return `<div class="goal"><button data-do="dream"${attr('id', next.id)} data-t="tutorial-dream"><img alt="" src="${v.studio.place(next.model, Boolean(next.home))}"><p><b>${next.title ? esc(next.title) : `${esc(next.place)}, ${esc(next.person)}`}</b><i class="bar"><u style="width:${next.progress * 100}%"></u></i><small>${leftText(v, next)} kaldı</small></p></button>${stepButton(v)}</div>`;
+  const next = v.findDream(v.now.step.dream); if (!next || next.done) return `<div class="goal"><button data-do="tab" data-tab="town"><p><b>Kasaba yeniden canlı!</b><small>${next ? workText(v, next)[0] : 'Bugünkü işler bitti, yarın yine çalışırlar.'}</small></p></button>${next ? stepButton(v) : ''}</div>`;
+  return `<div class="goal"><button data-do="dream"${attr('id', next.id)} data-t="tutorial-dream"><img alt="" src="${v.studio.place(next.model, Boolean(next.home))}"><p><b>${next.title ? esc(next.title) : `${esc(next.place)}, ${esc(next.person)}`}</b><i class="bar"><u style="width:${next.progress * 100}%"></u></i><small>${leftText(v, next)}</small></p></button>${stepButton(v)}</div>`;
 }
 
 export function post(v, key) {
@@ -93,7 +104,7 @@ export function post(v, key) {
   return `<header><button data-do="person"${attr('id', seller)}>${v.face(seller)}<p>${v.named(seller)}<small>${ago(l.age)}</small></p></button>${now.settled && !l.mine && trader && !trader.followed ? `<button class="link" data-do="follow"${attr('id', trader.id)}>Takip et</button>` : ''}</header>
     <div class="shot" data-like="${esc(l.id)}">${v.photo(l)}<span class="price">${amount(l.price)}<small>tanesi</small></span>${amountTag}</div>
     <div class="acts"><button class="act${isLiked ? ' on' : ''}" data-do="like"${attr('id', l.id)} aria-pressed="${isLiked}" aria-label="Maşallah de">${nazar}<b>${likes || ''}</b></button><button class="act" data-do="talk"${attr('id', l.id)} aria-label="Yorumlar">${icon('chat')}<b>${others.length || ''}</b></button><span class="grow"></span>${l.mine ? button('Kaldır', 'cancel', 'plain', attr('id', l.id)) : button('Pazarlık', 'deal', 'plain', attr('id', l.id)) + buy}</div>
-    <div class="words"><p><b>${esc(seller)}</b> ${esc(own ? own.text : l.words)}</p>${v.mood(l)}${dream ? `<small class="for">${icon('home')}${esc(dream.place)} için lazım</small>` : ''}${last ? `<button class="last" data-do="talk"${attr('id', l.id)}><b>${last.mine ? esc(now.player) : esc(last.author)}</b> ${esc(last.text)}</button>` : ''}</div>`;
+    <div class="words"><p><b>${esc(seller)}</b> ${esc(own ? own.text : l.words)}</p>${v.mood(l)}${dream ? `<small class="for">${icon('home')}${esc(dream.place)} işine yarar</small>` : ''}${last ? `<button class="last" data-do="talk"${attr('id', l.id)}><b>${last.mine ? esc(now.player) : esc(last.author)}</b> ${esc(last.text)}</button>` : ''}</div>`;
 }
 
 /** Kasabalı bildiği maldan konuşur; dedikodunun yarısı boş çıkar. Oranı ekonomi kodu verir. */
@@ -127,27 +138,48 @@ export function thread(v, person) {
 
 // ------------------------------------------------------------ kasaba
 
-/** Kasabanın resmi ve üstünde kasabalılar. Sırası gelmeyenler görünür ama dokunulmaz. */
+const readyWorks = now => now.dreams.filter(d => d.work.ready);
+export const countReady = now => readyWorks(now).length;
+/** Kasabanın resmi, açılan yerlerin bugünkü işleri ve sıradaki hayaller. */
 export function town(v) {
-  const { dreams, chapters } = v.now, { src, pins } = v.studio.town(dreams), done = dreams.filter(d => d.done).length;
-  const pin = d => { const [x, y] = pins[d.id], at = `style="left:${x}%;top:${y}%;--p:${d.progress * 100}%"`; return d.done ? `<button class="pin done" data-do="dream"${attr('id', d.id)} ${at}>${icon('check')}${esc(d.place)}</button>` : d.open ? `<button class="pin open" data-do="dream"${attr('id', d.id)} ${at}${d.id === 'firin' ? ' data-t="tutorial-dream"' : ''}><i>${v.face(d.person, 'mid')}</i><b>${esc(d.place)}</b></button>` : `<span class="pin shut" ${at}>${icon('lock')}${esc(d.place)}</span>`; };
+  const { dreams, chapters } = v.now, { src, pins } = v.studio.town(dreams), opened = dreams.filter(d => d.done), ready = readyWorks(v.now), rested = opened.filter(d => !ready.includes(d)), shut = dreams.filter(d => !d.done && !d.open);
+  const pin = d => { const [x, y] = pins[d.id], at = `style="left:${x}%;top:${y}%;--p:${d.progress * 100}%"`; return d.done ? `<button class="pin done${d.work.ready ? ' ready' : ''}" data-do="dream"${attr('id', d.id)} ${at}>${icon(d.work.ready ? 'bell' : 'check')}${esc(d.place)}</button>` : d.open ? `<button class="pin open" data-do="dream"${attr('id', d.id)} ${at}><i>${v.face(d.person, 'mid')}</i><b>${esc(d.place)}</b></button>` : `<span class="pin shut" ${at}>${icon('lock')}${esc(d.place)}</span>`; };
+  const place = d => `<button class="wish" data-do="dream"${attr('id', d.id)}><img class="place-mini" alt="" src="${v.studio.place(d.model, true)}"><p><b>${esc(d.place)}</b><small>${workText(v, d)[0]}</small>${restText(d) ? `<small class="soft">${restText(d)}</small>` : ''}</p>${d.work.ready ? '<span class="chip ready">Hazır</span>' : ''}</button>`;
+  const wish = d => `<button class="wish" data-do="dream"${attr('id', d.id)}>${v.face(d.person, 'mid')}<p><b>${esc(d.place)}${d.title ? `: ${esc(d.title)}` : ''}</b><small>${leftText(v, d)}</small><i class="bar"><u style="width:${d.progress * 100}%"></u></i>${d.home ? '' : `<small class="perk">${icon('gift')}${workText(v, d)[0]}</small>`}</p></button>`;
+  const part = (title, list, draw) => list.length ? `<h2 class="part">${title}</h2>${list.map(draw).join('')}` : '';
   return `<div class="scene"><img alt="Yawa kasabası" src="${src}">${dreams.map(pin).join('')}</div>
-    <div class="pulse"><p><b>${done === dreams.length ? 'Kasaba yeniden canlı!' : done ? `${done} yer yeniden açıldı` : 'Kasaba seni bekliyor'}</b><small>${done === dreams.length ? 'Bütün ışıklar senin sayende yanıyor.' : 'Kazandığın malı kasabalılara ver, gri yerler renklensin.'}</small></p><i class="beads">${dreams.map(d => `<u class="${d.done ? 'on' : ''}"></u>`).join('')}</i></div>
-    ${[...chapters, ...dreams].filter(d => d.open).map(d => `<button class="wish" data-do="dream"${attr('id', d.id)}>${v.face(d.person, 'mid')}<p><b>${esc(d.person)}: ${esc(d.title || d.place)}</b><i class="bar"><u style="width:${d.progress * 100}%"></u></i><small>${leftText(v, d)} kaldı</small>${d.home ? '' : `<small class="perk">${icon('gift')}${perkText(v, d)[0]}</small>`}</p></button>`).join('')}
-    ${done ? `<h2 class="part">Kasabanın sana kattığı</h2>${dreams.filter(d => d.done).map(d => `<button class="wish" data-do="dream"${attr('id', d.id)}><img class="place-mini" alt="" src="${v.studio.place(d.model, true)}"><p><b>${esc(d.place)}</b><small>${perkText(v, d)[0]}</small></p></button>`).join('')}` : ''}`;
+    <div class="pulse"><p><b>${opened.length === dreams.length ? 'Kasaba yeniden canlı!' : opened.length ? `${opened.length} yer senin için çalışıyor` : 'Kasaba seni bekliyor'}</b><small>${opened.length === dreams.length ? 'Her yer günde iki kez çalışır.' : 'Ticaret yaptıkça yerler açılır. Açılan her yer her gün sana bir iş yapar.'}</small></p><i class="beads">${dreams.map(d => `<u class="${d.done ? 'on' : ''}"></u>`).join('')}</i></div>
+    ${part('Bugün sana çalışacaklar', ready, place)}${part('Açılmak üzere', dreams.filter(d => d.open), wish)}${part('Komşuların dileği', chapters.filter(d => d.open), wish)}${part('Açık yerler', rested, place)}
+    ${shut.length ? `<h2 class="part">Sonra açılacaklar</h2>${shut.map(d => `<div class="wish later">${icon('lock')}<p><b>${esc(d.place)}</b><small>${workText(v, d)[0]}</small></p></div>`).join('')}` : ''}`;
 }
 
-/** Açılan yerin ticarete kattığı: kısa adı ve açıklaması. */
-export function perkText(v, d) {
-  const percent = Math.round(d.perkAmount * 100), good = esc(v.find(d.perkProduct)?.name.toLocaleLowerCase('tr-TR') ?? 'mal');
-  return { MorningGoods: [`Her sabah ${d.perkAmount} ${good}`, 'Bedava gelir, ilkini hemen alırsın.'], TrustedRumors: ['Kaynağı belli söylenti', 'Her sözü işi bilen söyler, çoğu çıkar.'], LoyalCustomers: ['Sadık müşteri', `100 müşteriden ${percent}'i önce senin tezgâhına bakar.`], FreeListings: ['İlan ücreti yok', 'Tezgâha mal koymak bedava olur.'], CheaperWholesale: [`Toptancı %${percent} ucuz`, 'Her malda, her gün.'] }[d.perk] ?? ['', ''];
+/** Açılan yerin işi: kısa adı, açıklaması ve düğmesi. */
+export function workText(v, d) {
+  const { kind, amount: value, cost } = d.work, percent = Math.round(value * 100);
+  return { Bake: [`Her gün ${value} ekmek pişirir`, 'Bedava. Uğra, al, tezgâha koy.', `${value} ekmeği al`], Swap: ['Ekmeği elmaya çevirir', `${cost} ekmek verirsin, ${value} elma alırsın.`, `${cost} ekmek ver, ${value} elma al`], CallWholesaler: ['Toptancıyı arayıp fiyat kırar', `Seçtiğin malı o gün piyasadan %${percent} ucuza alırsın.`, 'Ara'], HandOutFlyers: ['Tezgâhını mahalleye duyurur', `Bir gün boyunca 100 müşteriden ${percent}'u önce sana bakar.`, 'El ilanı dağıt'], DeclareDay: ['Bir malın gününü ilan eder', `O malı bir gün boyunca daha çok kişi ister, fiyatı %${percent}'ye kadar çıkar.`, 'İlan et'], SendTruck: ['Malını komşu köye götürür', `Piyasadan %${percent} pahalıya satar, parayı dönüşte getirir.`, 'Yolla'], WorkTwice: ['Her yer günde iki kez çalışır', 'Bütün kasaba senin için koşar.', ''] }[kind] ?? ['', '', ''];
 }
-export const giftText = (v, d) => { const [title, more] = perkText(v, d); return `${d.perkProduct ? v.slot(d.perkProduct) : icon('gift')}<span><b>${title}</b>${more} Depon da ${v.now.storeGrowth} yer ${d.done ? 'büyüdü' : 'büyür'}.</span>`; };
+const HALF_DAY = 12;
+/** İşi bitmiş ya da süren yerin durumu. */
+const restText = d => d.work.hours && d.work.kind === 'SendTruck' ? 'Kamyon yolda, birazdan döner' : d.work.hours ? `El ilanları ${d.work.hours > HALF_DAY ? 'bugün boyunca' : 'bir süre daha'} müşteri getirecek` : d.work.kind === 'WorkTwice' || d.work.ready ? '' : d.work.left ? { Swap: 'Önce yeterli ekmek lazım', CallWholesaler: 'Bugün bütün fiyatlar zaten iyi', HandOutFlyers: 'Önce tezgâha mal koy', SendTruck: 'Önce depoya mal al' }[d.work.kind] ?? '' : 'Bugünkü işi bitti, yarın yine çalışır';
+export const giftText = (v, d) => { const [title, more] = workText(v, d); return `${icon('gift')}<span><b>${title}</b>${more} Depon da ${v.now.storeGrowth} yer ${d.done ? 'büyüdü' : 'büyür'}.</span>`; };
+/** Açılmış yerin tezgâhı: ya tek düğme ya da mal seçimi. */
+function workPanel(v, d) {
+  const { work } = d, [title, more, label] = workText(v, d), use = (product, text) => button(text, 'use', 'main', `${attr('id', d.id)}${attr('product', product)}`);
+  const row = c => { const p = v.find(c.product); return `<div class="need">${v.slot(p.id)}<p><b>${work.kind === 'SendTruck' ? `${c.quantity} ` : ''}${esc(p.name)}</b><small>${amount(c.before)} ${icon('next', 'to')} <b class="good">${amount(c.after)}</b></small></p>${use(p.id, label)}</div>`; };
+  const act = !work.ready ? '' : work.choices.length ? work.choices.map(row).join('') : button(label, 'use', 'main wide', `${attr('id', d.id)}${attr('product', '')}`);
+  return `<div class="work"><b>${title}</b><p>${more}</p>${act}${restText(d) ? `<small>${restText(d)}.</small>` : work.left > 1 ? `<small>Bugün ${work.left} hakkın var.</small>` : ''}</div>`;
+}
 export function dreamPage(v, d) {
-  const gift = d.home ? `${icon('heart')}<span><b>+${amount(d.points)} sevgi puanı</b>Malı bugün verirsen. ${esc(d.place)} önünde de bir izin kalır.</span>` : giftText(v, d), next = v.now.chapters.find(c => c.open && c.home === d.id), past = v.now.chapters.filter(c => c.done && c.home === d.id);
-  const rows = d.needs.map(n => { const item = v.find(n.product), left = n.needed - n.given, ready = Math.min(left, item.owned); return `<div class="need${left ? '' : ' full'}">${v.slot(n.product)}<p><b>${esc(item.name)}</b><i class="bar"><u style="width:${n.given / n.needed * 100}%"></u></i><small>${n.given} / ${n.needed}${left && item.owned ? `, sende ${item.owned} var` : ''}</small></p>${!left ? `<span class="ok">${icon('check')}</span>` : ready ? button(`${ready} ver`, 'give', 'main', `${attr('id', d.id)}${attr('product', n.product)}${attr('count', ready)} data-t="tutorial-give"`) : button('Bul', 'product', 'plain', attr('id', n.product))}</div>`; }).join('');
+  const next = v.now.chapters.find(c => c.open && c.home === d.id), past = v.now.chapters.filter(c => c.done && c.home === d.id);
+  const need = n => { const item = v.find(n.product), left = n.needed - n.given, ready = Math.min(left, item.owned); return `<div class="need${left ? '' : ' full'}">${v.slot(n.product)}<p><b>${esc(item.name)}</b><i class="bar"><u style="width:${n.given / n.needed * 100}%"></u></i><small>${n.given} / ${n.needed}${left && item.owned ? `, sende ${item.owned} var` : ''}</small></p>${!left ? `<span class="ok">${icon('check')}</span>` : ready ? button(`${ready} ver`, 'give', 'main', `${attr('id', d.id)}${attr('product', n.product)}${attr('count', ready)}`) : button('Bul', 'product', 'plain', attr('id', n.product))}</div>`; };
+  const deed = n => { const isDone = n.done >= n.target; return `<div class="need${isDone ? ' full' : ''}">${n.product ? v.slot(n.product) : `<span class="slot t0">${icon({ DeliverOrders: 'box', StrikeDeals: 'chat' }[n.kind] ?? 'up')}</span>`}<p><b>${deedText(v, n)}</b><i class="bar"><u style="width:${n.done / n.target * 100}%"></u></i><small>${amount(n.done)} / ${amount(n.target)}</small></p>${isDone ? `<span class="ok">${icon('check')}</span>` : ''}</div>`; };
+  const isNext = v.now.step.dream === d.id && v.now.step.kind !== 'Visit';
+  const body = d.done ? `${d.home ? '' : workPanel(v, d)}${past.map(c => `<div class="memory">${v.slot(c.prop)}<p><b>${esc(c.title)}</b>${esc(c.thanks)}</p></div>`).join('')}${next ? button(`${esc(next.person)}: ${esc(next.title)}`, 'dream', 'blue wide', attr('id', next.id)) : ''}`
+    : !d.open ? '<p class="hint">Sıra henüz burada değil. Önce açık olan hayalleri tamamla.</p>'
+      : d.home ? `${d.needs.map(need).join('')}<h3>Karşılığı</h3><p class="gift">${icon('heart')}<span><b>+${amount(d.points)} sevgi puanı</b>Malı bugün verirsen. ${esc(d.place)} önünde de bir izin kalır.</span></p>`
+        : `${d.deeds.map(deed).join('')}${isNext ? `<div class="do-it">${stepButton(v)}</div>` : ''}<h3>Açılınca senin için</h3><p class="gift">${giftText(v, d)}</p>`;
   return `<div class="place"><img alt="${esc(d.place)}" src="${v.studio.place(d.model, d.done || Boolean(d.home), v.propsOf(d.home || d.id))}"></div><div class="speaker">${v.face(d.person, 'mid')}<div class="balloon"><b>${esc(d.person)}</b><p>${esc(d.done ? d.thanks : d.wish)}</p></div></div>
-    ${d.done ? `${d.home ? '' : `<p class="gift">${gift}</p>`}${past.map(c => `<div class="memory">${v.slot(c.prop)}<p><b>${esc(c.title)}</b>${esc(c.thanks)}</p></div>`).join('')}${next ? button(`${esc(next.person)}: ${esc(next.title)}`, 'dream', 'blue wide', attr('id', next.id)) : ''}` : d.open ? `${rows}<h3>${d.home ? 'Karşılığı' : 'Açılınca kazanacağın'}</h3><p class="gift">${gift}</p>` : '<p class="hint">Sıra henüz burada değil. Önce açık olan hayalleri tamamla.</p>'}`;
+    ${body}`;
 }
 
 // ------------------------------------------------------------ profil
@@ -177,7 +209,7 @@ export function shop(v) {
 export function ranks(v) {
   const { now } = v, place = now.traders.indexOf(v.me), above = now.traders[place - 1];
   return `<p class="hint">${!above ? 'Zirvedesin, herkes seni izliyor!' : `${esc(above.name)} senden ${amount(above.points - v.me.points)} puan önde.`} Sezonun bitmesine ${now.countdown} var.</p><i class="bar"><u style="width:${now.progress * 100}%"></u></i>
-    <div class="points">${[['Ticaret', now.tradePoints], ['Bağış', now.giftPoints], ['Sipariş', now.orderPoints]].map(([label, value]) => `<p><small>${label}</small><b>${amount(value)}</b></p>`).join('')}</div><p class="hint">Kasabaya verdiğin mal, satacağın maldan üç kat fazla puan getirir.</p>
+    <div class="points">${[['Ticaret', now.tradePoints], ['Bağış', now.giftPoints], ['Sipariş', now.orderPoints]].map(([label, value]) => `<p><small>${label}</small><b>${amount(value)}</b></p>`).join('')}</div><p class="hint">Komşulara hediye ettiğin mal, satacağın maldan üç kat fazla puan getirir.</p>
     ${now.traders.map((t, k) => `<div class="row${t.me ? ' me' : ''}"><em>${k + 1}</em><button data-do="person"${attr('id', t.name)}>${v.face(t.name, 'mid')}<p>${v.named(t.name)}<small>${amount(t.points)} puan${t.follower ? ', seni takip ediyor' : ''}</small></p></button>${t.me ? '' : button(t.followed ? 'Takiptesin' : 'Takip et', 'follow', 'plain', attr('id', t.id))}</div>`).join('')}`;
 }
 

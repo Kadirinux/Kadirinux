@@ -39,8 +39,8 @@ foreach (EconomyEvent item in world.Engine.DrainEvents()) { /* animasyon ve diya
 | Teklif | Tablosu var, ekranı yok | İlan fiyatının en az yarısı; 24 saatte düşer; para kabul anında çekilir | Pazarlık tüccarlar arasında olsun, bakiye kilitlenmesin |
 | Yorum | Tablosu var, ekranı yok | 140 harf, ziyaretçi başına ilanda 3; botlar gerçekten kabul edecekleri son fiyatı söyler | Sormak işe yarasın |
 | Takip | Etkisi yok | Takipçi tezgâha iki kat sık teklif verir; takip edilenin ucuz ilanı haber verilir | Takipçi kazanmanın karşılığı olsun |
-| Hayaller | Yok | Yedi kasabalı mal ister, aynı anda ikisi açık. Verilen mal geri alınmaz; biten hayal sezon sonunda silinmez | Ticaretin paradan başka amacı olsun |
-| Binaların katkısı | Yok | Her açılan yer kalıcı bir katkı verir (`BuildingPerk`): fırın her sabah 8 ekmek, manav 3 elma, santral kaynağı belli söylenti, okul ve meydan müşterinin %15'ine öncelik, belediye ücretsiz ilan, garaj %4 ucuz toptancı | Bağış oyuncuyu fakirleştirmesin; hangisini önce açacağı karar olsun |
+| Hayaller | Yok | Yedi yer, aynı anda ikisi açık. Her yer mal vererek değil ticaret yaparak açılır (`Deed`): fırın 3 ekmek satışı, manav elmadan 100 Yawa kâr, santral 2 telefon satışı, okul 5 sipariş, belediye 3 pazarlık, garaj 1 araba satışı ve 4.000 Yawa kâr, meydan hepsinden birer parça. Sezon sonunda silinmez | Kadir: "Kasabanın bir amacı olmalı. Ve açmak başka türlü olmalı." |
+| Yerlerin işi | Yok | Açılan yer oyun gününde bir kez oyuncunun seçtiği işi yapar (`PlaceWork`), kullanılmayan hak birikmez: fırın 8 ekmek, manav 6 ekmeğe 3 elma, santral seçilen malı %12 ucuza, okul müşterinin %30'una öncelik, belediye seçilen malın günü (+%20), garaj 10 yerlik malı köyde %10 fazlasına, meydan bütün haklar ikişer | Açılan yer yeni bir karar getirsin, kendiliğinden işleyen gizli bir sayı olmasın |
 | Devam dilekleri | Yok | Açılan yerin sahibi ertesi oyun günü yeni bir şey ister (`Chapters`). Ödülü öykü ve sevgi puanı, depo ya da kota değil | Açılan binalar yaşamaya devam etsin |
 | Oyun kapalıyken | Yok | 10 dakikadan uzun yoklukta tezgâha müşteri uğrar; 8 saatte bir oyun günlük müşteriye ulaşır ve durur. Hak oyun gününde bir kez yenilenir. Fiyat, haber, vergi ve sezon ilerlemez | Dönmek ödül olsun, yokluk ceza olmasın, cihaz saatiyle para basılamasın |
 | Yan oyun | Yok | Günlük ödül varlığın %4'ü, 50 ile 1.500 Yawa arası | Ticaretin önüne geçmesin |
@@ -62,14 +62,15 @@ dotnet test "Assets/Features/Economy/Tests~/Yawa.Economy.Tests.csproj"
 
 `Tests~` klasörünü Unity yok sayar. Denge sayılarını değiştirince `SeasonBalanceTests` sonucuna bakın.
 
-### Üç oyuncu tarzı
+### Dört oyuncu tarzı
 
-`StrategyTests` aynı 24 tohumda üç oyuncuyu 25 gün oynatır. Eski kuralların sütunu 10 katına çevrildi.
+`StrategyTests` aynı 24 tohumda dört oyuncuyu 25 gün oynatır. Eski kuralların sütunu 10 katına çevrildi.
 
 | Oyuncu | Eski varlık | Yeni varlık | Eski sıra | Yeni sıra |
 | --- | --- | --- | --- | --- |
-| Ezbere alıp satan | 129.149 | 52.334 | 1,3 | 2,7 |
-| Söylentiyi izleyen | 123.891 | 96.758 | 1,5 | 1,0 |
-| Kasabaya bağışlayan | 64.872 | 36.413 | 4,8 | 2,7 |
+| Ezbere alıp satan | 129.149 | 52.712 | 1,3 | 2,7 |
+| Söylentiyi izleyen | 123.891 | 97.257 | 1,5 | 1,2 |
+| Pazarlık yapıp yedi yeri açan, işlerini kullanmayan | yok | 62.074 | yok | 2,3 |
+| Aynısı, yerlerin işini her gün kullanan | yok | 150.679 | yok | 1,0 |
 
 Varlık ortanca, sıra ortalamadır. Oynatanlar bot, gerçek oyuncuyla sınanmadı.

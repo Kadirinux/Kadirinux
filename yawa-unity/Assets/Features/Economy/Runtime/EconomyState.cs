@@ -45,6 +45,7 @@ namespace Yawa.Economy
         CollectiblePurchase,
         SeasonReset,
         SideGame,
+        VillageSale,
     }
 
     public sealed class ProductState
@@ -102,13 +103,26 @@ namespace Yawa.Economy
     {
         public string DreamId { get; set; } = "";
 
-        /// <summary>Ürün kimliğine göre verilen adet.</summary>
+        /// <summary>Ticaret işlerinin ilerlemesi; anahtar <see cref="Deed.Key"/>.</summary>
+        public Dictionary<string, decimal> Done { get; set; } = new Dictionary<string, decimal>();
+
+        /// <summary>Devam dileğinde ürün kimliğine göre verilen adet.</summary>
         public Dictionary<string, int> Given { get; set; } = new Dictionary<string, int>();
 
         public bool IsCompleted { get; set; }
 
         /// <summary>Bittiği gün, ilk sezondan sayılır. Eski kayıtta 0'dır; o zaman devamı hemen açılır.</summary>
         public int CompletedOnDay { get; set; }
+    }
+
+    /// <summary>Komşu köye giden mal. Fiyatı yola çıkarken kesinleşir, para dönüşte gelir.</summary>
+    public sealed class TruckTrip
+    {
+        public string ProductId { get; set; } = "";
+        public int Quantity { get; set; }
+        public decimal Amount { get; set; }
+        public decimal Cost { get; set; }
+        public int DueHour { get; set; }
     }
 
     /// <summary>Tek ilandan kazanılan en yüksek kâr.</summary>
@@ -134,7 +148,10 @@ namespace Yawa.Economy
 
         public List<DailyOrder> Orders { get; set; } = new List<DailyOrder>();
 
-        /// <summary>Kasabalıların hayallerine verilenler. Sezon bitince silinmez; oyunun kalıcı amacı budur.</summary>
+        /// <summary>Kasabayı açabilir mi? Botlar açamaz; oyuncunun kasabası yalnızca onun emeğiyle canlanır.</summary>
+        public bool HasTown { get; set; } = true;
+
+        /// <summary>Kasabalıların hayalleri için yapılanlar. Sezon bitince silinmez; oyunun kalıcı amacı budur.</summary>
         public List<DreamProgress> Dreams { get; set; } = new List<DreamProgress>();
 
         /// <summary>Bu sezon kasabalılara verilen malların, verildiği andaki piyasa değeri.</summary>
@@ -147,6 +164,17 @@ namespace Yawa.Economy
         public int OrderCountThisSeason { get; set; }
         public List<string> DreamsThisSeason { get; set; } = new List<string>();
         public BestSale? BestSaleThisSeason { get; set; }
+
+        /// <summary>Açılmış yerlerin bugün kaç kez çalıştığı, hayal kimliğine göre.</summary>
+        public Dictionary<string, int> WorkUsedToday { get; set; } = new Dictionary<string, int>();
+
+        /// <summary>Bugün santralden aranıp fiyatı indirilen mallar.</summary>
+        public List<string> WholesaleDeals { get; set; } = new List<string>();
+
+        /// <summary>El ilanları bu saate kadar müşteri getirir; sezon başında -1.</summary>
+        public int FlyersUntilHour { get; set; } = -1;
+
+        public List<TruckTrip> Trips { get; set; } = new List<TruckTrip>();
 
         /// <summary>Oyun kapalıyken satış hakkının bugün kullanılan payı, 0 ile 1 arası.</summary>
         public decimal AwayShareUsedToday { get; set; }
@@ -235,6 +263,9 @@ namespace Yawa.Economy
         public decimal Impact { get; set; }
 
         public int StartHour { get; set; }
+
+        /// <summary>0 ise olağan haber süresi.</summary>
+        public int DurationHours { get; set; }
     }
 
     public sealed class SeasonStanding

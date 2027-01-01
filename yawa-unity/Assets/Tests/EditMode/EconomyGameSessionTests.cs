@@ -54,29 +54,27 @@ namespace Yawa.Tests.EditMode
         }
 
         [Test]
-        public async Task Contribute_CompletesTheDream_AndSaysSo()
+        public async Task UsePlace_ExplainsWhenClosed()
         {
-            await session.RestockAsync("ekmek", 5);
-            await session.ContributeAsync("firin", "ekmek", 10);
-            Assert.That(FindDream("firin").Progress, Is.EqualTo(0.5f).Within(0.001f));
-            Assert.That(notices.Any(notice => notice.Kind == SessionNoticeKind.DreamCompleted), Is.False);
-
-            ActionResult result = await session.ContributeAsync("firin", "elma", 2);
-
-            Assert.That(result.IsSuccess, Is.True, result.Message);
-            Assert.That(FindDream("firin").IsCompleted, Is.True);
-            Assert.That(session.Current.GetQuantity("elma"), Is.EqualTo(3));
-            Assert.That(notices.Count(notice => notice.Kind == SessionNoticeKind.DreamCompleted), Is.EqualTo(1));
-        }
-
-        [Test]
-        public async Task Contribute_ToAClosedDream_KeepsTheGoods()
-        {
-            ActionResult result = await session.ContributeAsync("meydan", "ekmek", 1);
+            ActionResult result = await session.UsePlaceAsync("firin");
 
             Assert.That(result.IsSuccess, Is.False);
             Assert.That(result.Message, Is.Not.Empty);
-            Assert.That(session.Current.GetQuantity("ekmek"), Is.EqualTo(5));
+            Assert.That(changeCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task SellingBread_OpensTheBakery_AndSaysSo()
+        {
+            await session.CreateListingAsync("ekmek", 5, 18m);
+            for (int hour = 0; hour < 24 && !FindDream("firin").IsCompleted; hour++)
+            {
+                session.Tick(EconomyGameSession.RealTimePerHour);
+            }
+
+            Assert.That(FindDream("firin").IsCompleted, Is.True);
+            Assert.That(notices.Count(notice => notice.Kind == SessionNoticeKind.DreamCompleted), Is.EqualTo(1));
+            Assert.That((await session.UsePlaceAsync("firin")).Message, Does.Contain("8 sıcak ekmek"));
         }
 
         [Test]

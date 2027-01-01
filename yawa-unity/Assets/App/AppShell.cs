@@ -283,7 +283,7 @@ namespace Yawa.App
             SessionNoticeKind.RoyaltyReceived => GameEventKind.RoyaltyReceived,
             SessionNoticeKind.TaxPaid => GameEventKind.TaxPaid,
             SessionNoticeKind.AidReceived => GameEventKind.AidReceived,
-            SessionNoticeKind.GiftReceived => GameEventKind.AidReceived,
+            SessionNoticeKind.TruckReturned => GameEventKind.RoyaltyReceived,
             SessionNoticeKind.SeasonEnded => GameEventKind.SeasonEnded,
             SessionNoticeKind.FollowerGained => GameEventKind.FollowerGained,
             _ => GameEventKind.NewsPublished,

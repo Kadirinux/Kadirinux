@@ -16,3 +16,5 @@
 - **Günlük seri ve kaçırma korkusu:** oyun yokluğu cezalandırmaz; dönüş sebebi kasabalıların devam öyküleri ve tezgâhtaki satıştır.
 - **Mağaza sayfası, ölçüm araçları, bildirim izni:** oyun Unity'de telefonda çalışınca konuşulur.
 - **Gerçek oyuncuyla sessiz izleme:** en değerli adım budur ama kodla yapılamaz; 3–5 kişi gerekir.
+
+> 1 Ocak 2027 notu: bina katkıları ve açılış süreleri bu incelemeden sonra değişti. Yerler artık ticaret işiyle açılıyor ve günlük bir iş yapıyor; güncel kurallar [Economy/README.md](../Assets/Features/Economy/README.md) içinde. Yukarıdaki süreler eski kurallarındır.

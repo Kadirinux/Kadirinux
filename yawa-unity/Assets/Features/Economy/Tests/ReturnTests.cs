@@ -164,8 +164,8 @@ namespace Yawa.Economy.Tests
             SeasonRecap recap = engine.State.PastSeasons.Single().Recaps.Single(item => item.TraderId == PLAYER);
             Assert.That(recap.BestSale!.ProductId, Is.EqualTo(ProductIds.APPLE));
             Assert.That(recap.BestSale.Profit, Is.GreaterThanOrEqualTo(bestProfit).And.GreaterThan(0m));
-            Assert.That(recap.GoodsGiven, Is.EqualTo(12));
-            Assert.That(recap.CompletedDreamIds, Is.EqualTo(new[] { "firin" }));
+            Assert.That(recap.GoodsGiven, Is.Zero);
+            Assert.That(recap.CompletedDreamIds, Is.EqualTo(new[] { "firin", "manav" }), "elmanın kârı manavı da açar");
             Assert.That(recap.ResetBalance, Is.GreaterThan(0m));
             Assert.That(recap.ResetGoods, Is.GreaterThanOrEqualTo(7));
             Assert.That(Player.BestSaleThisSeason, Is.Null);
@@ -178,7 +178,17 @@ namespace Yawa.Economy.Tests
 
         private void Complete(string dreamId)
         {
-            foreach ((string productId, int quantity) in engine.Config.Dreams.Concat(engine.Config.Chapters).Single(dream => dream.Id == dreamId).Needs)
+            if (dreamId == "firin")
+            {
+                // Üç ekmek satılınca açılır.
+                engine.AddTrader("komsu", "Komşu");
+                Stock(ProductIds.BREAD, 3);
+                string listing = engine.CreateListing(PLAYER, ProductIds.BREAD, 3, 20m).CreatedId!;
+                Assert.That(engine.BuyListing("komsu", listing, 3).IsSuccess, Is.True);
+                return;
+            }
+
+            foreach ((string productId, int quantity) in engine.Config.Chapters.Single(chapter => chapter.Id == dreamId).Needs)
             {
                 Stock(productId, quantity);
                 Assert.That(engine.ContributeToDream(PLAYER, dreamId, productId, quantity).IsSuccess, Is.True);

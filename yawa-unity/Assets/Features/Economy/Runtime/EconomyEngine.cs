@@ -98,6 +98,11 @@ namespace Yawa.Economy
                 }
             }
 
+            foreach (TruckTrip trip in trader.Trips)
+            {
+                score += trip.Amount;
+            }
+
             foreach (KeyValuePair<string, int> entry in trader.CollectiblesBoughtThisSeason)
             {
                 score += GetProduct(entry.Key).CurrentPrice * entry.Value;
@@ -173,7 +178,8 @@ namespace Yawa.Economy
 
         private static decimal Clamp(decimal value, decimal min, decimal max) => Math.Min(max, Math.Max(min, value));
 
-        private bool IsActive(NewsItem news) => State.Hour < news.StartHour + Config.NewsDurationHours;
+        private bool IsActive(NewsItem news) =>
+            State.Hour < news.StartHour + (news.DurationHours > 0 ? news.DurationHours : Config.NewsDurationHours);
 
         private bool HasActiveNews(string productId, NewsKind kind) =>
             State.News.Exists(news => news.ProductId == productId && news.Kind == kind && IsActive(news));

@@ -4,7 +4,7 @@ using Yawa.Shared.Contracts;
 namespace Yawa.Feed.Core
 {
     /// <summary>
-    /// Oyun ihtiyaç oldukça açılır: ilk dakikada yalnızca ekmek ve elma konuşulur, yeni mallar onları isteyen
+    /// Oyun ihtiyaç oldukça açılır: ilk dakikada yalnızca ekmek ve elma konuşulur, yeni mallar onları soran
     /// kasabalıyla gelir. Hepsi eldeki veriden çıkar, kayda ayrı bir şey yazılmaz. Hiçbir mal yasak değildir;
     /// uzak olanlar pazarın altında durur.
     /// </summary>
@@ -27,11 +27,11 @@ namespace Yawa.Feed.Core
                 default:
                     return now.GetQuantity(product.Id) > 0
                         || now.TotalAssets >= product.CurrentPrice * COMFORT_RATIO
-                        || now.Dreams.Any(dream => (dream.IsOpen || dream.IsCompleted) && dream.Needs.Any(need => need.ProductId == product.Id));
+                        || now.Dreams.Any(dream => (dream.IsOpen || dream.IsCompleted) && (dream.Deeds.Any(deed => deed.ProductId == product.Id) || dream.Needs.Any(need => need.ProductId == product.Id)));
             }
         }
 
-        /// <summary>İlk bina açıldı: oyuncu al, sat, ver döngüsünü gördü. Söylentiler ve tanıdık önerileri bundan sonra gelir.</summary>
+        /// <summary>İlk bina açıldı: oyuncu al, sat, aç döngüsünü gördü. Söylentiler ve tanıdık önerileri bundan sonra gelir.</summary>
         public static bool IsSettled(GameSnapshot now) => now.Dreams.Any(dream => dream.IsCompleted);
 
         /// <summary>Oyuncunun henüz işine yaramayan malın haberi onu böler; yalnızca pazarında karşılığı olan duyurulur.</summary>

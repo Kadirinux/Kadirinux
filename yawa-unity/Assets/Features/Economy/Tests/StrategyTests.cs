@@ -7,7 +7,7 @@ namespace Yawa.Economy.Tests
 {
     /// <summary>
     /// Ticaretin gerçek bir karar olduğunu korur: haberleri izleyen, ezbere oynayanı açık farkla geçmeli;
-    /// bağış yapan sonuncu olmaya mahkûm kalmamalı; ezbere oynayan da batmamalı.
+    /// kasabayı kullanan, kullanmayanı geçmeli; ezbere oynayan da batmamalı.
     /// </summary>
     public sealed class StrategyTests
     {
@@ -29,13 +29,15 @@ namespace Yawa.Economy.Tests
         }
 
         [Test]
-        public void should_notBeDoomedToLastPlace_when_donating()
+        public void should_earnClearlyMore_when_townIsUsed()
         {
-            List<StrategyResult> donors = GetResults(Strategy.Donor);
+            List<StrategyResult> townUsers = GetResults(Strategy.TownUser);
 
-            Assert.That(donors.Average(result => result.Rank), Is.LessThan(4d));
-            Assert.That(donors.Count(result => result.Rank == TRADER_COUNT), Is.LessThanOrEqualTo(SEED_COUNT / 6));
-            Assert.That(donors.Average(result => result.DreamCount), Is.GreaterThan(3d));
+            // Aynı ticareti yapan iki oyuncudan kasabayı kullanan açıkça öne geçmeli, yoksa açmanın anlamı kalmaz.
+            // Bu bot her işi her gün kusursuz yaptırır, gerçek oyuncu daha az kazanır; üst sınır bu yüzden geniş.
+            decimal without = GetMedian(Strategy.Bargainer, result => result.Wealth);
+            Assert.That(GetMedian(Strategy.TownUser, result => result.Wealth), Is.InRange(without * 1.25m, without * 2.6m));
+            Assert.That(townUsers.Average(result => result.DreamCount), Is.GreaterThan(5d));
         }
 
         [Test]
@@ -50,7 +52,7 @@ namespace Yawa.Economy.Tests
         {
             TestContext.Progress.WriteLine("| Oyuncu | Varlık (ortanca) | En az | En çok | Puan (ortanca) | Ortalama sıra | Birincilik | Sonunculuk | En düşük an | Açılan bina |");
             TestContext.Progress.WriteLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
-            foreach (Strategy strategy in new[] { Strategy.Rote, Strategy.NewsFollower, Strategy.Donor })
+            foreach (Strategy strategy in new[] { Strategy.Rote, Strategy.NewsFollower, Strategy.Bargainer, Strategy.TownUser })
             {
                 List<StrategyResult> results = GetResults(strategy);
                 TestContext.Progress.WriteLine(

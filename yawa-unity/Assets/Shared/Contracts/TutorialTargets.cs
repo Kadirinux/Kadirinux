@@ -15,7 +15,7 @@ namespace Yawa.Shared.Contracts
         public const string BuyButton = "tutorial-buy";
         public const string TownTab = "tutorial-tab-season";
         public const string DreamCard = "tutorial-dream";
-        public const string GiveButton = "tutorial-give";
+        public const string StepButton = "tutorial-step";
         public const string News = "tutorial-news";
     }
 }

@@ -212,9 +212,10 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_countDonationMoreThanItsPrice_when_rankingTraders()
         {
+            Trader.Dreams.Add(new DreamProgress { DreamId = "firin", IsCompleted = true });
             decimal before = engine.GetSeasonPoints(Trader);
 
-            engine.ContributeToDream(TRADER, "firin", ProductIds.BREAD, 5);
+            engine.ContributeToDream(TRADER, "firin_kurabiye", ProductIds.BREAD, 5);
 
             // 5 ekmek 100 Yawa eder: varlıktan 10 puan düşer, bağıştan 30 puan gelir.
             Assert.That(engine.GetSeasonPoints(Trader), Is.EqualTo(before + 20m));
@@ -233,12 +234,13 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_startPointsAgain_when_seasonEnds()
         {
-            engine.ContributeToDream(TRADER, "firin", ProductIds.BREAD, 5);
+            Trader.Dreams.Add(new DreamProgress { DreamId = "firin", IsCompleted = true });
+            engine.ContributeToDream(TRADER, "firin_kurabiye", ProductIds.BREAD, 5);
 
             Advance(engine.HoursUntilSeasonEnd);
 
             Assert.That(engine.GetDonationPoints(Trader), Is.EqualTo(0m));
-            Assert.That(engine.GetDreamGiven(Trader, "firin", ProductIds.BREAD), Is.EqualTo(5), "verilen mal kasabada kalır");
+            Assert.That(engine.GetDreamGiven(Trader, "firin_kurabiye", ProductIds.BREAD), Is.EqualTo(5), "verilen mal kasabada kalır");
         }
 
         [Test]

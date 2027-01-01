@@ -19,8 +19,8 @@ namespace Yawa.Economy
         TaxPaid,
         AidReceived,
 
-        /// <summary>Açtığı bina TraderId'ye mal bıraktı; SubjectId hayalin kimliğidir.</summary>
-        MorningGoodsReceived,
+        /// <summary>TraderId'nin komşu köye yolladığı mal satıldı, para kasada.</summary>
+        TruckReturned,
         NewsPublished,
 
         /// <summary>Yeni söylenti çıktı; SubjectId söylentinin kimliğidir.</summary>

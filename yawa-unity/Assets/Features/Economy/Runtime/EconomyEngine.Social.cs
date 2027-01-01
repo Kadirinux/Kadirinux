@@ -121,6 +121,8 @@ namespace Yawa.Economy
             AddStock(buyer, listing.ProductId, offer.Quantity, offer.UnitPrice);
             EmitOffer(EconomyEventType.OfferAccepted, buyer.Id, listing, offer, sellerId);
             SettleSale(listing, offer.Quantity, buyer.Id, offer.UnitPrice);
+            RecordDeed(buyer, DeedKind.StrikeDeals, listing.ProductId, 1m);
+            RecordDeed(FindTrader(sellerId)!, DeedKind.StrikeDeals, listing.ProductId, 1m);
             return CommandResult.Success(total);
         }
 

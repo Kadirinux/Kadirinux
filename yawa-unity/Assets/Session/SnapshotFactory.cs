@@ -46,9 +46,8 @@ namespace Yawa.Session
                 dream.Id,
                 dream.PersonName,
                 dream.PlaceName,
-                GetPerk(dream.Perk.Kind),
-                dream.Perk.Amount,
-                dream.Perk.ProductId,
+                CreateWork(engine, player, dream),
+                dream.Deeds.Select(deed => new DeedView((DeedViewKind)deed.Kind, deed.ProductId, deed.Target, (int)engine.GetDeedDone(player, dream.Id, deed))).ToList(),
                 dream.Needs.Select(need => new DreamNeedView(need.ProductId, need.Quantity, engine.GetDreamGiven(player, dream.Id, need.ProductId))).ToList(),
                 engine.IsDreamOpen(player, dream.Id),
                 engine.IsDreamCompleted(player, dream.Id),
@@ -56,15 +55,44 @@ namespace Yawa.Session
                 engine.GetDreamPoints(dream));
         }
 
-        private static PerkViewKind GetPerk(PerkKind kind) => kind switch
+        private static WorkView CreateWork(EconomyEngine engine, Trader player, DreamDefinition place)
         {
-            PerkKind.MorningGoods => PerkViewKind.MorningGoods,
-            PerkKind.TrustedRumors => PerkViewKind.TrustedRumors,
-            PerkKind.LoyalCustomers => PerkViewKind.LoyalCustomers,
-            PerkKind.FreeListings => PerkViewKind.FreeListings,
-            PerkKind.CheaperWholesale => PerkViewKind.CheaperWholesale,
-            _ => PerkViewKind.None,
-        };
+            EconomyConfig config = engine.Config;
+            int hour = engine.State.Hour;
+            (PlaceWorkKind kind, decimal amount, decimal cost, int hoursLeft) = place.Work switch
+            {
+                PlaceWork.Bake => (PlaceWorkKind.Bake, config.BakedBreads, 0m, 0),
+                PlaceWork.Swap => (PlaceWorkKind.Swap, config.SwapApples, config.SwapBreads, 0),
+                PlaceWork.CallWholesaler => (PlaceWorkKind.CallWholesaler, 1m - config.CallPriceRatio, 0m, 0),
+                PlaceWork.HandOutFlyers => (PlaceWorkKind.HandOutFlyers, config.FlyerCustomerShare, 0m, System.Math.Max(0, player.FlyersUntilHour - hour)),
+                PlaceWork.DeclareDay => (PlaceWorkKind.DeclareDay, config.DeclaredDayImpact, 0m, 0),
+                PlaceWork.SendTruck => (PlaceWorkKind.SendTruck, config.VillagePriceRatio - 1m, 0m, player.Trips.Select(trip => trip.DueHour - hour).DefaultIfEmpty(0).Min()),
+                PlaceWork.WorkTwice => (PlaceWorkKind.WorkTwice, 0m, 0m, 0),
+                _ => (PlaceWorkKind.None, 0m, 0m, 0),
+            };
+            int usesLeft = engine.GetWorkUsesLeft(player, place);
+            return kind == PlaceWorkKind.None ? WorkView.None : new WorkView(
+                kind,
+                usesLeft,
+                amount,
+                cost,
+                hoursLeft,
+                usesLeft == 0 ? new List<WorkChoiceView>() : engine.GetWorkChoices(player, place.Work).Select(product => CreateChoice(engine, player, place.Work, product)).ToList());
+        }
+
+        private static WorkChoiceView CreateChoice(EconomyEngine engine, Trader player, PlaceWork work, ProductState product)
+        {
+            switch (work)
+            {
+                case PlaceWork.CallWholesaler:
+                    return new WorkChoiceView(product.Id, 1, engine.GetWholesalePrice(player, product), engine.GetCallPrice(product));
+                case PlaceWork.SendTruck:
+                    int load = engine.GetTruckLoad(player, product.Id);
+                    return new WorkChoiceView(product.Id, load, product.CurrentPrice * load, engine.GetVillagePrice(product) * load);
+                default:
+                    return new WorkChoiceView(product.Id, 1, product.CurrentPrice, Money.Round(product.CurrentPrice * (1m + engine.Config.DeclaredDayImpact)));
+            }
+        }
 
         private static ProductView CreateProduct(EconomyEngine engine, Trader player, ProductState product) => new ProductView(
             product.Id,

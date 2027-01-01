@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Yawa.Economy
@@ -64,7 +65,7 @@ namespace Yawa.Economy
             return progress != null && progress.Given.TryGetValue(productId, out int given) ? given : 0;
         }
 
-        /// <summary>Depodaki malı bir kasabalının hayaline verir. Karşılığında para gelmez; mal pazardan çıkar.</summary>
+        /// <summary>Depodaki malı, açılmış bir yerin devam dileğine verir. Karşılığında para gelmez; mal pazardan çıkar.</summary>
         public CommandResult ContributeToDream(string traderId, string dreamId, string productId, int quantity)
         {
             Trader? trader = FindTrader(traderId);
@@ -73,7 +74,7 @@ namespace Yawa.Economy
                 return CommandResult.Failure(EconomyError.TraderNotFound);
             }
 
-            DreamDefinition? dream = Config.Dreams.Concat(Config.Chapters).FirstOrDefault(candidate => candidate.Id == dreamId);
+            DreamDefinition? dream = Config.Chapters.FirstOrDefault(candidate => candidate.Id == dreamId);
             if (dream == null || !IsDreamOpen(trader, dreamId))
             {
                 return CommandResult.Failure(EconomyError.DreamNotOpen);
@@ -104,27 +105,75 @@ namespace Yawa.Economy
             return CommandResult.Success();
         }
 
-        /// <summary>
-        /// Eski kayıtta, sonradan azaltılan ihtiyaçtan fazlası verilmiş olabilir. Böyle hayal yeni mal
-        /// kabul etmediği için açılışta tamamlanmazsa sonsuza dek takılır.
-        /// </summary>
-        public void CompleteFilledDreams(string traderId)
+        public decimal GetDeedDone(Trader trader, string dreamId, Deed deed)
         {
-            Trader? trader = FindTrader(traderId);
-            if (trader == null)
+            DreamProgress? progress = trader.Dreams.Find(dream => dream.DreamId == dreamId);
+            return progress != null && progress.Done.TryGetValue(deed.Key, out decimal done) ? Math.Min(done, deed.Target) : 0m;
+        }
+
+        private void RecordSale(Trader trader, string productId, int quantity, decimal profit)
+        {
+            RecordDeed(trader, DeedKind.SellGoods, productId, quantity);
+            if (profit > 0m)
+            {
+                RecordDeed(trader, DeedKind.EarnProfit, productId, profit);
+            }
+        }
+
+        /// <summary>
+        /// Yapılan işi açık hayallere yazar. Kapalı hayallere yazılmaz: sırası gelen yer, oyuncu istemeden
+        /// açılıvermesin.
+        /// </summary>
+        private void RecordDeed(Trader trader, DeedKind kind, string productId, decimal amount)
+        {
+            if (!trader.HasTown)
             {
                 return;
             }
 
-            foreach (DreamDefinition dream in Config.Dreams.Concat(Config.Chapters).Where(dream => IsDreamOpen(trader, dream.Id)).ToList())
+            foreach (DreamDefinition dream in Config.Dreams.Where(dream => IsDreamOpen(trader, dream.Id)).ToList())
             {
+                foreach (Deed deed in dream.Deeds.Where(deed => deed.Kind == kind && (deed.ProductId.Length == 0 || deed.ProductId == productId)))
+                {
+                    FindOrAddDream(trader, dream.Id).Done[deed.Key] = Math.Min(deed.Target, GetDeedDone(trader, dream.Id, deed) + amount);
+                }
+
                 CompleteIfFilled(trader, dream);
             }
         }
 
+        /// <summary>
+        /// Yerler eskiden mal bağışıyla açılıyordu. Yarım kalmış bağışlar depoya geri döner; sığmasa da verilir,
+        /// oyuncunun malı kaybolmaz.
+        /// </summary>
+        /// <returns>Geri verilen adet.</returns>
+        public int ReturnOldDonations(string traderId)
+        {
+            Trader? trader = FindTrader(traderId);
+            int returned = 0;
+            if (trader == null)
+            {
+                return returned;
+            }
+
+            foreach (DreamProgress progress in trader.Dreams.Where(progress => !progress.IsCompleted && Config.Dreams.Any(dream => dream.Id == progress.DreamId)))
+            {
+                foreach (KeyValuePair<string, int> given in progress.Given.Where(given => given.Value > 0 && FindProduct(given.Key) != null))
+                {
+                    AddStock(trader, given.Key, given.Value, GetProduct(given.Key).CurrentPrice);
+                    returned += given.Value;
+                }
+
+                progress.Given.Clear();
+            }
+
+            return returned;
+        }
+
         private void CompleteIfFilled(Trader trader, DreamDefinition dream)
         {
-            if (!dream.Needs.All(need => GetDreamGiven(trader, dream.Id, need.ProductId) >= need.Quantity))
+            if (!dream.Needs.All(need => GetDreamGiven(trader, dream.Id, need.ProductId) >= need.Quantity)
+                || !dream.Deeds.All(deed => GetDeedDone(trader, dream.Id, deed) >= deed.Target))
             {
                 return;
             }
@@ -134,7 +183,6 @@ namespace Yawa.Economy
             progress.CompletedOnDay = TotalDay;
             trader.DreamsThisSeason.Add(dream.Id);
             Emit(dream.PlaceDreamId == null ? EconomyEventType.DreamCompleted : EconomyEventType.ChapterCompleted, trader.Id, subjectId: dream.Id);
-            GiveMorningGoods(trader, dream);
         }
 
         private static DreamProgress FindOrAddDream(Trader trader, string dreamId)

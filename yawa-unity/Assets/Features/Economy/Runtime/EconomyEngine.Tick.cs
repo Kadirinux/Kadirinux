@@ -17,6 +17,7 @@ namespace Yawa.Economy
         {
             State.Hour++;
             ServeCustomers();
+            ReturnTrucks();
             UpdatePrices();
             ResolveRumors();
             SpreadRumorIfDue();
@@ -125,10 +126,10 @@ namespace Yawa.Economy
                 return firstOffer;
             }
 
-            Listing? loyalOffer = PickLoyalOffer(bestOffers);
-            if (loyalOffer != null)
+            Listing? advertisedOffer = PickAdvertisedOffer(bestOffers);
+            if (advertisedOffer != null)
             {
-                return loyalOffer;
+                return advertisedOffer;
             }
 
             bestOffers.RemoveAt(firstIndex);
@@ -186,8 +187,8 @@ namespace Yawa.Economy
                 trader.QuotaUsedToday.Clear();
                 trader.SideGameEarnedToday = 0m;
                 trader.AwayShareUsedToday = 0m;
+                ClearDailyWorks(trader);
                 AnnounceChapters(trader);
-                GiveMorningGoods(trader);
                 GiveAidIfNeeded(trader);
                 RefreshOrders(trader);
             }
@@ -343,11 +344,13 @@ namespace Yawa.Economy
             trader.QuotaUsedToday.Clear();
             trader.SideGameEarnedToday = 0m;
             trader.AwayShareUsedToday = 0m;
+            ClearDailyWorks(trader);
+            trader.FlyersUntilHour = -1;
+            trader.Trips.Clear();
             ClearSeasonRecords(trader);
             AnnounceChapters(trader);
             MoveMoney(trader, MoneyFlow.SeasonReset, -trader.Balance);
             GiveStarterPack(trader);
-            GiveMorningGoods(trader);
             RefreshOrders(trader);
         }
 

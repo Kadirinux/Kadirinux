@@ -1,6 +1,6 @@
 # Akış
 
-Kadir'in 30 Aralık 2026'da istediği görünüm: sosyal medya gibi tanıdık, ama kopyası değil. Al-satın amacı sessiz bir kasabayı canlandırmaktır: kasabalılar para değil mal ister, hayali gerçekleşenin gri yapısı renklenir.
+Kadir'in 30 Aralık 2026'da istediği görünüm: sosyal medya gibi tanıdık, ama kopyası değil. Al-satın amacı sessiz bir kasabayı canlandırmaktır: her yer bir ticaret işiyle açılır, gri yapısı renklenir ve o günden sonra oyuncu için her gün bir iş yapar.
 
 | Oyundaki | Ekrandaki |
 | --- | --- |

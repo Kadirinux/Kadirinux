@@ -2,13 +2,13 @@
 import { $, amount, bump, buzz, calm, centerOf, esc, fly, muted, readSave, setMuted, setSoundSource, setStill, sound, still, wakeSound, writeSave } from './kit.js';
 import { openGame } from './runtime.js';
 import { openStudio } from './photo.js';
-import { TABS, arrangeFeed, seasonParty, button, chats, explore, goal, icon, giftText, makeView, nazar, post, priceRings, shop, town } from './views.js';
+import { TABS, arrangeFeed, countReady, seasonParty, button, chats, explore, goal, icon, giftText, makeView, nazar, post, priceRings, shop, town } from './views.js';
 import { PAGES, nudge } from './pages.js';
 import { openLink } from './link.js';
 
 const TOAST_MS = 2400, TOAST_RETRY_MS = 600, SCROLL_REST_MS = 160, TOAST_STEP = 6, TOAST_BAR_TOP = 2, TOAST_MARGIN = 12, TOAST_HEAD_LEFT = 72, TOAST_TOP_GAP = 22, TOAST_BOTTOM_GAP = 24, TOAST_AVOIDS = '.price,.story,.btn,.stepper,.act,.needed,.goal,.wish,.hot button,.mail,.tiles button,.pin,.wallet,.stats,.parts,#fresh,.link', MAX_WAITING = 3, COUNT_MS = 450, SAVE_EVERY_MS = 5000, PAPER_BITS = 46, DOUBLE_TAP_MS = 320, PULL = 70, RACK_GAP = 100, TUCK_FROM = 140, TUCK_STEP = 6;
-const NOTICE_SOUND = { SoldWithProfit: 'Coins', SoldWithLoss: 'SmallLoss', RoyaltyReceived: 'Coins', TaxPaid: 'Pencil', AidReceived: 'Goods', GiftReceived: 'Goods', NewsPublished: 'Paper', RumorHeard: 'Paper', ChapterOpened: 'DoorBell', ChapterCompleted: 'Fanfare', SeasonEnded: 'Fanfare', DreamCompleted: 'Fanfare', FollowerGained: 'Follow', OfferReceived: 'DoorBell', OfferAccepted: 'Seal', OfferRejected: 'Reject', OfferClosed: 'Paper', CommentReceived: 'Paper', BargainListed: 'DoorBell' };
-const ACTION_SOUND = { buy: 'Goods', restock: 'Goods', gem: 'Fanfare', share: 'Stamp', cancel: 'Paper', order: 'Coins', follow: 'Follow', offer: 'Pencil', accept: 'Coins', reject: 'Paper', withdraw: 'Paper', say: 'Pencil', ask: 'Pencil', like: 'Follow', give: 'Goods', giveall: 'Goods', fetch: 'Goods' };
+const NOTICE_SOUND = { SoldWithProfit: 'Coins', SoldWithLoss: 'SmallLoss', RoyaltyReceived: 'Coins', TaxPaid: 'Pencil', AidReceived: 'Goods', TruckReturned: 'Coins', NewsPublished: 'Paper', RumorHeard: 'Paper', ChapterOpened: 'DoorBell', ChapterCompleted: 'Fanfare', SeasonEnded: 'Fanfare', DreamCompleted: 'Fanfare', FollowerGained: 'Follow', OfferReceived: 'DoorBell', OfferAccepted: 'Seal', OfferRejected: 'Reject', OfferClosed: 'Paper', CommentReceived: 'Paper', BargainListed: 'DoorBell' };
+const ACTION_SOUND = { buy: 'Goods', restock: 'Goods', gem: 'Fanfare', share: 'Stamp', cancel: 'Paper', order: 'Coins', follow: 'Follow', offer: 'Pencil', accept: 'Coins', reject: 'Paper', withdraw: 'Paper', say: 'Pencil', ask: 'Pencil', like: 'Follow', give: 'Goods', giveall: 'Goods', use: 'Goods', fetch: 'Goods' };
 let game, studio, now, view, dayMinutes = 0, tab = 'home', feed = [], pages = [], party = null, isLinkOpen = false, isPlaying = false, shownMoney = 0, moneyFrom = 0, moneyStart = 0, lastTalk = null, lastFrame = 0, isHeld = false, isStale = false, canSave = true, savedAt = 0, toastEnd = 0, shownToast = null, scrollRest = 0, lastTap = { id: '', at: 0 };
 const waiting = [], liked = new Set(), counts = new Map(), scrolls = {};
 const find = id => now.products.find(p => p.id === id), pic = id => `<img class="pic" alt="" src="${studio.thumb('good:' + id)}">`, page = () => pages.at(-1);
@@ -21,7 +21,7 @@ function drawAll() {
   readNow(); view = makeView({ now, studio, liked, counts, dayMinutes });
   if (moneyStart === 0) shownMoney = now.balance; if (now.balance !== shownMoney) { moneyFrom = shownMoney; moneyStart = performance.now(); }
   $('money').textContent = amount(shownMoney); $('bell').innerHTML = `${icon('bell')}${now.unreadActivities ? `<u>${Math.min(99, now.unreadActivities)}</u>` : ''}`; $('depot').innerHTML = icon('box') + (now.storeUsed >= now.storeRoom ? '<u>dolu</u>' : ''); const asks = now.unreadMessages, portrait = view.face(now.player); if ($('self').portrait !== portrait) { $('self').portrait = portrait; $('self').innerHTML = portrait; }
-  for (const b of $('tabs').children) { b.toggleAttribute('aria-current', b.dataset.tab === tab); if (b.dataset.tab !== 'home') b.querySelector('u').textContent = b.dataset.tab === 'chat' && asks ? asks : ''; }
+  for (const b of $('tabs').children) { b.toggleAttribute('aria-current', b.dataset.tab === tab); if (b.dataset.tab !== 'home') b.querySelector('u').textContent = b.dataset.tab === 'chat' && asks ? asks : b.dataset.tab === 'town' && countReady(now) ? countReady(now) : ''; }
   drawTab(); for (const state of pages) drawPage(state, false); lastTalk = null;
 }
 function drawTab() {
@@ -65,7 +65,7 @@ const paperBits = () => `<div class="bits">${Array.from({ length: calm ? 0 : PAP
 /** Hayal gerçekleşince gri yer renklenir; oyunun asıl ödülü bu andır. */
 function openParty(d) {
   party = d; waiting.length = 0; hideToast();
-  $('party').innerHTML = `<i class="rays"></i><h1>${esc(d.place)} açıldı!</h1><div class="reveal"><img alt="" src="${studio.place(d.model, false)}"><img alt="${esc(d.place)}" src="${studio.place(d.model, true)}"></div><div class="speaker">${view.face(d.person, 'mid')}<div class="balloon"><b>${esc(d.person)}</b><p>${esc(d.thanks)}</p></div></div><p class="gift">${giftText(view, d)}</p>${button('Kasabaya bak', 'party', 'main wide')}${paperBits()}`;
+  $('party').innerHTML = `<i class="rays"></i><h1>${esc(d.place)} açıldı!</h1><div class="reveal"><img alt="" src="${studio.place(d.model, false)}"><img alt="${esc(d.place)}" src="${studio.place(d.model, true)}"></div><div class="speaker">${view.face(d.person, 'mid')}<div class="balloon"><b>${esc(d.person)}</b><p>${esc(d.thanks)}</p></div></div><p class="gift">${giftText(view, d)}</p>${button(d.work.ready ? 'Hadi kullan' : 'Kasabaya bak', 'party', 'main wide')}${paperBits()}`;
   $('party').hidden = false; buzz('heavy');
 }
 /** Devam dileği: bina zaten renklidir, bu kez önüne yeni bir şey konur. */
@@ -76,7 +76,7 @@ function openSeason() {
   const raw = game.LastSeason(); if (!raw) return; const recap = JSON.parse(raw); party = { isSeason: true }; waiting.length = 0; // Eski sezonun haberleri yeni sezonda yanıltır.
   $('party').innerHTML = seasonParty(view, recap) + paperBits(); $('party').hidden = false; buzz('heavy');
 }
-function closeParty() { const next = party?.isSeason ? 'home' : 'town', isFirst = !now.named && !party?.isSeason; party = null; $('party').hidden = true; $('party').innerHTML = ''; show(next); $('view').scrollTop = 0; if (isFirst) openName(); }
+function closeParty() { const next = party?.isSeason ? 'home' : 'town', isFirst = !now.named && !party?.isSeason, place = party?.home === '' ? party.id : ''; party = null; $('party').hidden = true; $('party').innerHTML = ''; show(next); $('view').scrollTop = 0; if (place) open('dream', place); if (isFirst) openName(); }
 /** Ad, oyuncu ilk binasını açınca sorulur: o an yazacak bir yeri ve nedeni vardır. */
 function openName() { open('name', '', { face: now.face, name: now.named ? now.player : '', faces: Array.from({ length: game.PlayerFaceCount() }, (_, k) => studio.face('me:' + k)) }); }
 /** Oyuncu dönünce sorulur; kısa yoklukta C# boş döner ve hiçbir şey açılmaz. */
@@ -111,7 +111,7 @@ function rehangToast() { if (!shownToast || !$('toast').classList.contains('show
 function payIn(from) { tuck(false); for (let i = 0; i < 6; i++) fly('<i class="coin"></i>', from, centerOf($('purse')), { delay: i * 60, size: 26, onEnd: () => { sound('CoinTick', 1 + i * .06); bump($('purse')); } }); }
 function onNotice(n) {
   sound(NOTICE_SOUND[n.kind] ?? 'Paper'); if (n.kind === 'DreamCompleted') { openParty(now.dreams.filter(d => d.done && d.person === n.person).at(-1)); return; } if (n.kind === 'ChapterCompleted') { openThanks(now.chapters.filter(d => d.done && d.person === n.person).at(-1)); return; } if (n.kind === 'SeasonEnded') { openSeason(); return; } if (!isOnScreen(n.text)) toast(n.text); if (n.kind === 'FollowerGained') bump($('bell'));
-  if (n.kind === 'SoldWithProfit') { buzz('good'); payIn({ x: $('game').clientWidth / 2, y: $('game').clientHeight * .6 }); } if (n.kind === 'OfferReceived') bump($('tabs').children[3]);
+  if (n.kind === 'SoldWithProfit' || n.kind === 'TruckReturned') { buzz('good'); payIn({ x: $('game').clientWidth / 2, y: $('game').clientHeight * .6 }); } if (n.kind === 'OfferReceived') bump($('tabs').children[3]);
 }
 /** Aşağı inerken üst çubuk toplanıp gönderilere yer açar, yukarı dönünce iner. Öğretici keseyi gösterebildiği için o sırada kapanmaz. */
 let scrollFrom = 0;
@@ -145,6 +145,11 @@ function giveAll(node) {
   const { id } = node.dataset, from = centerOf(node), to = centerOf(node.parentNode.querySelector('img'));
   for (const n of view.findDream(id).needs) { const count = Math.min(n.needed - n.given, view.find(n.product).owned); if (count <= 0) continue; if (!act('give', `${id}:${n.product}`, count, '', node)) return; for (let i = 0; i < Math.min(4, count); i++) fly(pic(n.product), from, to, { delay: i * 80, size: 40, onEnd: () => sound('CoinTick', 1 + i * .08) }); }
 }
+/** Açılmış yerin işini yaptırır; gelen mal depoya uçar. */
+function useOf(node) {
+  const { id, product } = node.dataset, { work } = view.findDream(id), at = centerOf(node); if (!act('use', `${id}:${product}`, 1, '', node)) return;
+  const gift = { Bake: 'ekmek', Swap: 'elma' }[work.kind]; for (let i = 0; gift && i < 4; i++) fly(pic(gift), at, centerOf($('self')), { delay: i * 90, size: 48, onEnd: () => bump($('self')) });
+}
 function say(node) {
   const state = page(), input = $('words'), text = node.dataset.text ?? input.value, l = now.listings.find(item => item.id === state.id), others = now.comments.filter(c => c.listing === state.id && !c.mine), result = game.Comment(state.id, text, l?.mine ? others.at(-1)?.id ?? '' : '');
   if (result[0] === '-') { sound('Reject'); toast(result.slice(1), { isBad: true }); return; } sound('Pencil'); input.value = ''; input.blur(); drawAll();
@@ -153,7 +158,7 @@ function like(id, isOn, at) { if (isOn && liked.has(id)) { heart(at); return; } 
 
 const DO = {
   tab: (id, node) => node.dataset.tab === 'plus' ? open('compose') : show({ market: 'search' }[node.dataset.tab] ?? node.dataset.tab), back: () => back(), none() {}, fresh: refreshFeed, wallet: () => show('me'), depot: () => { show('me'); const rack = $('view').querySelector('.rack'); $('view').scrollTop = rack.offsetTop - RACK_GAP; }, link: startLink, give: (id, node) => give(node), giveall: (id, node) => giveAll(node), fetch: (id, node) => act('restock', id, Number(node.dataset.count), '', node), party: closeParty, dream: id => open('dream', id), welcome: (id, node) => { const { total } = page().report; if (total) payIn(centerOf(node)); back(); show('me'); },
-  product: id => open('product', id), post: id => open('post', id), person: id => id === now.player ? show('me') : open('person', id), ranks: () => open('ranks'), settings: () => open('settings'), brand: () => open('brand'), talk: id => open('talk', id), compose: id => open('compose', id),
+  product: id => open('product', id), post: id => open('post', id), person: id => id === now.player ? show('me') : open('person', id), ranks: () => open('ranks'), settings: () => open('settings'), brand: () => open('brand'), talk: id => open('talk', id), compose: id => open('compose', id), use: (id, node) => useOf(node),
   activity: () => { open('activity'); game.MarkActivitiesRead(); isStale = true; }, chat: id => open('chat', id), deal: id => open('chat', now.listings.find(l => l.id === id)?.seller, { listing: id, isBidding: !now.offers.some(o => o.mine && o.listing === id) }),
   pick: id => { page().listing = id; page().quantity = 1; drawPage(page(), true); }, bid: () => { page().isBidding = true; drawPage(page(), true); }, unbid: () => { page().isBidding = false; drawPage(page(), true); }, choose: id => { Object.assign(page(), { id, price: undefined, quantity: undefined }); drawPage(page(), true); },
   ask: () => { const state = page(), result = game.Ask(state.listing, 'Son fiyatın ne olur?'); if (result[0] === '-') { sound('Reject'); toast(result.slice(1), { isBad: true }); } else { sound('Pencil'); drawAll(); } },

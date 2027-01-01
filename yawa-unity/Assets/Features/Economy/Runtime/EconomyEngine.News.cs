@@ -43,7 +43,7 @@ namespace Yawa.Economy
                 return;
             }
 
-            bool isExpert = random.Chance(Config.ExpertRumorShare) || AreRumorsTrusted();
+            bool isExpert = random.Chance(Config.ExpertRumorShare);
             var rumor = new Rumor
             {
                 Id = CreateId("rumor"),
@@ -77,7 +77,7 @@ namespace Yawa.Economy
             }
         }
 
-        private void Publish(string headline, string? productId, NewsKind kind, decimal impact)
+        private void Publish(string headline, string? productId, NewsKind kind, decimal impact, int durationHours = 0)
         {
             var published = new NewsItem
             {
@@ -87,6 +87,7 @@ namespace Yawa.Economy
                 Kind = kind,
                 Impact = impact,
                 StartHour = State.Hour,
+                DurationHours = durationHours,
             };
             State.News.Add(published);
             Emit(EconomyEventType.NewsPublished, null, productId, subjectId: published.Id);
@@ -94,6 +95,6 @@ namespace Yawa.Economy
 
         private bool IsTalkedAbout(string productId) =>
             State.Rumors.Exists(rumor => rumor.ProductId == productId)
-            || State.News.Exists(news => news.ProductId == productId && news.Kind != NewsKind.Neutral && IsActive(news));
+            || HasPriceNews(productId);
     }
 }
