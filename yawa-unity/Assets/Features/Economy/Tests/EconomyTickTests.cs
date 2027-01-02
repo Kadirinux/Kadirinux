@@ -20,14 +20,14 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_giveStarterPackAgain_when_newSeasonStarts()
         {
-            Trader.Balance = 9000m;
+            Trader.Balance = 90000m;
             engine.BuyFromWholesaler(TRADER, ProductIds.CAR, 1);
 
             AdvanceToNewSeason();
 
             Assert.That(engine.State.SeasonNumber, Is.EqualTo(2));
             Assert.That(engine.State.Hour, Is.EqualTo(0));
-            Assert.That(Trader.Balance, Is.EqualTo(100m));
+            Assert.That(Trader.Balance, Is.EqualTo(1000m));
             Assert.That(Trader.Inventory[ProductIds.APPLE].Quantity, Is.EqualTo(5));
             Assert.That(Trader.Inventory[ProductIds.BREAD].Quantity, Is.EqualTo(5));
             Assert.That(Trader.Inventory.ContainsKey(ProductIds.CAR), Is.False);
@@ -37,12 +37,12 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_keepBrandAndCollectible_when_newSeasonStarts()
         {
-            Trader.Balance = 40000m;
-            string brandProductId = engine.CreateBrand(TRADER, "Marka", "Kahve", 100m, "").CreatedId!;
+            Trader.Balance = 400000m;
+            string brandProductId = engine.CreateBrand(TRADER, "Marka", "Kahve", 1000m, "").CreatedId!;
             OpenCollectibleWindow();
             engine.BuyCollectible(TRADER, ProductIds.DIAMOND_SWORD);
             engine.BuyCollectible(TRADER, ProductIds.GOLDEN_CROWN);
-            engine.CreateListing(TRADER, ProductIds.GOLDEN_CROWN, 1, 15000m);
+            engine.CreateListing(TRADER, ProductIds.GOLDEN_CROWN, 1, 150000m);
 
             AdvanceToNewSeason();
 
@@ -54,7 +54,7 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_countOnlyThisSeasonsCollectibles_when_rankingTraders()
         {
-            Trader.Balance = 10000m;
+            Trader.Balance = 100000m;
             OpenCollectibleWindow();
             decimal before = engine.GetSeasonScore(Trader);
             engine.BuyCollectible(TRADER, ProductIds.DIAMOND_SWORD);
@@ -62,13 +62,13 @@ namespace Yawa.Economy.Tests
 
             AdvanceToNewSeason();
 
-            Assert.That(engine.GetSeasonScore(Trader), Is.EqualTo(160m));
+            Assert.That(engine.GetSeasonScore(Trader), Is.EqualTo(1600m));
         }
 
         [Test]
         public void should_sellCollectiblesOnlyInLastDays_when_windowOpens()
         {
-            Trader.Balance = 50000m;
+            Trader.Balance = 500000m;
             Assert.That(
                 engine.BuyCollectible(TRADER, ProductIds.DRAGON_EGG).Error,
                 Is.EqualTo(EconomyError.CollectiblesClosed));
@@ -82,18 +82,18 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_sellToCustomers_when_priceIsFair()
         {
-            engine.CreateListing(TRADER, ProductIds.APPLE, 5, 9.5m);
+            engine.CreateListing(TRADER, ProductIds.APPLE, 5, 95m);
 
             Advance(48);
 
             Assert.That(engine.State.Listings, Is.Empty);
-            Assert.That(engine.State.MoneyFlows[MoneyFlow.CustomerSale], Is.EqualTo(47.5m));
+            Assert.That(engine.State.MoneyFlows[MoneyFlow.CustomerSale], Is.EqualTo(475m));
         }
 
         [Test]
         public void should_notSellToCustomers_when_priceIsTooHigh()
         {
-            engine.CreateListing(TRADER, ProductIds.APPLE, 5, 30m);
+            engine.CreateListing(TRADER, ProductIds.APPLE, 5, 300m);
 
             Advance(24);
 
@@ -113,7 +113,7 @@ namespace Yawa.Economy.Tests
             Advance(24);
 
             ProductState phone = engine.FindProduct(ProductIds.PHONE)!;
-            Assert.That((phone.CurrentPrice - phone.BasePrice) * direction, Is.GreaterThan(10m));
+            Assert.That((phone.CurrentPrice - phone.BasePrice) * direction, Is.GreaterThan(100m));
         }
 
         [Test]
@@ -125,7 +125,7 @@ namespace Yawa.Economy.Tests
 
             Advance(engine.Config.NewsDurationHours * 4);
 
-            Assert.That(engine.FindProduct(ProductIds.PHONE)!.CurrentPrice, Is.EqualTo(100m).Within(4m));
+            Assert.That(engine.FindProduct(ProductIds.PHONE)!.CurrentPrice, Is.EqualTo(1000m).Within(40m));
         }
 
         [Test]
@@ -141,13 +141,13 @@ namespace Yawa.Economy.Tests
         public void should_taxOnlyWealthAboveExemption_when_weekEnds()
         {
             engine.AddTrader("poor", "Yeni");
-            Trader.Balance = 5000m;
+            Trader.Balance = 50000m;
 
             Advance(7 * 24);
 
-            // Tüccarın 5 elma ve 5 ekmeği de varlığa girer, bu yüzden vergi 40'ın biraz üstündedir.
-            Assert.That(engine.State.MoneyFlows[MoneyFlow.Tax], Is.EqualTo(-40.6m).Within(0.5m));
-            Assert.That(engine.FindTrader("poor")!.Balance, Is.EqualTo(100m));
+            // Tüccarın 5 elma ve 5 ekmeği de varlığa girer, bu yüzden vergi 400'ün biraz üstündedir.
+            Assert.That(engine.State.MoneyFlows[MoneyFlow.Tax], Is.EqualTo(-406m).Within(5m));
+            Assert.That(engine.FindTrader("poor")!.Balance, Is.EqualTo(1000m));
         }
 
         [Test]
@@ -158,7 +158,7 @@ namespace Yawa.Economy.Tests
 
             Advance(24);
 
-            Assert.That(engine.GetSeasonScore(Trader), Is.GreaterThan(25m));
+            Assert.That(engine.GetSeasonScore(Trader), Is.GreaterThan(250m));
             Assert.That(engine.DrainEvents().Any(item => item.Type == EconomyEventType.AidReceived), Is.True);
         }
 

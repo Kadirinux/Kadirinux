@@ -11,6 +11,9 @@
   <ItemGroup>
     <Compile Include="../../Assets/Shared/**/*.cs" LinkBase="Shared" />
     <Compile Include="../../Assets/Features/Economy/Runtime/**/*.cs" LinkBase="Economy" />
+    <Compile Include="../../Assets/Features/SideGame/Core/**/*.cs" LinkBase="SideGame" />
+    <Compile Include="../../Assets/Features/Town/Core/**/*.cs" LinkBase="Town" />
+    <Compile Include="../../Assets/Features/Feed/Core/**/*.cs" LinkBase="Feed" />
     <Compile Include="../../Assets/Session/**/*.cs" LinkBase="Session" />
     <Compile Include="../../Assets/Tests/EditMode/**/*.cs" LinkBase="Tests" />
   </ItemGroup>

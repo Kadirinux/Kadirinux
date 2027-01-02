@@ -17,8 +17,11 @@ namespace Yawa.Economy
         {
             State.Hour++;
             ServeCustomers();
+            ReturnTrucks();
             UpdatePrices();
-            PublishNewsIfDue();
+            ResolveRumors();
+            SpreadRumorIfDue();
+            ExpireOffers();
 
             if (State.Hour % Config.HoursPerDay == 0)
             {
@@ -61,7 +64,7 @@ namespace Yawa.Economy
                     }
                     else if (random.Chance(GetPurchaseChance(offer.UnitPrice / product.CurrentPrice)))
                     {
-                        SettleSale(offer, 1, null);
+                        SettleSale(offer, 1, null, offer.UnitPrice);
                     }
                 }
             }
@@ -123,6 +126,12 @@ namespace Yawa.Economy
                 return firstOffer;
             }
 
+            Listing? advertisedOffer = PickAdvertisedOffer(bestOffers);
+            if (advertisedOffer != null)
+            {
+                return advertisedOffer;
+            }
+
             bestOffers.RemoveAt(firstIndex);
             Listing secondOffer = bestOffers[random.NextInt(bestOffers.Count)];
             return secondOffer.UnitPrice < firstOffer.UnitPrice ? secondOffer : firstOffer;
@@ -151,14 +160,15 @@ namespace Yawa.Economy
                 decimal demand = product.RecentDemand;
                 decimal pressure = Config.PressureStrength * ((demand - supply) / (demand + supply + 1m));
                 decimal fairPrice = product.BasePrice * GetNewsFactor(product.Id);
-                decimal pull = Config.FairValuePull * ((fairPrice / product.CurrentPrice) - 1m);
+                decimal pull = Config.FairValuePull * ((fairPrice / product.ExactPrice) - 1m);
                 decimal noise = random.NextBetween(-Config.PriceNoise, Config.PriceNoise);
                 decimal change = Clamp(pressure + pull + noise, -Config.MaxHourlyPriceChange, Config.MaxHourlyPriceChange);
 
-                product.CurrentPrice = Money.Round(Clamp(
-                    product.CurrentPrice * (1m + change),
+                product.ExactPrice = Clamp(
+                    product.ExactPrice * (1m + change),
                     product.BasePrice * Config.MinPriceRatio,
-                    product.BasePrice * Config.MaxPriceRatio));
+                    product.BasePrice * Config.MaxPriceRatio);
+                product.CurrentPrice = Money.Round(product.ExactPrice);
                 product.RecentSupply *= FLOW_DECAY;
                 product.RecentDemand *= FLOW_DECAY;
                 product.PriceHistory.Add(product.CurrentPrice);
@@ -169,38 +179,37 @@ namespace Yawa.Economy
             }
         }
 
-        private void PublishNewsIfDue()
-        {
-            State.News.RemoveAll(news => !IsActive(news));
-            if (State.Hour % Config.NewsIntervalHours != 0)
-            {
-                return;
-            }
-
-            NewsTemplate template = NewsCatalog.Templates[random.NextInt(NewsCatalog.Templates.Count)];
-            bool isNeutral = template.Kind == NewsKind.Neutral;
-            var published = new NewsItem
-            {
-                Headline = template.Headline,
-                ProductId = template.ProductId,
-                Kind = template.Kind,
-                Impact = isNeutral ? 0m : Money.Round(random.NextBetween(Config.MinNewsImpact, Config.MaxNewsImpact)),
-                StartHour = State.Hour,
-            };
-            State.News.Add(published);
-            Emit(EconomyEventType.NewsPublished, null, published.ProductId);
-        }
-
         private void StartNewDay()
         {
+            SetWholesalePrices();
             foreach (Trader trader in State.Traders)
             {
                 trader.QuotaUsedToday.Clear();
+                trader.SideGameEarnedToday = 0m;
+                trader.AwayShareUsedToday = 0m;
+                ClearDailyWorks(trader);
+                AnnounceChapters(trader);
                 GiveAidIfNeeded(trader);
                 RefreshOrders(trader);
             }
 
             Emit(EconomyEventType.DayStarted);
+        }
+
+        private void SetWholesalePrices()
+        {
+            foreach (ProductState product in State.Products.Where(product => product.Category == ProductCategory.Basic))
+            {
+                SetWholesalePrice(product);
+            }
+        }
+
+        private void SetWholesalePrice(ProductState product)
+        {
+            decimal ratio = State.Hour < Config.HoursPerDay
+                ? Config.FirstDayWholesaleRatio
+                : random.NextBetween(Config.MinWholesaleRatio, Config.MaxWholesaleRatio);
+            product.WholesalePrice = Math.Max(1m, Money.Round(product.CurrentPrice * ratio));
         }
 
         /// <summary>Parası ve malı biten oyuncu oyundan düşmesin diye günlük küçük bir mal desteği.</summary>
@@ -254,10 +263,15 @@ namespace Yawa.Economy
         /// </summary>
         private void CollectTax()
         {
-            foreach (SeasonStanding standing in GetLeaderboard().Take(Config.TaxedTraderCount))
+            // Vergi sevgi puanından değil varlıktan alınır; bağış yapan cezalanmasın.
+            List<Trader> richest = State.Traders
+                .OrderByDescending(GetSeasonScore)
+                .ThenBy(trader => trader.Id, StringComparer.Ordinal)
+                .Take(Config.TaxedTraderCount)
+                .ToList();
+            foreach (Trader trader in richest)
             {
-                Trader trader = FindTrader(standing.TraderId)!;
-                decimal taxable = Math.Max(0m, standing.Score - Config.TaxExemption);
+                decimal taxable = Math.Max(0m, GetSeasonScore(trader) - Config.TaxExemption);
                 decimal tax = Math.Min(trader.Balance, Money.Round(taxable * Config.TaxRate));
                 if (tax > 0m)
                 {
@@ -273,23 +287,29 @@ namespace Yawa.Economy
             {
                 SeasonNumber = State.SeasonNumber,
                 Standings = GetLeaderboard(),
+                Recaps = State.Traders.Select(CreateRecap).ToList(),
             });
             Emit(EconomyEventType.SeasonEnded);
 
             ReturnListedCollectibles();
             State.Listings.Clear();
+            State.Offers.Clear();
+            State.Comments.Clear();
             State.News.Clear();
+            State.Rumors.Clear();
             State.SeasonNumber++;
             State.Hour = 0;
 
             foreach (ProductState product in State.Products)
             {
                 product.CurrentPrice = product.BasePrice;
+                product.ExactPrice = product.BasePrice;
                 product.RecentSupply = 0m;
                 product.RecentDemand = 0m;
                 product.PriceHistory = new List<decimal> { product.BasePrice };
             }
 
+            SetWholesalePrices();
             foreach (Trader trader in State.Traders)
             {
                 ResetTrader(trader);
@@ -322,6 +342,13 @@ namespace Yawa.Economy
 
             trader.CollectiblesBoughtThisSeason.Clear();
             trader.QuotaUsedToday.Clear();
+            trader.SideGameEarnedToday = 0m;
+            trader.AwayShareUsedToday = 0m;
+            ClearDailyWorks(trader);
+            trader.FlyersUntilHour = -1;
+            trader.Trips.Clear();
+            ClearSeasonRecords(trader);
+            AnnounceChapters(trader);
             MoveMoney(trader, MoneyFlow.SeasonReset, -trader.Balance);
             GiveStarterPack(trader);
             RefreshOrders(trader);

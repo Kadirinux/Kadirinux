@@ -35,7 +35,10 @@ namespace Yawa.Shared.Contracts
             string iconKey,
             ProductKind kind,
             IReadOnlyList<decimal> priceHistory,
-            SupplyOffer? supply)
+            SupplyOffer? supply,
+            int marketSupply = 0,
+            int dailyDemand = 0,
+            int space = 0)
         {
             if (priceHistory.Count == 0)
             {
@@ -48,6 +51,9 @@ namespace Yawa.Shared.Contracts
             Kind = kind;
             PriceHistory = priceHistory;
             Supply = supply;
+            MarketSupply = marketSupply;
+            DailyDemand = dailyDemand;
+            Space = space;
         }
 
         public string Id { get; }
@@ -64,6 +70,15 @@ namespace Yawa.Shared.Contracts
         /// <summary>Oyuncu bu ürünü kaynağından alamıyorsa null.</summary>
         public SupplyOffer? Supply { get; }
 
+        /// <summary>Arz: tezgâhlarda duran toplam adet.</summary>
+        public int MarketSupply { get; }
+
+        /// <summary>Talep: bir günde beklenen müşteri.</summary>
+        public int DailyDemand { get; }
+
+        /// <summary>Bir adedinin depoda kapladığı yer.</summary>
+        public int Space { get; }
+
         public decimal CurrentPrice => PriceHistory[PriceHistory.Count - 1];
 
         public decimal ChangeRatio
@@ -78,7 +93,7 @@ namespace Yawa.Shared.Contracts
 
     public sealed class ListingView
     {
-        public ListingView(string id, string productId, string sellerName, int quantity, decimal unitPrice, bool isMine)
+        public ListingView(string id, string productId, string sellerName, int quantity, decimal unitPrice, bool isMine, int hoursOld = 0)
         {
             Id = id;
             ProductId = productId;
@@ -86,6 +101,7 @@ namespace Yawa.Shared.Contracts
             Quantity = quantity;
             UnitPrice = unitPrice;
             IsMine = isMine;
+            HoursOld = hoursOld;
         }
 
         public string Id { get; }
@@ -93,6 +109,9 @@ namespace Yawa.Shared.Contracts
         public string ProductId { get; }
 
         public string SellerName { get; }
+
+        /// <summary>İlan açılalı geçen oyun saati.</summary>
+        public int HoursOld { get; }
 
         public int Quantity { get; }
 
@@ -142,7 +161,7 @@ namespace Yawa.Shared.Contracts
 
     public sealed class TraderView
     {
-        public TraderView(string id, string name, decimal totalAssets, bool isFollowed, bool isMe, bool isFollower)
+        public TraderView(string id, string name, decimal totalAssets, bool isFollowed, bool isMe, bool isFollower, decimal points = 0m)
         {
             Id = id;
             Name = name;
@@ -150,6 +169,7 @@ namespace Yawa.Shared.Contracts
             IsFollowed = isFollowed;
             IsMe = isMe;
             IsFollower = isFollower;
+            Points = points;
         }
 
         public string Id { get; }
@@ -164,6 +184,9 @@ namespace Yawa.Shared.Contracts
 
         /// <summary>Bu tüccar oyuncuyu takip ediyor mu?</summary>
         public bool IsFollower { get; }
+
+        /// <summary>Sevgi puanı; sıralama buna göredir.</summary>
+        public decimal Points { get; }
     }
 
     public enum PriceTrend
@@ -188,6 +211,73 @@ namespace Yawa.Shared.Contracts
         public string ProductId { get; }
 
         public PriceTrend Trend { get; }
+    }
+
+    /// <summary>Henüz gerçekleşmemiş, boşa çıkabilecek haber.</summary>
+    public sealed class RumorView
+    {
+        public RumorView(string id, string text, string productId, PriceTrend trend, string sourceName, int reliabilityPercent, int hoursLeft)
+        {
+            Id = id;
+            Text = text;
+            ProductId = productId;
+            Trend = trend;
+            SourceName = sourceName;
+            ReliabilityPercent = reliabilityPercent;
+            HoursLeft = hoursLeft;
+        }
+
+        public string Id { get; }
+
+        public string Text { get; }
+
+        public string ProductId { get; }
+
+        /// <summary>Gerçekleşirse fiyatın yönü.</summary>
+        public PriceTrend Trend { get; }
+
+        /// <summary>Söyleyen kasabalı; çarşı dedikodusunda boş.</summary>
+        public string SourceName { get; }
+
+        /// <summary>Söyleyenin yüz sözünden kaçı çıkar.</summary>
+        public int ReliabilityPercent { get; }
+
+        public int HoursLeft { get; }
+    }
+
+    /// <summary>Depodaki ve tezgâhtaki malların kapladığı yer.</summary>
+    public sealed class StorageView
+    {
+        public StorageView(int used, int capacity, int perBuilding)
+        {
+            Used = used;
+            Capacity = capacity;
+            PerBuilding = perBuilding;
+        }
+
+        public int Used { get; }
+
+        public int Capacity { get; }
+
+        /// <summary>Kasabada bir bina açılınca eklenen yer.</summary>
+        public int PerBuilding { get; }
+    }
+
+    /// <summary>Oyuncunun sevgi puanının nereden geldiği.</summary>
+    public sealed class PointsView
+    {
+        public PointsView(decimal trade, decimal donation, decimal orders)
+        {
+            Trade = trade;
+            Donation = donation;
+            Orders = orders;
+        }
+
+        public decimal Trade { get; }
+
+        public decimal Donation { get; }
+
+        public decimal Orders { get; }
     }
 
     /// <summary>Süreler oyun zamanıdır, gerçek saat değil.</summary>

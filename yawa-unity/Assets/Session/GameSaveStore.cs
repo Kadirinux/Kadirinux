@@ -47,7 +47,7 @@ namespace Yawa.Session
             try
             {
                 GameSave? save = JsonConvert.DeserializeObject<GameSave>(File.ReadAllText(filePath));
-                if (save == null || save.Version != GameSave.CurrentVersion)
+                if (save == null || !GameSaveUpgrade.CanOpen(save))
                 {
                     throw new InvalidDataException("Kayıt boş veya sürümü tanınmıyor.");
                 }

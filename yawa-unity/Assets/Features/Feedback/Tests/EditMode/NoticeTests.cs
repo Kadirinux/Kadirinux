@@ -12,12 +12,12 @@ namespace Yawa.Feedback.Tests
     {
         private const int SeasonHours = 720;
 
-        [TestCase(1, FeedbackCue.SmallLoss, "5,1")]
-        [TestCase(5, FeedbackCue.BigLoss, "25,5")]
+        [TestCase(1, FeedbackCue.SmallLoss, "51")]
+        [TestCase(5, FeedbackCue.BigLoss, "255")]
         public void Loss_ShowsTheRealLoss_AndAgreesWithTheCompanion(int quantity, FeedbackCue expected, string amount)
         {
             GameSnapshot snapshot = EconomyGameSession.CreateNew("Tüccar", 7UL).Current;
-            var notice = new SessionNotice(SessionNoticeKind.SoldWithLoss, string.Empty, "elma", 5m * quantity, -5.1m * quantity);
+            var notice = new SessionNotice(SessionNoticeKind.SoldWithLoss, string.Empty, "elma", 50m * quantity, -51m * quantity);
             var scene = new FeedbackScene();
 
             Assert.That(NoticeFeedback.Describe(notice, snapshot, scene), Is.EqualTo(expected));

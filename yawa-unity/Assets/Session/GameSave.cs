@@ -6,18 +6,21 @@ namespace Yawa.Session
     /// <summary>Kayıt dosyasının içeriği.</summary>
     public sealed class GameSave
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
-        /// <summary>Biçim uyumsuz değişirse artırılır; eski kayıt yanlış okunmaz.</summary>
+        /// <summary>Biçim değişince artırılır; eskisini <see cref="GameSaveUpgrade"/> çevirir.</summary>
         public int Version { get; set; } = CurrentVersion;
 
         public EconomyState Economy { get; set; } = new EconomyState();
 
+        // Takipler artık Economy.Follows içinde. İki liste eski kaydı açmak için okunur, yenisine boş yazılır.
         public List<string> FollowedTraderIds { get; set; } = new List<string>();
 
-        /// <summary>Oyuncuyu takip edenler. Eski kayıtta yoktur, boş başlar.</summary>
         public List<string> FollowerIds { get; set; } = new List<string>();
 
         public int SalesSinceFollower { get; set; }
+
+        /// <summary>Kaydın gerçek zamanı, Unix saniyesi. Eski kayıtta 0'dır; o zaman yokluk hesaplanmaz.</summary>
+        public long SavedAt { get; set; }
     }
 }

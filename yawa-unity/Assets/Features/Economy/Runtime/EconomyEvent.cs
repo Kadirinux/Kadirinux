@@ -18,9 +18,36 @@ namespace Yawa.Economy
         CollectibleBought,
         TaxPaid,
         AidReceived,
+
+        /// <summary>TraderId'nin komşu köye yolladığı mal satıldı, para kasada.</summary>
+        TruckReturned,
         NewsPublished,
+
+        /// <summary>Yeni söylenti çıktı; SubjectId söylentinin kimliğidir.</summary>
+        RumorHeard,
         DayStarted,
         SeasonEnded,
+
+        /// <summary>TraderId'nin ilanına teklif geldi.</summary>
+        OfferReceived,
+
+        /// <summary>TraderId'nin verdiği teklif kabul edildi, mal deposunda.</summary>
+        OfferAccepted,
+        OfferRejected,
+
+        /// <summary>Teklif yanıtsız düştü: süresi doldu, mal satıldı ya da ilan kalktı.</summary>
+        OfferClosed,
+
+        /// <summary>TraderId'nin ilanına yorum ya da yorumuna yanıt geldi.</summary>
+        CommentReceived,
+        SideGameRewarded,
+
+        /// <summary>TraderId bir kasabalının hayalini tamamladı; SubjectId hayalin kimliğidir.</summary>
+        DreamCompleted,
+
+        /// <summary>Açılmış bir yerin devam dileği bugün açıldı; SubjectId dileğin kimliğidir.</summary>
+        ChapterOpened,
+        ChapterCompleted,
     }
 
     /// <summary>Arayüzün animasyon ve diyalog için dinlediği olay.</summary>
@@ -34,7 +61,8 @@ namespace Yawa.Economy
             int quantity = 0,
             decimal amount = 0m,
             decimal profit = 0m,
-            string? counterpartyId = null)
+            string? counterpartyId = null,
+            string? subjectId = null)
         {
             Type = type;
             Hour = hour;
@@ -44,6 +72,7 @@ namespace Yawa.Economy
             Amount = amount;
             Profit = profit;
             CounterpartyId = counterpartyId;
+            SubjectId = subjectId;
         }
 
         public EconomyEventType Type { get; }
@@ -56,5 +85,8 @@ namespace Yawa.Economy
 
         /// <summary>Karşı taraftaki tüccar; müşteri veya sistemse null.</summary>
         public string? CounterpartyId { get; }
+
+        /// <summary>İlgili teklifin veya yorumun kimliği.</summary>
+        public string? SubjectId { get; }
     }
 }

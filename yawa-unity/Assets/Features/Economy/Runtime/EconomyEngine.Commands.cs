@@ -28,6 +28,24 @@ namespace Yawa.Economy
             return CommandResult.Success(createdId: traderId);
         }
 
+        /// <summary>Oyuncu oynamaya adsız başlar, adını sonra yazar. Kimlik değişmediği için ilanlar ve takipler korunur.</summary>
+        public CommandResult RenameTrader(string traderId, string name)
+        {
+            Trader? trader = FindTrader(traderId);
+            if (trader == null)
+            {
+                return CommandResult.Failure(EconomyError.TraderNotFound);
+            }
+
+            if (!TryNormalizeName(name, out string validName))
+            {
+                return CommandResult.Failure(EconomyError.InvalidName);
+            }
+
+            trader.Name = validName;
+            return CommandResult.Success();
+        }
+
         public CommandResult BuyFromWholesaler(string traderId, string productId, int quantity)
         {
             EconomyError error = FindParties(traderId, productId, quantity, out Trader trader, out ProductState product);
@@ -45,7 +63,7 @@ namespace Yawa.Economy
                 trader,
                 product,
                 quantity,
-                GetWholesalePrice(product),
+                GetWholesalePrice(trader, product),
                 MoneyFlow.WholesalePurchase,
                 EconomyEventType.WholesaleBought);
         }
@@ -147,7 +165,7 @@ namespace Yawa.Economy
             ProductState product = GetProduct(listing.ProductId);
             product.RecentSupply = Math.Max(0m, product.RecentSupply - listing.Quantity);
             AddStock(trader, listing.ProductId, listing.Quantity, listing.UnitCost);
-            State.Listings.Remove(listing);
+            RemoveListing(listing);
             Emit(EconomyEventType.ListingCancelled, traderId, listing.ProductId, listing.Quantity);
             return CommandResult.Success();
         }
@@ -181,6 +199,11 @@ namespace Yawa.Economy
                 return CommandResult.Failure(EconomyError.CollectiblesClosed);
             }
 
+            if (!HasRoomFor(buyer, listing.ProductId, quantity))
+            {
+                return CommandResult.Failure(EconomyError.StorageFull);
+            }
+
             decimal total = listing.UnitPrice * quantity;
             if (buyer.Balance < total)
             {
@@ -190,7 +213,7 @@ namespace Yawa.Economy
             buyer.Balance -= total;
             AddStock(buyer, listing.ProductId, quantity, listing.UnitPrice);
             Emit(EconomyEventType.ListingBought, traderId, listing.ProductId, quantity, total, 0m, listing.SellerId);
-            SettleSale(listing, quantity, traderId);
+            SettleSale(listing, quantity, traderId, listing.UnitPrice);
             return CommandResult.Success(total);
         }
 
@@ -221,6 +244,8 @@ namespace Yawa.Economy
 
             decimal cost = RemoveStock(trader, order.ProductId, order.Quantity) * order.Quantity;
             order.IsCompleted = true;
+            trader.OrdersThisSeason += order.Reward;
+            trader.OrderCountThisSeason++;
             MoveMoney(trader, MoneyFlow.OrderReward, order.Reward);
             Emit(
                 EconomyEventType.OrderCompleted,
@@ -229,6 +254,7 @@ namespace Yawa.Economy
                 order.Quantity,
                 order.Reward,
                 Money.Round(order.Reward - cost));
+            RecordDeed(trader, DeedKind.DeliverOrders, order.ProductId, 1m);
             return CommandResult.Success(order.Reward);
         }
 
@@ -285,6 +311,7 @@ namespace Yawa.Economy
                 Category = ProductCategory.Brand,
                 BasePrice = basePrice,
                 CurrentPrice = basePrice,
+                ExactPrice = basePrice,
                 DailyCustomers = dailyCustomers,
                 DailyQuota = (int)Math.Ceiling(dailyCustomers),
                 CreatorId = traderId,
@@ -365,6 +392,11 @@ namespace Yawa.Economy
                 return CommandResult.Failure(EconomyError.QuotaExceeded);
             }
 
+            if (!HasRoomFor(trader, product.Id, quantity))
+            {
+                return CommandResult.Failure(EconomyError.StorageFull);
+            }
+
             decimal total = unitCost * quantity;
             if (trader.Balance < total)
             {
@@ -383,11 +415,11 @@ namespace Yawa.Economy
         /// Satılan malın parasını satıcıya, telifini marka sahibine verir. Alıcı ödemesini çağıran
         /// yapar; <paramref name="buyerId"/> null ise alıcı halktan bir müşteridir ve para yeni doğar.
         /// </summary>
-        private void SettleSale(Listing listing, int quantity, string? buyerId)
+        private void SettleSale(Listing listing, int quantity, string? buyerId, decimal unitPrice)
         {
             Trader seller = FindTrader(listing.SellerId)!;
             ProductState product = GetProduct(listing.ProductId);
-            decimal total = listing.UnitPrice * quantity;
+            decimal total = unitPrice * quantity;
             if (buyerId == null)
             {
                 MoveMoney(seller, MoneyFlow.CustomerSale, total);
@@ -419,11 +451,16 @@ namespace Yawa.Economy
             listing.Quantity -= quantity;
             if (listing.Quantity == 0)
             {
-                State.Listings.Remove(listing);
+                RemoveListing(listing);
+            }
+            else
+            {
+                ShrinkOffers(listing);
             }
 
             product.RecentDemand += quantity;
             decimal profit = total - royalty - ((listing.UnitCost + listing.UnitFee) * quantity);
+            RememberBestSale(seller, listing, quantity, profit);
             Emit(
                 EconomyEventType.ListingSold,
                 seller.Id,
@@ -432,6 +469,7 @@ namespace Yawa.Economy
                 total - royalty,
                 Money.Round(profit),
                 buyerId);
+            RecordSale(seller, product.Id, quantity, Money.Round(profit));
         }
 
         private static void CountCollectible(Trader trader, string productId, int change)

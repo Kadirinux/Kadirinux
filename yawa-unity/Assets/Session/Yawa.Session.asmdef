@@ -1,7 +1,7 @@
 {
     "name": "Yawa.Session",
     "rootNamespace": "Yawa.Session",
-    "references": ["Yawa.Shared", "Yawa.Economy"],
+    "references": ["Yawa.Shared", "Yawa.Economy", "Yawa.SideGame.Core"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

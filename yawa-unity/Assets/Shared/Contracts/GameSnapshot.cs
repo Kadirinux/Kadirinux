@@ -17,7 +17,14 @@ namespace Yawa.Shared.Contracts
             IReadOnlyList<InventoryView> inventory,
             IReadOnlyList<OrderView> orders,
             IReadOnlyList<TraderView> traders,
-            IReadOnlyList<NewsView> news)
+            IReadOnlyList<NewsView> news,
+            IReadOnlyList<OfferView> offers,
+            IReadOnlyList<CommentView> comments,
+            SideGameView sideGame,
+            IReadOnlyList<DreamView>? dreams = null,
+            IReadOnlyList<RumorView>? rumors = null,
+            StorageView? storage = null,
+            PointsView? points = null)
         {
             PlayerName = playerName;
             Balance = balance;
@@ -30,9 +37,26 @@ namespace Yawa.Shared.Contracts
             Orders = orders;
             Traders = traders;
             News = news;
+            Offers = offers;
+            Comments = comments;
+            SideGame = sideGame;
+            Dreams = dreams ?? System.Array.Empty<DreamView>();
+            Rumors = rumors ?? System.Array.Empty<RumorView>();
+            Storage = storage ?? new StorageView(0, 0, 0);
+            Points = points ?? new PointsView(0m, 0m, 0m);
         }
 
         public string PlayerName { get; }
+
+        /// <summary>Kasabalıların hayalleri, açılma sırasıyla.</summary>
+        public IReadOnlyList<DreamView> Dreams { get; }
+
+        /// <summary>Yeniden eskiye sıralı, henüz sonuçlanmamış söylentiler.</summary>
+        public IReadOnlyList<RumorView> Rumors { get; }
+
+        public StorageView Storage { get; }
+
+        public PointsView Points { get; }
 
         public decimal Balance { get; }
 
@@ -54,6 +78,13 @@ namespace Yawa.Shared.Contracts
         public IReadOnlyList<TraderView> Traders { get; }
 
         public IReadOnlyList<NewsView> News { get; }
+
+        /// <summary>Yalnızca oyuncunun aldığı ve verdiği teklifler.</summary>
+        public IReadOnlyList<OfferView> Offers { get; }
+
+        public IReadOnlyList<CommentView> Comments { get; }
+
+        public SideGameView SideGame { get; }
 
         public decimal InventoryValue => Inventory.Sum(item => item.Quantity * (FindProduct(item.ProductId)?.CurrentPrice ?? 0m));
 

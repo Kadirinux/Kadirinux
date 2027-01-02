@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yawa Kasabası</title>
+<meta name="claude:search" content="Yawa ticaret oyununun oynanabilir sürümü. Arz ve talebe göre al, sat, tüccarlarla pazarlık et; kazandığın malla sessiz bir kasabayı yeniden canlandır.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+</head>
+<body>
+<main id="game">
+  <div id="talk" hidden><button class="bubble"><img alt=""><span><b></b><em></em></span></button><button id="skip" aria-label="Öğreticiyi geç">Geç</button></div>
+  <header id="top"><b class="logo">yawa</b><button id="purse" data-do="wallet" aria-label="Kasan"><i class="coin"></i><b id="money"></b></button><button id="depot" data-do="depot" aria-label="Depo rafın"></button><button id="bell" data-do="activity" aria-label="Bildirimler"></button><button id="self" data-do="wallet" aria-label="Profilin"></button></header>
+  <div id="view"></div>
+  <footer id="tabs"></footer>
+  <div id="pages"></div>
+  <section id="party" hidden aria-label="Kutlama"></section>
+  <section id="link" hidden aria-label="Bağla Sat"></section>
+  <p id="toast" role="status"></p>
+  <div id="air" aria-hidden="true"></div>
+</main>
+<div id="boot"><b class="logo">yawa</b><i><u id="bar"></u></i></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

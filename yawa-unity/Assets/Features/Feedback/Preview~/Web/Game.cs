@@ -225,7 +225,7 @@ public static partial class Game
                 json.WriteNumber("owned", now.GetQuantity(product.Id));
                 json.WriteNumber("supplyPrice", product.Supply?.UnitPrice ?? 0m);
                 json.WriteNumber("supplyLeft", product.Supply?.RemainingQuantity ?? -1);
-                json.WriteString("suggested", YawaFormat.Amount(product.CurrentPrice * 1.05m));
+                json.WriteString("suggested", YawaFormat.Amount(PriceAdvice.Suggest(product.CurrentPrice, now.Inventory.FirstOrDefault(item => item.ProductId == product.Id)?.AverageCost ?? 0m)));
                 json.WriteString("history", string.Join(' ', product.PriceHistory.Select(price => price.ToString(CultureInfo.InvariantCulture))));
             });
             WriteList(json, "listings", now.Listings.OrderBy(listing => listing.UnitPrice), listing =>

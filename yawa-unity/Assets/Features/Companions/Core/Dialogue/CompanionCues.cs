@@ -23,8 +23,13 @@ namespace Yawa.Companions.Core
                 case SessionNoticeKind.RoyaltyReceived: return CompanionEvent.RoyaltyReceived;
                 case SessionNoticeKind.TaxPaid: return CompanionEvent.Tax;
                 case SessionNoticeKind.AidReceived: return CompanionEvent.AidReceived;
+                case SessionNoticeKind.TruckReturned:
+                case SessionNoticeKind.DreamCompleted:
+                case SessionNoticeKind.ChapterCompleted: return CompanionEvent.OrderCompleted;
                 case SessionNoticeKind.SeasonEnded: return CompanionEvent.SeasonEnded;
                 case SessionNoticeKind.NewsPublished: return FromNews(notice, snapshot);
+                case SessionNoticeKind.ChapterOpened:
+                case SessionNoticeKind.RumorHeard: return CompanionEvent.News;
                 case SessionNoticeKind.FollowerGained:
                     details.With(Slot.Person, notice.PersonName);
                     return CompanionEvent.GotFollower;
@@ -44,6 +49,9 @@ namespace Yawa.Companions.Core
             details.With(Slot.Price, (double)product.CurrentPrice);
             return CompanionEvent.Overpriced;
         }
+
+        public static EventDetails ForOffer(SocialNotice notice, GameSnapshot snapshot) =>
+            ForProduct(snapshot, notice.ProductId).With(Slot.Person, notice.PersonName).With(Slot.Price, (double)notice.Amount);
 
         public static EventDetails ForProduct(GameSnapshot snapshot, string productId)
         {

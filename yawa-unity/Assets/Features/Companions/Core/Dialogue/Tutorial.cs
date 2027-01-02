@@ -48,7 +48,7 @@ namespace Yawa.Companions.Core
             new TutorialStep(CompanionId.Tombik, Reaction.Greet, "Selam ortak! Ben Tombik. Tezgâhı birlikte açalım.", TutorialTrigger.Tap),
             new TutorialStep(CompanionId.Tombik, Reaction.PointDown, "Depomuzda mal var. Hadi, birini satalım!",
                 TutorialTrigger.SellSheetOpened, new[] { TutorialTargets.SellButton, TutorialTargets.StorageTab }),
-            new TutorialStep(CompanionId.Tombik, Reaction.Think, "Fiyatı piyasanın biraz üstüne yazdım. Tezgâha koyalım mı?",
+            new TutorialStep(CompanionId.Tombik, Reaction.Think, "Senin için bir fiyat yazdım. Tezgâha koyalım mı?",
                 TutorialTrigger.ListingCreated, new[] { TutorialTargets.ListButton, TutorialTargets.SellButton, TutorialTargets.StorageTab }),
             new TutorialStep(CompanionId.Tombik, Reaction.PointDown, "Müşteri gelene kadar pazarı gezelim.",
                 TutorialTrigger.MarketOpened, new[] { TutorialTargets.MarketTab }),

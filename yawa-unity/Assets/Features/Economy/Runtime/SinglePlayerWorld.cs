@@ -19,6 +19,10 @@ namespace Yawa.Economy
         {
             Engine = engine;
             this.personalities = personalities;
+            foreach (Trader trader in engine.State.Traders)
+            {
+                trader.HasTown = trader.Id == PLAYER_ID;
+            }
         }
 
         public EconomyEngine Engine { get; }
@@ -53,6 +57,21 @@ namespace Yawa.Economy
             return new SinglePlayerWorld(engine, BotRoster.Default);
         }
 
+        /// <summary>
+        /// Oyuncu gelmeden pazarı ısıtır ve ona ucuz, parasının yettiği bir kelepir bırakır.
+        /// </summary>
+        public void OpenMarket(int hours)
+        {
+            for (int hour = 0; hour < hours; hour++)
+            {
+                AdvanceHour();
+            }
+
+            var botRandom = new DeterministicRandom(Engine.State.RandomState ^ BOT_SEED_SALT);
+            _ = personalities.Any(personality => new BotTrader(Engine, personality, botRandom)
+                .TryPostClearance(ProductIds.APPLE, Engine.Config.OpeningBargainQuantity));
+        }
+
         /// <summary>Bir oyun saati: önce botlar davranır, sonra pazar ilerler.</summary>
         public void AdvanceHour()
         {
@@ -62,7 +81,9 @@ namespace Yawa.Economy
             int offset = Engine.State.Hour % personalities.Count;
             foreach (BotPersonality personality in personalities.Skip(offset).Concat(personalities.Take(offset)))
             {
-                new BotTrader(Engine, personality, botRandom).Act();
+                var bot = new BotTrader(Engine, personality, botRandom);
+                bot.Answer();
+                bot.Act();
             }
 
             Engine.AdvanceHour();

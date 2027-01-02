@@ -23,6 +23,23 @@ namespace Yawa.Economy
         BrandLimitReached,
         CollectiblesClosed,
         OrderAlreadyCompleted,
+        OfferNotFound,
+        OfferAlreadyMade,
+        TooManyOffers,
+        BuyerCannotPay,
+        InvalidComment,
+        CommentNotFound,
+        TooManyComments,
+        DreamNotOpen,
+        DreamDoesNotNeed,
+        StorageFull,
+
+        /// <summary>Yer henüz açılmadı.</summary>
+        PlaceClosed,
+        PlaceUsedToday,
+
+        /// <summary>Bu iş seçilen malla ya da şu an yapılamaz.</summary>
+        WorkNotPossible,
     }
 
     public readonly struct CommandResult
@@ -36,7 +53,7 @@ namespace Yawa.Economy
 
         public EconomyError Error { get; }
 
-        /// <summary>Oluşan ilanın veya marka ürününün kimliği.</summary>
+        /// <summary>Oluşan ilanın, teklifin, yorumun veya marka ürününün kimliği.</summary>
         public string? CreatedId { get; }
 
         /// <summary>İşlemde el değiştiren toplam tutar.</summary>

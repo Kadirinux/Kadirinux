@@ -1,0 +1,9 @@
+{
+    "name": "Yawa.Town",
+    "rootNamespace": "Yawa.Town",
+    "references": [
+        "Yawa.Town.Core"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

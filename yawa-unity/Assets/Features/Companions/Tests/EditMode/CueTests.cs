@@ -19,12 +19,12 @@ namespace Yawa.Companions.Tests
         {
             EconomyGameSession session = EconomyGameSession.CreateNew("Tüccar", 7UL);
             List<SessionNotice> notices = Listen(session);
-            await session.CreateListingAsync(Apple, 1, 10.5m);
+            await session.CreateListingAsync(Apple, 1, 105m);
             AdvanceUntil(session, notices, SessionNoticeKind.SoldWithProfit);
 
             SessionNotice sale = notices.First(item => item.Kind == SessionNoticeKind.SoldWithProfit);
             Assert.That(CompanionCues.FromNotice(sale, session.Current, out EventDetails details), Is.EqualTo(CompanionEvent.Sold));
-            Assert.That(details.TryGet(Slot.Price, out string price) && price == "10,5", Is.True, price);
+            Assert.That(details.TryGet(Slot.Price, out string price) && price == "105", Is.True, price);
         }
 
         [TestCase(1, CompanionEvent.SmallLoss)]
@@ -32,20 +32,20 @@ namespace Yawa.Companions.Tests
         public async Task Sale_WithLoss_ChoosesSpeakerBySize(int quantity, CompanionEvent expected)
         {
             EconomyGameSession session = EconomyGameSession.CreateNew("Tüccar", 7UL);
-            await session.CreateListingAsync(Apple, quantity, 5m);
-            var loss = new SessionNotice(SessionNoticeKind.SoldWithLoss, string.Empty, Apple, 5m * quantity, -5.1m * quantity);
+            await session.CreateListingAsync(Apple, quantity, 50m);
+            var loss = new SessionNotice(SessionNoticeKind.SoldWithLoss, string.Empty, Apple, 50m * quantity, -51m * quantity);
 
             Assert.That(CompanionCues.FromNotice(loss, session.Current, out EventDetails details), Is.EqualTo(expected));
             Assert.That(details.TryGet(Slot.BoughtFor, out string cost), Is.True);
-            Assert.That(cost, Is.EqualTo(TurkishFormat.Number(10.1 * quantity)));
+            Assert.That(cost, Is.EqualTo(TurkishFormat.Number(101 * quantity)));
         }
 
-        [TestCase("10,5", CompanionEvent.Listed)]
-        [TestCase("20", CompanionEvent.Overpriced)]
+        [TestCase("105", CompanionEvent.Listed)]
+        [TestCase("200", CompanionEvent.Overpriced)]
         public async Task Listing_WarnsOnlyWhenNobodyWouldBuy(string price, CompanionEvent expected)
         {
             EconomyGameSession session = EconomyGameSession.CreateNew("Tüccar", 7UL);
-            await session.CreateListingAsync(Apple, 1, price == "20" ? 20m : 10.5m);
+            await session.CreateListingAsync(Apple, 1, price == "200" ? 200m : 105m);
             Assert.That(CompanionCues.FromListing(session, Apple, out _), Is.EqualTo(expected));
         }
 
@@ -69,7 +69,7 @@ namespace Yawa.Companions.Tests
             Assert.That(seen, Does.Contain(CompanionEvent.SeasonEnded).And.Contain(CompanionEvent.NewsUp).And.Contain(CompanionEvent.NewsDown));
         }
 
-        /// <summary>Öğreticideki ilk ilan (piyasanın %5 üstü) kâr etmeli ve çoğu oyuncuda bekleme süresi dolmadan satılmalı.</summary>
+        /// <summary>Öğreticideki ilk ilan (önerilen fiyattan) kâr etmeli ve çoğu oyuncuda bekleme süresi dolmadan satılmalı.</summary>
         [Test]
         public async Task TutorialSale_IsProfitable_AndUsuallyQuick()
         {
@@ -79,7 +79,8 @@ namespace Yawa.Companions.Tests
             {
                 EconomyGameSession session = EconomyGameSession.CreateNew("Tüccar", seed);
                 List<SessionNotice> notices = Listen(session);
-                decimal price = session.Current.FindProduct(Apple).CurrentPrice * 1.05m;
+                decimal cost = session.Current.Inventory.First(item => item.ProductId == Apple).AverageCost;
+                decimal price = PriceAdvice.Suggest(session.Current.FindProduct(Apple).CurrentPrice, cost);
                 Assert.That(session.GetListingQuote(Apple, 1, price).Profit, Is.GreaterThan(0m));
                 await session.CreateListingAsync(Apple, 1, price);
                 for (int hour = 0; hour < TutorialWaitHours; hour++) session.Tick(EconomyGameSession.RealTimePerHour);

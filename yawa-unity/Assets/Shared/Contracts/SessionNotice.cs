@@ -10,6 +10,20 @@ namespace Yawa.Shared.Contracts
         NewsPublished,
         SeasonEnded,
         FollowerGained,
+
+        /// <summary>Bir kasabalının hayali gerçekleşti.</summary>
+        DreamCompleted,
+
+        /// <summary>Yeni söylenti çıktı; olay gerçekleşmeden önce hazırlanma fırsatı.</summary>
+        RumorHeard,
+
+        /// <summary>Açılmış bir yerin sahibi yeni bir şey istiyor.</summary>
+        ChapterOpened,
+
+        ChapterCompleted,
+
+        /// <summary>Komşu köye yollanan mal satıldı, kamyon parayı getirdi.</summary>
+        TruckReturned,
     }
 
     public sealed class SessionNotice

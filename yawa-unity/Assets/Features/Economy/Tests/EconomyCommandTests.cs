@@ -21,7 +21,7 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_giveMoneyAndGoods_when_traderJoins()
         {
-            Assert.That(Seller.Balance, Is.EqualTo(100m));
+            Assert.That(Seller.Balance, Is.EqualTo(1000m));
             Assert.That(GetQuantity(Seller, ProductIds.APPLE), Is.EqualTo(5));
             Assert.That(GetQuantity(Seller, ProductIds.BREAD), Is.EqualTo(5));
             Assert.That(Seller.Orders, Has.Count.GreaterThan(0));
@@ -41,7 +41,7 @@ namespace Yawa.Economy.Tests
         [TestCase(ProductIds.CAR)]
         public void should_obtainProduct_when_boughtFromWholesaler(string productId)
         {
-            Give(Seller, 5000m);
+            Give(Seller, 50000m);
             decimal before = Seller.Balance;
             decimal price = engine.GetWholesalePrice(engine.FindProduct(productId)!);
 
@@ -66,7 +66,7 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_limitDailyPurchases_when_quotaIsUsed()
         {
-            Give(Seller, 10000m);
+            Give(Seller, 100000m);
             int quota = engine.FindProduct(ProductIds.PHONE)!.DailyQuota;
 
             Assert.That(engine.BuyFromWholesaler(SELLER, ProductIds.PHONE, quota).IsSuccess, Is.True);
@@ -79,21 +79,21 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_moveGoodsToListing_when_listed()
         {
-            CommandResult result = engine.CreateListing(SELLER, ProductIds.APPLE, 5, 10m);
+            CommandResult result = engine.CreateListing(SELLER, ProductIds.APPLE, 5, 100m);
 
             Listing listing = engine.FindListing(result.CreatedId!)!;
             Assert.That(listing.Quantity, Is.EqualTo(5));
             Assert.That(Seller.Inventory.ContainsKey(ProductIds.APPLE), Is.False);
-            Assert.That(Seller.Balance, Is.EqualTo(99m), "50 Yawa'lık ilanın ücreti %2 = 1 Yawa");
+            Assert.That(Seller.Balance, Is.EqualTo(990m), "500 Yawa'lık ilanın ücreti %2 = 10 Yawa");
         }
 
-        // Taslaktaki sabit 2 Yawa ücret, ekmeğin bütün değerine eşitti.
+        // Taslaktaki sabit ücret, ekmeğin bütün değerine eşitti.
         [Test]
         public void should_keepBreadProfitable_when_listingFeeIsProportional()
         {
             engine.BuyFromWholesaler(SELLER, ProductIds.BREAD, 10);
-            decimal revenue = 10 * 2m;
-            decimal cost = (10 * 1.76m) + engine.GetListingFee(10, 2m);
+            decimal revenue = 10 * 20m;
+            decimal cost = (10 * engine.GetWholesalePrice(engine.FindProduct(ProductIds.BREAD)!)) + engine.GetListingFee(10, 20m);
 
             Assert.That(revenue, Is.GreaterThan(cost));
         }
@@ -103,56 +103,56 @@ namespace Yawa.Economy.Tests
         {
             Give(Seller, -Seller.Balance);
 
-            Assert.That(engine.CreateListing(SELLER, ProductIds.APPLE, 1, 10m).IsSuccess, Is.True);
+            Assert.That(engine.CreateListing(SELLER, ProductIds.APPLE, 1, 100m).IsSuccess, Is.True);
             Assert.That(Seller.Balance, Is.EqualTo(0m));
         }
 
-        [TestCase(-10)]
+        [TestCase(-100)]
         [TestCase(0)]
-        [TestCase(2)]
-        [TestCase(31)]
-        [TestCase(10.005)]
+        [TestCase(20)]
+        [TestCase(310)]
+        [TestCase(100.5)]
         public void should_rejectListing_when_priceIsInvalid(decimal price) =>
             AssertError(engine.CreateListing(SELLER, ProductIds.APPLE, 1, price), EconomyError.InvalidPrice);
 
         [Test]
         public void should_rejectListing_when_stockOrSlotIsMissing()
         {
-            AssertError(engine.CreateListing(SELLER, ProductIds.APPLE, 6, 10m), EconomyError.NotEnoughStock);
-            AssertError(engine.CreateListing(SELLER, ProductIds.PHONE, 1, 100m), EconomyError.NotEnoughStock);
+            AssertError(engine.CreateListing(SELLER, ProductIds.APPLE, 6, 100m), EconomyError.NotEnoughStock);
+            AssertError(engine.CreateListing(SELLER, ProductIds.PHONE, 1, 1000m), EconomyError.NotEnoughStock);
 
             engine.BuyFromWholesaler(SELLER, ProductIds.BREAD, 20);
             for (int index = 0; index < engine.Config.MaxListingsPerTrader; index++)
             {
-                Assert.That(engine.CreateListing(SELLER, ProductIds.BREAD, 1, 2m).IsSuccess, Is.True);
+                Assert.That(engine.CreateListing(SELLER, ProductIds.BREAD, 1, 20m).IsSuccess, Is.True);
             }
 
-            AssertError(engine.CreateListing(SELLER, ProductIds.BREAD, 1, 2m), EconomyError.TooManyListings);
+            AssertError(engine.CreateListing(SELLER, ProductIds.BREAD, 1, 20m), EconomyError.TooManyListings);
         }
 
         [Test]
         public void should_returnGoodsWithOriginalCost_when_listingIsCancelled()
         {
-            string listingId = engine.CreateListing(SELLER, ProductIds.APPLE, 5, 10m).CreatedId!;
+            string listingId = engine.CreateListing(SELLER, ProductIds.APPLE, 5, 100m).CreatedId!;
 
             AssertError(engine.CancelListing(BUYER, listingId), EconomyError.NotOwner);
             Assert.That(engine.CancelListing(SELLER, listingId).IsSuccess, Is.True);
 
             Assert.That(Seller.Inventory[ProductIds.APPLE].Quantity, Is.EqualTo(5));
-            Assert.That(Seller.Inventory[ProductIds.APPLE].AverageCost, Is.EqualTo(10m));
+            Assert.That(Seller.Inventory[ProductIds.APPLE].AverageCost, Is.EqualTo(100m));
             AssertError(engine.CancelListing(SELLER, listingId), EconomyError.ListingNotFound);
         }
 
         [Test]
         public void should_transferMoneyAndGoods_when_partOfListingIsBought()
         {
-            string listingId = engine.CreateListing(SELLER, ProductIds.APPLE, 5, 12m).CreatedId!;
+            string listingId = engine.CreateListing(SELLER, ProductIds.APPLE, 5, 120m).CreatedId!;
             decimal sellerBefore = Seller.Balance;
 
             Assert.That(engine.BuyListing(BUYER, listingId, 2).IsSuccess, Is.True);
 
-            Assert.That(Buyer.Balance, Is.EqualTo(76m));
-            Assert.That(Seller.Balance, Is.EqualTo(sellerBefore + 24m));
+            Assert.That(Buyer.Balance, Is.EqualTo(760m));
+            Assert.That(Seller.Balance, Is.EqualTo(sellerBefore + 240m));
             Assert.That(GetQuantity(Buyer, ProductIds.APPLE), Is.EqualTo(7));
             Assert.That(engine.FindListing(listingId)!.Quantity, Is.EqualTo(3));
         }
@@ -160,7 +160,7 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_rejectListingPurchase_when_ruleIsBroken()
         {
-            string listingId = engine.CreateListing(SELLER, ProductIds.APPLE, 5, 30m).CreatedId!;
+            string listingId = engine.CreateListing(SELLER, ProductIds.APPLE, 5, 300m).CreatedId!;
 
             AssertError(engine.BuyListing(SELLER, listingId, 1), EconomyError.OwnListing);
             AssertError(engine.BuyListing(BUYER, listingId, 6), EconomyError.InvalidQuantity);
@@ -169,11 +169,11 @@ namespace Yawa.Economy.Tests
             AssertError(engine.BuyListing(BUYER, "yok", 1), EconomyError.ListingNotFound);
         }
 
-        [TestCase(12, 1.76)]
-        [TestCase(8, -2.16)]
+        [TestCase(120, 18)]
+        [TestCase(80, -22)]
         public void should_reportProfitOrLoss_when_listingIsSold(decimal price, decimal expectedProfit)
         {
-            // Hediye elmanın maliyeti 10; ücret de maliyete girer.
+            // Hediye elmanın maliyeti 100; ücret de maliyete girer.
             string listingId = engine.CreateListing(SELLER, ProductIds.APPLE, 1, price).CreatedId!;
             engine.DrainEvents();
 
@@ -188,12 +188,12 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_payRewardOnce_when_orderIsCompleted()
         {
-            var order = new DailyOrder { Id = "test", ProductId = ProductIds.APPLE, Quantity = 5, Reward = 62.5m };
+            var order = new DailyOrder { Id = "test", ProductId = ProductIds.APPLE, Quantity = 5, Reward = 625m };
             Seller.Orders.Add(order);
 
             Assert.That(engine.CompleteOrder(SELLER, "test").IsSuccess, Is.True);
 
-            Assert.That(Seller.Balance, Is.EqualTo(162.5m));
+            Assert.That(Seller.Balance, Is.EqualTo(1625m));
             Assert.That(GetQuantity(Seller, ProductIds.APPLE), Is.EqualTo(0));
             AssertError(engine.CompleteOrder(SELLER, "test"), EconomyError.OrderAlreadyCompleted);
             AssertError(engine.CompleteOrder(BUYER, "test"), EconomyError.OrderNotFound);
@@ -218,31 +218,31 @@ namespace Yawa.Economy.Tests
         [Test]
         public void should_rejectBrand_when_ruleIsBroken()
         {
-            AssertError(engine.CreateBrand(SELLER, "Marka", "Kahve", 100m, ""), EconomyError.NotEnoughBalance);
-            AssertError(engine.CreateBrand(SELLER, "Marka", "Kahve", 1000000m, ""), EconomyError.InvalidPrice);
-            AssertError(engine.CreateBrand(SELLER, "", "Kahve", 100m, ""), EconomyError.InvalidName);
+            AssertError(engine.CreateBrand(SELLER, "Marka", "Kahve", 1000m, ""), EconomyError.NotEnoughBalance);
+            AssertError(engine.CreateBrand(SELLER, "Marka", "Kahve", 10000000m, ""), EconomyError.InvalidPrice);
+            AssertError(engine.CreateBrand(SELLER, "", "Kahve", 1000m, ""), EconomyError.InvalidName);
 
             CreateBrand();
-            AssertError(engine.CreateBrand(BUYER, "marka", "kahve", 100m, ""), EconomyError.NameAlreadyUsed);
+            AssertError(engine.CreateBrand(BUYER, "marka", "kahve", 1000m, ""), EconomyError.NameAlreadyUsed);
         }
 
         [Test]
         public void should_payRoyalty_when_someoneElseResellsBrandProduct()
         {
             string productId = CreateBrand();
-            Give(Buyer, 1000m);
-            string firstId = engine.CreateListing(SELLER, productId, 1, 100m).CreatedId!;
+            Give(Buyer, 10000m);
+            string firstId = engine.CreateListing(SELLER, productId, 1, 1000m).CreatedId!;
             engine.BuyListing(BUYER, firstId, 1);
-            string resaleId = engine.CreateListing(BUYER, productId, 1, 200m).CreatedId!;
+            string resaleId = engine.CreateListing(BUYER, productId, 1, 2000m).CreatedId!;
             engine.AddTrader("third", "Üçüncü");
-            Give(engine.FindTrader("third")!, 1000m);
+            Give(engine.FindTrader("third")!, 10000m);
             decimal creatorBefore = Seller.Balance;
             decimal resellerBefore = Buyer.Balance;
 
             engine.BuyListing("third", resaleId, 1);
 
-            Assert.That(Seller.Balance - creatorBefore, Is.EqualTo(10m));
-            Assert.That(Buyer.Balance - resellerBefore, Is.EqualTo(190m));
+            Assert.That(Seller.Balance - creatorBefore, Is.EqualTo(100m));
+            Assert.That(Buyer.Balance - resellerBefore, Is.EqualTo(1900m));
         }
 
         private Trader Seller => engine.FindTrader(SELLER)!;
@@ -259,8 +259,8 @@ namespace Yawa.Economy.Tests
 
         private string CreateBrand()
         {
-            Give(Seller, 5000m);
-            return engine.CreateBrand(SELLER, "Marka", "Kahve", 100m, "coffee").CreatedId!;
+            Give(Seller, 50000m);
+            return engine.CreateBrand(SELLER, "Marka", "Kahve", 1000m, "coffee").CreatedId!;
         }
 
         private void AdvanceDays(int days)

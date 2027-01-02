@@ -5,6 +5,9 @@
         "Yawa.Shared",
         "Yawa.Session",
         "Yawa.Economy",
+        "Yawa.SideGame.Core",
+        "Yawa.Town.Core",
+        "Yawa.Feed.Core",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

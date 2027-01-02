@@ -151,7 +151,7 @@ namespace Yawa.Companions.Core
                 "Kasa sıfırlandı ama koleksiyonun ve markan seninle.",
                 "Bu sezonun defterini kapattım. Eline sağlık!"),
             [CompanionEvent.IdleTip] = Rule(CompanionId.Fiyaka, Reaction.Offer, SpeechKind.Chatter,
-                "Çarşı sakin. Ucuza toplamanın tam sırası.", "Bir sır: Herkes satarken al, herkes alırken sat.")
+                "Çarşı sakin. Tezgâhları gezmenin tam sırası.", "Bir sır: Herkes satarken al, herkes alırken sat.")
         };
 
         private static readonly Dictionary<CompanionId, string[]> PokeLines = new Dictionary<CompanionId, string[]>

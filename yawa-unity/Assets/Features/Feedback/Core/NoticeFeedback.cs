@@ -24,15 +24,24 @@ namespace Yawa.Feedback.Core
                         ? FeedbackCue.BigLoss
                         : FeedbackCue.SmallLoss;
                 case SessionNoticeKind.RoyaltyReceived:
+                case SessionNoticeKind.TruckReturned:
                     return FeedbackCue.RoyaltyReceived;
                 case SessionNoticeKind.TaxPaid:
                     return FeedbackCue.TaxPaid;
                 case SessionNoticeKind.AidReceived:
                     return FeedbackCue.AidReceived;
+                case SessionNoticeKind.RumorHeard:
+                case SessionNoticeKind.ChapterOpened:
                 case SessionNoticeKind.NewsPublished:
                     return FeedbackCue.NewsPublished;
                 case SessionNoticeKind.SeasonEnded:
                     scene.Title = "Yeni sezon!";
+                    return FeedbackCue.SeasonEnded;
+                case SessionNoticeKind.ChapterCompleted:
+                    scene.Title = "Dilek yerine geldi!";
+                    return FeedbackCue.SeasonEnded;
+                case SessionNoticeKind.DreamCompleted:
+                    scene.Title = "Hayal gerçek oldu!";
                     return FeedbackCue.SeasonEnded;
                 case SessionNoticeKind.FollowerGained:
                     scene.Title = notice.PersonName;

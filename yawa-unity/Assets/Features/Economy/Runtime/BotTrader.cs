@@ -63,19 +63,19 @@ namespace Yawa.Economy
         public static readonly IReadOnlyList<BotPersonality> Default = new[]
         {
             // Sabırlı: az uğrar, pahalıya satar.
-            new BotPersonality("bot_kaya", "Kaya", 0.15m, 1.10m, 0.50m, 0.3m, 0.10m, 1, 60m, "Gözlük"),
+            new BotPersonality("bot_kaya", "Kaya", 0.15m, 1.10m, 0.60m, 0.6m, 0.10m, 1, 600m, "Gözlük"),
 
             // Marka meraklısı.
-            new BotPersonality("bot_yildiz", "Yıldız", 0.25m, 1.06m, 0.60m, 0.5m, 0.60m, 3, 150m, "Akıllı Saat"),
+            new BotPersonality("bot_yildiz", "Yıldız", 0.25m, 1.06m, 0.70m, 0.7m, 0.60m, 3, 1500m, "Akıllı Saat"),
 
             // Toptancı müdavimi: çok mal alır.
-            new BotPersonality("bot_demir", "Demir", 0.25m, 1.03m, 0.90m, 0.2m, 0.10m, 2, 80m, "Kulaklık"),
+            new BotPersonality("bot_demir", "Demir", 0.25m, 1.03m, 0.90m, 0.4m, 0.10m, 2, 800m, "Kulaklık"),
 
             // Hızlı: ucuza satar, çabuk döndürür.
-            new BotPersonality("bot_akarsu", "Akarsu", 0.35m, 0.97m, 0.70m, 0.4m, 0.05m, 2, 20m, "Meyve Suyu"),
+            new BotPersonality("bot_akarsu", "Akarsu", 0.35m, 0.97m, 0.80m, 0.6m, 0.05m, 2, 200m, "Meyve Suyu"),
 
             // Kumarbaz: her habere atlar.
-            new BotPersonality("bot_ates", "Ateş", 0.30m, 1.12m, 1.00m, 1.0m, 0.20m, 2, 300m, "Kaykay"),
+            new BotPersonality("bot_ates", "Ateş", 0.30m, 1.12m, 1.00m, 1.0m, 0.20m, 2, 3000m, "Kaykay"),
         };
     }
 
@@ -83,7 +83,7 @@ namespace Yawa.Economy
     /// Botun bir uğrayışı. Yalnızca oyuncunun da kullanabildiği komutları ve bilgileri kullanır,
     /// yani botlar hile yapmaz.
     /// </summary>
-    public sealed class BotTrader
+    public sealed partial class BotTrader
     {
         private const decimal BARGAIN_RATIO = 0.85m;
         private const decimal GOOD_NEWS_FACTOR = 1.1m;
@@ -92,6 +92,18 @@ namespace Yawa.Economy
         private const decimal BAD_NEWS_DISCOUNT = 0.94m;
         private const int STALE_LISTING_HOURS = 18;
         private const int RESERVED_LISTING_SLOTS = 2;
+
+        // Bu orandan pahalı toptan mal, ilan ücretinden sonra kâr bırakmaz.
+        private const decimal WORTHWHILE_COST_RATIO = 0.96m;
+
+        // Acelesi olan rakip malının bir kısmını toptancıdan ucuza bırakır.
+        private const decimal CLEARANCE_CHANCE = 0.12m;
+        private const decimal MIN_CLEARANCE_RATIO = 0.76m;
+        private const decimal MAX_CLEARANCE_RATIO = 0.84m;
+        private const int CLEARANCE_SHARE = 3;
+
+        // Kelepiri önce oyuncu görsün: rakipler bu kadar saat bekler.
+        private const int BARGAIN_HEAD_START_HOURS = 6;
 
         private readonly EconomyEngine engine;
         private readonly DeterministicRandom random;
@@ -132,6 +144,7 @@ namespace Yawa.Economy
             BuyBargains(trader);
             RestockShelf(trader, followsNews);
             ListGoods(trader, followsNews);
+            Mingle(trader);
         }
 
         private void RemoveStaleListings()
@@ -177,12 +190,13 @@ namespace Yawa.Economy
             List<Listing> bargains = engine.State.Listings
                 .Where(listing => listing.SellerId != trader.Id)
                 .Where(listing => engine.FindProduct(listing.ProductId)!.Category != ProductCategory.Collectible)
+                .Where(listing => engine.State.Hour - listing.CreatedAtHour >= BARGAIN_HEAD_START_HOURS)
                 .Where(listing => listing.UnitPrice <= engine.FindProduct(listing.ProductId)!.CurrentPrice * BARGAIN_RATIO)
                 .ToList();
             foreach (Listing bargain in bargains)
             {
                 int affordable = (int)(trader.Balance * Personality.SpendRatio / bargain.UnitPrice);
-                int quantity = Math.Min(affordable, bargain.Quantity);
+                int quantity = Math.Min(Math.Min(affordable, bargain.Quantity), engine.GetRoomFor(trader, bargain.ProductId));
                 if (quantity > 0)
                 {
                     engine.BuyListing(trader.Id, bargain.Id, quantity);
@@ -193,6 +207,7 @@ namespace Yawa.Economy
         private void RestockShelf(Trader trader, bool followsNews)
         {
             decimal budget = trader.Balance * Personality.SpendRatio;
+            bool isShelfEmpty = engine.GetUsedStorage(trader) == 0;
 
             // Önce kendi markası (kârı yüksek), sonra pahalıdan ucuza.
             IEnumerable<ProductState> shoppingList = engine.State.Products
@@ -202,13 +217,18 @@ namespace Yawa.Economy
             foreach (ProductState product in shoppingList)
             {
                 bool isOwnBrand = product.CreatorId == trader.Id;
-                decimal newsFactor = followsNews ? engine.GetNewsFactor(product.Id) : 1m;
-                if (!isOwnBrand && newsFactor < BAD_NEWS_FACTOR)
+                decimal newsFactor = followsNews ? engine.GetExpectedFactor(product.Id) : 1m;
+                decimal unitCost = isOwnBrand ? engine.GetProductionCost(product) : engine.GetWholesalePrice(product);
+
+                // Tezgâhı bomboş kalan rakip pahalı günde de mal alır; yoksa pazar kapalı görünürdü.
+                bool isWorthwhile = isShelfEmpty
+                    || unitCost <= product.CurrentPrice * WORTHWHILE_COST_RATIO
+                    || newsFactor > GOOD_NEWS_FACTOR;
+                if (!isOwnBrand && (newsFactor < BAD_NEWS_FACTOR || !isWorthwhile))
                 {
                     continue;
                 }
 
-                decimal unitCost = isOwnBrand ? engine.GetProductionCost(product) : engine.GetWholesalePrice(product);
                 int targetStock = Math.Max(1, (int)Math.Ceiling(product.DailyCustomers));
                 if (newsFactor > GOOD_NEWS_FACTOR)
                 {
@@ -217,7 +237,7 @@ namespace Yawa.Economy
 
                 int ownedQuantity = GetStock(trader, product.Id) + GetListedQuantity(trader.Id, product.Id);
                 int quantity = Math.Min(targetStock - ownedQuantity, engine.GetRemainingQuota(trader, product));
-                quantity = Math.Min(quantity, (int)(budget / unitCost));
+                quantity = Math.Min(quantity, Math.Min((int)(budget / unitCost), engine.GetRoomFor(trader, product.Id)));
                 if (quantity <= 0)
                 {
                     continue;
@@ -246,7 +266,7 @@ namespace Yawa.Economy
                     continue;
                 }
 
-                decimal newsFactor = followsNews ? engine.GetNewsFactor(productId) : 1m;
+                decimal newsFactor = followsNews ? engine.GetExpectedFactor(productId) : 1m;
                 bool isStillRising = product.CurrentPrice < product.BasePrice * newsFactor * BAD_NEWS_DISCOUNT;
                 if (newsFactor > GOOD_NEWS_FACTOR && isStillRising)
                 {
@@ -261,8 +281,46 @@ namespace Yawa.Economy
 
                 decimal askRatio = newsFactor < BAD_NEWS_FACTOR ? BAD_NEWS_DISCOUNT : Personality.AskRatio;
                 decimal unitPrice = Money.Round(product.CurrentPrice * askRatio * random.NextBetween(0.98m, 1.02m));
+                if (random.Chance(CLEARANCE_CHANCE))
+                {
+                    int part = Math.Max(1, GetStock(trader, productId) / CLEARANCE_SHARE);
+                    PostClearance(product, part);
+                }
+
                 engine.CreateListing(trader.Id, productId, GetStock(trader, productId), unitPrice);
             }
+        }
+
+        private void PostClearance(ProductState product, int quantity)
+        {
+            decimal price = Money.Round(product.CurrentPrice * random.NextBetween(MIN_CLEARANCE_RATIO, MAX_CLEARANCE_RATIO));
+            engine.CreateListing(Personality.TraderId, product.Id, quantity, price);
+        }
+
+        /// <summary>
+        /// Tezgâhındaki maldan birkaçını kelepire çevirir. Pazar açılırken kullanılır: oyuncunun gördüğü ilk
+        /// ilanların hepsi toptancıdan pahalı olmasın.
+        /// </summary>
+        public bool TryPostClearance(string productId, int quantity)
+        {
+            Trader trader = engine.FindTrader(Personality.TraderId)!;
+            ProductState product = engine.FindProduct(productId)!;
+            Listing? listing = engine.State.Listings.Find(item => item.SellerId == trader.Id && item.ProductId == productId);
+            decimal usualPrice = listing?.UnitPrice ?? product.CurrentPrice;
+            if (listing != null)
+            {
+                engine.CancelListing(trader.Id, listing.Id);
+            }
+
+            int missing = quantity - GetStock(trader, productId);
+            if (missing > 0 && !engine.BuyFromWholesaler(trader.Id, productId, missing).IsSuccess)
+            {
+                return false;
+            }
+
+            PostClearance(product, quantity);
+            engine.CreateListing(trader.Id, productId, GetStock(trader, productId), usualPrice);
+            return true;
         }
 
         private void Invest(Trader trader)

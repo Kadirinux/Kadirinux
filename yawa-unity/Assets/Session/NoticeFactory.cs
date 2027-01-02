@@ -27,6 +27,12 @@ namespace Yawa.Session
                 yield return new SessionNotice(SessionNoticeKind.RoyaltyReceived, $"Markandan {YawaFormat.Money(royalty)} telif geldi.", amount: royalty);
             }
 
+            foreach (EconomyEvent trip in mine.Where(item => item.Type == EconomyEventType.TruckReturned))
+            {
+                string goods = TurkishText.ToLower(world.Engine.FindProduct(trip.ProductId!)?.Name ?? "mal");
+                yield return new SessionNotice(SessionNoticeKind.TruckReturned, $"Kamyon döndü! {trip.Quantity} {goods} köyde {YawaFormat.Money(trip.Amount)} etti.", trip.ProductId!, trip.Amount, trip.Profit);
+            }
+
             foreach (EconomyEvent item in events)
             {
                 bool isMine = item.TraderId == SinglePlayerWorld.PLAYER_ID;
@@ -40,8 +46,33 @@ namespace Yawa.Session
                 }
                 else if (item.Type == EconomyEventType.NewsPublished)
                 {
-                    string headline = world.Engine.State.News.LastOrDefault()?.Headline ?? "Pazarda yeni bir haber var.";
+                    string headline = world.Engine.State.News.Find(news => news.Id == item.SubjectId)?.Headline ?? "Pazarda yeni bir haber var.";
                     yield return new SessionNotice(SessionNoticeKind.NewsPublished, headline, item.ProductId ?? string.Empty);
+                }
+                else if (item.Type == EconomyEventType.RumorHeard)
+                {
+                    Rumor? rumor = world.Engine.State.Rumors.Find(candidate => candidate.Id == item.SubjectId);
+                    if (rumor != null)
+                    {
+                        string source = rumor.SourceName.Length > 0 ? rumor.SourceName : "Çarşı dedikodusu";
+                        string words = NewsCatalog.Find(rumor.ProductId, rumor.Kind).Rumor;
+                        yield return new SessionNotice(SessionNoticeKind.RumorHeard, $"{source}: {words}", rumor.ProductId, personName: rumor.SourceName);
+                    }
+                }
+                else if (item.Type == EconomyEventType.DreamCompleted && isMine)
+                {
+                    DreamDefinition dream = world.Engine.Config.Dreams.First(candidate => candidate.Id == item.SubjectId);
+                    yield return new SessionNotice(SessionNoticeKind.DreamCompleted, $"{dream.PlaceName} açıldı! {dream.PersonName} sana minnettar.", personName: dream.PersonName);
+                }
+                else if (item.Type == EconomyEventType.ChapterOpened && isMine)
+                {
+                    DreamDefinition chapter = FindChapter(world, item.SubjectId);
+                    yield return new SessionNotice(SessionNoticeKind.ChapterOpened, $"{chapter.PersonName} senden bir şey isteyecek, {chapter.PlaceName} önünde bekliyor.", personName: chapter.PersonName);
+                }
+                else if (item.Type == EconomyEventType.ChapterCompleted && isMine)
+                {
+                    DreamDefinition chapter = FindChapter(world, item.SubjectId);
+                    yield return new SessionNotice(SessionNoticeKind.ChapterCompleted, $"{chapter.PersonName} çok sevindi!", personName: chapter.PersonName);
                 }
                 else if (item.Type == EconomyEventType.SeasonEnded)
                 {
@@ -49,6 +80,8 @@ namespace Yawa.Session
                 }
             }
         }
+
+        private static DreamDefinition FindChapter(SinglePlayerWorld world, string? id) => world.Engine.Config.Chapters.First(chapter => chapter.Id == id);
 
         public static SessionNotice CreateFollower(string traderName) => new SessionNotice(
             SessionNoticeKind.FollowerGained,
@@ -79,7 +112,7 @@ namespace Yawa.Session
             int rank = season.Standings.First(standing => standing.TraderId == SinglePlayerWorld.PLAYER_ID).Rank;
             return new SessionNotice(
                 SessionNoticeKind.SeasonEnded,
-                $"{season.SeasonNumber}. sezon bitti, {rank}. oldun! Yeni sezon başladı.");
+                $"{season.SeasonNumber}. sezon bitti, kasabanın en sevilen {rank}. esnafı oldun! Yeni sezon başladı.");
         }
     }
 }

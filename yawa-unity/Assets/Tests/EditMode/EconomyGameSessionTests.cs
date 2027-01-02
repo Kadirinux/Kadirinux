@@ -8,6 +8,7 @@ using Yawa.Economy;
 using Yawa.Session;
 using Yawa.Shared.Art;
 using Yawa.Shared.Contracts;
+using Yawa.Shared.Text;
 
 namespace Yawa.Tests.EditMode
 {
@@ -32,7 +33,7 @@ namespace Yawa.Tests.EditMode
         [Test]
         public void NewGame_ShowsStarterPackOrdersAndRivals()
         {
-            Assert.That(session.Current.Balance, Is.EqualTo(100m));
+            Assert.That(session.Current.Balance, Is.EqualTo(1000m));
             Assert.That(session.Current.GetQuantity("elma"), Is.EqualTo(5));
             Assert.That(session.Current.Orders, Is.Not.Empty);
             Assert.That(session.Current.Traders.Count, Is.EqualTo(6));
@@ -47,9 +48,33 @@ namespace Yawa.Tests.EditMode
             ActionResult result = await session.RestockAsync("elma", 2);
 
             Assert.That(result.IsSuccess, Is.True, result.Message);
-            Assert.That(session.Current.Balance, Is.EqualTo(100m - (2 * unitPrice)));
+            Assert.That(session.Current.Balance, Is.EqualTo(1000m - (2 * unitPrice)));
             Assert.That(session.Current.GetQuantity("elma"), Is.EqualTo(7));
             Assert.That(changeCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task UsePlace_ExplainsWhenClosed()
+        {
+            ActionResult result = await session.UsePlaceAsync("firin");
+
+            Assert.That(result.IsSuccess, Is.False);
+            Assert.That(result.Message, Is.Not.Empty);
+            Assert.That(changeCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task SellingBread_OpensTheBakery_AndSaysSo()
+        {
+            await session.CreateListingAsync("ekmek", 5, 18m);
+            for (int hour = 0; hour < 24 && !FindDream("firin").IsCompleted; hour++)
+            {
+                session.Tick(EconomyGameSession.RealTimePerHour);
+            }
+
+            Assert.That(FindDream("firin").IsCompleted, Is.True);
+            Assert.That(notices.Count(notice => notice.Kind == SessionNoticeKind.DreamCompleted), Is.EqualTo(1));
+            Assert.That((await session.UsePlaceAsync("firin")).Message, Does.Contain("8 sıcak ekmek"));
         }
 
         [Test]
@@ -63,31 +88,42 @@ namespace Yawa.Tests.EditMode
         }
 
         [Test]
+        public void NewGame_StartsWithOpenMarket()
+        {
+            Assert.That(session.Current.Listings, Is.Not.Empty);
+            Assert.That(session.Current.Season.Day, Is.EqualTo(1));
+        }
+
+        [Test]
         public async Task CreateListing_ExplainsAllowedPriceRange()
         {
-            ActionResult result = await session.CreateListingAsync("elma", 1, 1000m);
+            ActionResult result = await session.CreateListingAsync("elma", 1, 10000m);
 
             Assert.That(result.IsSuccess, Is.False);
-            Assert.That(result.Message, Is.EqualTo("Fiyat 2,5 ile 30 Yawa arasında olmalı."));
+            var config = new EconomyConfig();
+            decimal price = Find("elma").CurrentPrice;
+            Assert.That(result.Message, Is.EqualTo(
+                $"Fiyat {YawaFormat.Amount(price * config.MinListingPriceRatio)} ile {YawaFormat.Money(price * config.MaxListingPriceRatio)} arasında olmalı."));
         }
 
         [Test]
         public async Task ListingQuote_MatchesWhatTheEngineCharges()
         {
-            ListingQuote quote = session.GetListingQuote("elma", 5, 9m);
+            decimal cost = session.Current.Inventory.Single(item => item.ProductId == "elma").AverageCost;
+            ListingQuote quote = session.GetListingQuote("elma", 5, 90m);
 
-            await session.CreateListingAsync("elma", 5, 9m);
+            await session.CreateListingAsync("elma", 5, 90m);
 
-            Assert.That(session.Current.Balance, Is.EqualTo(100m - quote.Fee));
-            Assert.That(quote.Profit, Is.EqualTo(-5m - quote.Fee));
+            Assert.That(session.Current.Balance, Is.EqualTo(1000m - quote.Fee));
+            Assert.That(quote.Profit, Is.EqualTo(((90m - cost) * 5) - quote.Fee));
             Assert.That(quote.Outlook, Is.EqualTo(SaleOutlook.Quick));
-            Assert.That(session.GetListingQuote("ekmek", 1, 5m).Outlook, Is.EqualTo(SaleOutlook.Unlikely));
+            Assert.That(session.GetListingQuote("ekmek", 1, 50m).Outlook, Is.EqualTo(SaleOutlook.Unlikely));
         }
 
         [Test]
         public async Task CancelListing_ReturnsGoods()
         {
-            await session.CreateListingAsync("elma", 5, 12m);
+            await session.CreateListingAsync("elma", 5, 120m);
             ListingView mine = session.Current.Listings.Single(listing => listing.IsMine);
 
             Assert.That((await session.CancelListingAsync(mine.Id)).IsSuccess, Is.True);
@@ -97,7 +133,7 @@ namespace Yawa.Tests.EditMode
         [Test]
         public async Task CheapListing_SellsAndReportsLoss()
         {
-            await session.CreateListingAsync("elma", 5, 5m);
+            await session.CreateListingAsync("elma", 5, 50m);
 
             AdvanceHours(48);
 
@@ -131,7 +167,7 @@ namespace Yawa.Tests.EditMode
         [Test]
         public void SeasonEnd_IsAnnouncedOnceAndShowcaseOpensBefore()
         {
-            AdvanceHours(HoursPerSeason - 1);
+            AdvanceHours(HoursPerSeason - EconomyGameSession.OPENING_HOURS - 1);
             Assert.That(session.Current.Season.IsShowcaseOpen, Is.True);
             Assert.That(Find("altin_tac").Supply, Is.Not.Null);
 
@@ -163,7 +199,7 @@ namespace Yawa.Tests.EditMode
                     await session.RestockAsync("elma", 1);
                 }
 
-                await session.CreateListingAsync("elma", 1, Math.Round(Find("elma").CurrentPrice * 1.05m, 2));
+                await session.CreateListingAsync("elma", 1, Math.Round(Find("elma").CurrentPrice * 1.05m));
                 AdvanceHours(12);
             }
 
@@ -186,7 +222,7 @@ namespace Yawa.Tests.EditMode
         [Test]
         public async Task CreateBrand_RequiresBalance()
         {
-            BrandRequest.TryCreate("Kaya", "Kalem", 50m, out BrandRequest? request, out _);
+            BrandRequest.TryCreate("Kaya", "Kalem", 500m, out BrandRequest? request, out _);
 
             Assert.That((await session.CreateBrandAsync(request!)).IsSuccess, Is.False);
         }
@@ -203,7 +239,7 @@ namespace Yawa.Tests.EditMode
             {
                 var store = new GameSaveStore(Path.Combine(folder, "kayit.json"));
                 await session.ToggleFollowAsync("bot_ates");
-                await session.CreateListingAsync("elma", 2, 11.25m);
+                await session.CreateListingAsync("elma", 2, 112m);
                 AdvanceHours(100);
                 store.Write(session.CreateSave());
                 store.Write(session.CreateSave());
@@ -262,5 +298,7 @@ namespace Yawa.Tests.EditMode
         private void AdvanceHours(int hours) => Advance(session, hours);
 
         private ProductView Find(string productId) => session.Current.FindProduct(productId)!;
+
+        private DreamView FindDream(string id) => session.Current.Dreams.Single(dream => dream.Id == id);
     }
 }
